@@ -102,9 +102,9 @@ kbd {
   background: var(--page);
   border-bottom: 1px solid var(--line);
 }
-#progress { color: var(--quiet); font-size: 0.87rem; margin-left: auto; }
-.buttons { display: flex; gap: 0.5rem; }
+.buttons { display: flex; gap: 0.5rem; margin-left: auto; }
 #group { width: 11rem; }
+#kind { width: 11.5rem; }
 
 #states { display: flex; gap: 0.15rem; overflow-x: auto; }
 #states button {
@@ -121,7 +121,11 @@ kbd {
 }
 #states span { font-size: 0.8em; opacity: 0.8; margin-left: 0.2em; }
 
-#list { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem 50vh; }
+#overview, #list { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
+#overview { display: flex; align-items: center; justify-content: space-between; min-height: 2.2rem; margin-top: 0.8rem; }
+#progress { color: var(--quiet); font-size: 0.87rem; }
+/* app.js keeps the scroll position itself, because not every browser does */
+#list { padding-bottom: 50vh; overflow-anchor: none; }
 
 .group > header {
   position: sticky;
@@ -148,6 +152,7 @@ kbd {
   margin-bottom: 0.9rem;
   scroll-margin: calc(var(--bar-height, 0px) + 4rem) 0 1rem;
 }
+.card.bare { min-height: 21rem; }
 .card:focus { outline: none; }
 .card.decided { background: color-mix(in srgb, var(--card) 40%, var(--page)); }
 .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -197,6 +202,7 @@ canvas.zoom { border-radius: 4px; }
   align-items: center;
   justify-content: space-between;
   gap: 0.35rem;
+  min-height: 8.3rem;
   padding: 0.6rem 0.4rem;
   background: var(--card);
   border: 1px solid var(--line);
@@ -261,11 +267,11 @@ dialog dt { width: 6rem; }
   #bar h1 { flex: 1; order: -2; }
   #bar .buttons { order: -1; }
   #states { order: 1; flex: 1 0 100%; }
-  #group { order: 2; flex: 1; min-width: 0; }
-  #progress { order: 3; }
-  #list { padding-inline: 0.8rem; }
+  #group, #kind { order: 2; flex: 1; min-width: 0; }
+  #overview, #list { padding-inline: 0.8rem; }
   .group > header span { display: none; }
   .card { padding: 0.8rem 0.9rem; }
+  .card.bare { min-height: 28rem; }
   .sides { flex-wrap: nowrap; gap: 0.75rem; }
   .side { flex-basis: 0; }
   .views { flex-direction: column; }

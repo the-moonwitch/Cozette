@@ -14,12 +14,12 @@ const entries = new Map();
 const drafts = new Map();
 /** when a proposal changed under the page, by key */
 const changedAt = new Map();
-/** what's on the page by key: {node, update, draw, release} */
+/** what's on the page by key: {node, card, note, update, enter, leave} */
 let views = new Map();
 let shown = [];
 let selected = null;
 let undoStep = null;
-const filter = { state: "proposed", group: "" };
+const filter = { state: "proposed", group: "", kind: "" };
 
 const STATES = [
   ["proposed", "waiting"],
@@ -30,6 +30,12 @@ const STATES = [
   ["all", "all"],
 ];
 
+const KINDS = [
+  ["", "everything"],
+  ["redraw", "redraws"],
+  ["width", "widths only"],
+];
+
 const keyOf = ({ variant, codepoint }) => `${variant ?? ""}/${codepoint}`;
 const about = (key) => glyphs.get(key) ?? entries.get(key);
 const stateOf = (key) => entries.get(key)?.state ?? "none";
@@ -37,6 +43,18 @@ const groupOf = (key) => {
   const { variant, block } = about(key);
   return variant ? `${variant}, ${block}` : block;
 };
+/**
+ * "width" if a proposal changes the advance and keeps the ink, give or take a move sideways. moving
+ * the ink without changing the advance is a drawing decision, so it counts as a "redraw"
+ */
+function kindOf(key) {
+  const proposal = entries.get(key)?.proposal ?? "-";
+  if (proposal === "-") return null;
+  // glyphs are cropped to their ink, so the same ink has the same top, width and rows
+  const ink = (text) => text?.split(" ").slice(2).join(" ");
+  const before = glyphs.get(key)?.glyph;
+  return proposal.split(" ")[0] !== before?.split(" ")[0] && ink(proposal) === ink(before) ? "width" : "redraw";
+}
 const codeOf = (key) => `U+${about(key).codepoint.toString(16).toUpperCase().padStart(4, "0")}`;
 const count = (n, what) => `${n.toLocaleString("en")} ${what}${n === 1 ? "" : "s"}`;
 
@@ -100,20 +118,14 @@ const cellFrame = (glyphs, cells) =>
 /** device pixels per font pixel. always whole, so that glyphs stay sharp at any browser zoom */
 const deviceScale = (zoom) => Math.max(1, Math.round(zoom * devicePixelRatio));
 
-/** a canvas that keeps its size on the page, but only holds a bitmap while `draw`n */
 function picture(label, className) {
   const canvas = make("canvas", { className, role: "img", ariaLabel: label });
-  let frame, zoom, paint;
   return {
     canvas,
-    set(newFrame, newZoom, newPaint) {
-      [frame, zoom, paint] = [newFrame, newZoom, newPaint];
-      const scale = deviceScale(zoom) / devicePixelRatio;
-      canvas.style.width = `${(frame.right - frame.left) * scale}px`;
-      canvas.style.height = `${(frame.top - frame.bottom) * scale}px`;
-    },
-    draw() {
+    show(frame, zoom, paint) {
       const scale = deviceScale(zoom);
+      canvas.style.width = `${((frame.right - frame.left) * scale) / devicePixelRatio}px`;
+      canvas.style.height = `${((frame.top - frame.bottom) * scale) / devicePixelRatio}px`;
       canvas.width = (frame.right - frame.left) * scale;
       canvas.height = (frame.top - frame.bottom) * scale;
       const context = canvas.getContext("2d");
@@ -123,6 +135,7 @@ function picture(label, className) {
       };
       paint(fill, 1 / scale, frame);
     },
+    /** frees the bitmap without waiting for the canvas to be collected */
     release() {
       canvas.width = canvas.height = 0;
     },
@@ -228,18 +241,66 @@ function make(tag, props = {}, ...children) {
   return node;
 }
 
+/** runs a change that may resize things further up, without moving what's on screen */
+function holdingStill(change) {
+  let anchor;
+  for (let y = $("bar").getBoundingClientRect().bottom; !anchor && y < innerHeight; y += 40) {
+    anchor = document.elementFromPoint(innerWidth / 2, y)?.closest("[data-key]");
+  }
+  const top = anchor?.getBoundingClientRect().top;
+  change();
+  const shift = anchor ? anchor.getBoundingClientRect().top - top : 0;
+  if (shift) scrollBy(0, shift);
+}
+
+/** the insides of cards and tiles only exist near the screen. all of them at once take seconds */
 const watcher = new IntersectionObserver(
   (changes) => {
-    for (const { target, isIntersecting } of changes) {
-      const view = views.get(target.dataset.key);
-      if (view?.node !== target) continue;
-      view.visible = isIntersecting;
-      if (isIntersecting) view.draw();
-      else view.release();
-    }
+    holdingStill(() => {
+      for (const { target, isIntersecting, boundingClientRect } of changes) {
+        const view = views.get(target.dataset.key);
+        if (view?.node !== target) continue;
+        if (isIntersecting) view.enter();
+        else view.leave(boundingClientRect.height);
+      }
+    });
   },
   { rootMargin: "800px 0px" },
 );
+
+/** a view whose node stays, with a body from `build` that comes and goes: {update, add, remove} */
+function lazyView(key, node, card, updateNode, build) {
+  let body = null;
+  const view = {
+    node,
+    card,
+    get note() {
+      return body?.note;
+    },
+    enter() {
+      if (body) return;
+      body = build();
+      body.update();
+      body.add();
+      node.classList.remove("bare");
+      node.style.minHeight = "";
+    },
+    update() {
+      updateNode();
+      body?.update();
+    },
+    leave(height) {
+      if (!body || node.querySelector(":focus")) return;
+      body.remove();
+      body = null;
+      node.classList.add("bare");
+      node.style.minHeight = `${height}px`;
+    },
+  };
+  node.dataset.key = key;
+  node.classList.add("bare");
+  return view;
+}
 
 function sideView(title) {
   const zoomed = picture(`${title}, zoomed in`, "zoom");
@@ -258,17 +319,16 @@ function sideView(title) {
   return {
     node,
     /** `frames` are the same on both sides, so that nothing but the glyph moves between them */
-    set(key, glyph, other, changed, frames) {
+    show(key, glyph, other, changed, frames) {
       drawn.hidden = !glyph;
       missing.hidden = !!glyph;
       if (!glyph) return;
       const context = inContext(key, glyph);
-      zoomed.set(frames.zoomed, ZOOM, paintZoomed(glyph, other, changed, about(key).cells));
-      large.set(frames.context, 4, paintText(context));
-      alone.set(frames.alone, 1, paintText([{ glyph, x: 0, y: 0 }]));
-      real.set(frames.context, 1, paintText(context));
+      zoomed.show(frames.zoomed, ZOOM, paintZoomed(glyph, other, changed, about(key).cells));
+      large.show(frames.context, 4, paintText(context));
+      alone.show(frames.alone, 1, paintText([{ glyph, x: 0, y: 0 }]));
+      real.show(frames.context, 1, paintText(context));
     },
-    draw: () => pictures.forEach((picture) => drawn.hidden || picture.draw()),
     release: () => pictures.forEach((picture) => picture.release()),
   };
 }
@@ -286,17 +346,6 @@ const times = (n) => ["no rejections", "rejected once", "rejected twice"][n] ?? 
 function cardView(key) {
   const { name, block } = about(key);
   const state = make("span", { className: "state" });
-  const fresh = make("p", {
-    className: "fresh",
-    textContent: "this proposal changed while the page was open. here's the new one.",
-  });
-  const [before, after] = [sideView("before"), sideView("after")];
-  const advance = make("p", { className: "advance small" });
-  const reason = make("p", { className: "reason" });
-  const note = make("textarea", { rows: 1, placeholder: "a note, if you like", ariaLabel: `note on ${codeOf(key)}` });
-  const button = (action, letter) =>
-    make("button", { type: "button", className: action, onclick: () => decide(action, [key]) }, action, " ", make("kbd", { textContent: letter }));
-  const [approve, reject] = [button("approve", "a"), button("reject", "x")];
   const node = make(
     "article",
     { className: "card", tabIndex: -1, ariaLabel: `${codeOf(key)} ${name ?? ""}` },
@@ -307,23 +356,41 @@ function cardView(key) {
       make("span", { className: "name", textContent: name ?? `no name (${block})` }),
       state,
     ),
+  );
+  node.addEventListener("pointerdown", () => select(key));
+  node.addEventListener("focusin", () => select(key));
+  const updateNode = () => {
+    const entry = entries.get(key);
+    const label = { proposed: "waiting", approved: "approved", rejected: "rejected" }[entry.state];
+    state.textContent = `${label}, ${times(entry.rejections)}`;
+    state.dataset.state = entry.state;
+    node.classList.toggle("decided", entry.state !== "proposed");
+  };
+  return lazyView(key, node, true, updateNode, () => cardBody(key, node));
+}
+
+function cardBody(key, node) {
+  const fresh = make("p", { className: "fresh" });
+  const [before, after] = [sideView("before"), sideView("after")];
+  const advance = make("p", { className: "advance small" });
+  const reason = make("p", { className: "reason" });
+  const note = make("textarea", { rows: 1, placeholder: "a note, if you like", ariaLabel: `note on ${codeOf(key)}` });
+  const button = (action, letter) =>
+    make("button", { type: "button", className: action, onclick: () => decide(action, [key]) }, action, " ", make("kbd", { textContent: letter }));
+  const [approve, reject] = [button("approve", "a"), button("reject", "x")];
+  note.addEventListener("input", () => drafts.set(key, note.value));
+  note.addEventListener("change", () => {
+    if (note.value.trim() !== entries.get(key)?.note) decide("note", [key]);
+  });
+  const parts = [
     fresh,
     make("div", { className: "sides" }, before.node, after.node),
     advance,
     reason,
     make("div", { className: "decide" }, note, approve, reject),
-  );
-  node.dataset.key = key;
-  node.addEventListener("pointerdown", () => select(key));
-  node.addEventListener("focusin", () => select(key));
-  note.addEventListener("input", () => drafts.set(key, note.value));
-  note.addEventListener("change", () => {
-    if (note.value.trim() !== entries.get(key)?.note) decide("note", [key]);
-  });
-  const view = {
-    node,
+  ];
+  return {
     note,
-    visible: false,
     update() {
       const entry = entries.get(key);
       const { cells } = about(key);
@@ -334,13 +401,12 @@ function cardView(key) {
         alone: frameOf(both.map((glyph) => ({ glyph, x: 0, y: 0 }))),
         context: frameOf(both.flatMap((glyph) => inContext(key, glyph))),
       };
-      before.set(key, old, proposed, colors.gone, frames);
-      after.set(key, proposed, old, colors.new, frames);
-      const label = { proposed: "waiting", approved: "approved", rejected: "rejected" }[entry.state];
-      state.textContent = `${label}, ${times(entry.rejections)}`;
-      state.dataset.state = entry.state;
-      node.classList.toggle("decided", entry.state !== "proposed");
+      before.show(key, old, proposed, colors.gone, frames);
+      after.show(key, proposed, old, colors.new, frames);
       fresh.hidden = !changedAt.has(key);
+      fresh.textContent = `this proposal changed while the page was open. here's the new one.${
+        fits(key) ? "" : " it isn't what you're filtering for anymore, so approving all of them leaves it out."
+      }`;
       const expected = expectedAdvance(cells);
       advance.textContent = advanceText(old, proposed, cells);
       advance.classList.toggle("off", expected !== null && proposed.advance !== expected);
@@ -349,60 +415,55 @@ function cardView(key) {
       note.value = drafts.get(key) ?? entry.note;
       approve.disabled = entry.state === "approved";
       reject.disabled = entry.state === "rejected";
-      if (view.visible) view.draw();
     },
-    draw() {
-      before.draw();
-      after.draw();
-    },
-    release() {
+    add: () => node.append(...parts),
+    remove() {
+      for (const part of parts) part.remove();
       before.release();
       after.release();
     },
   };
-  return view;
 }
 
 /** a glyph with nothing to decide */
 function tileView(key) {
   const { name, cells } = about(key);
-  const drawing = picture(name ?? codeOf(key), "zoom");
-  const facts = make("span", { className: "advance small" });
-  const reason = make("span", { className: "small quiet" });
-  const node = make(
-    "div",
-    { className: "tile", title: name ?? "" },
-    drawing.canvas,
-    make("span", { className: "code", textContent: codeOf(key) }),
-    facts,
-    reason,
-  );
-  node.dataset.key = key;
-  const view = {
-    node,
-    visible: false,
-    update() {
-      const glyph = beforeOf(key);
-      const expected = expectedAdvance(cells);
-      const off = glyph && expected !== null && glyph.advance !== expected;
-      drawing.canvas.hidden = !glyph;
-      if (glyph) {
-        drawing.set(cellFrame([glyph], cells), 4, paintZoomed(glyph, null, null, cells));
-      }
-      facts.textContent = !glyph ? "not in the baseline" : off ? `${glyph.advance} wide, not ${expected}` : `${glyph.advance} wide`;
-      facts.classList.toggle("off", !!off);
-      reason.textContent = entries.get(key)?.reason ?? "";
-      if (view.visible) view.draw();
-    },
-    draw: () => drawing.canvas.hidden || drawing.draw(),
-    release: () => drawing.release(),
-  };
-  return view;
+  const node = make("div", { className: "tile", title: name ?? "" }, make("span", { className: "code", textContent: codeOf(key) }));
+  return lazyView(key, node, false, () => {}, () => {
+    const drawing = picture(name ?? codeOf(key), "zoom");
+    const facts = make("span", { className: "advance small" });
+    const reason = make("span", { className: "small quiet" });
+    return {
+      update() {
+        const glyph = beforeOf(key);
+        const expected = expectedAdvance(cells);
+        const off = glyph && expected !== null && glyph.advance !== expected;
+        drawing.canvas.hidden = !glyph;
+        if (glyph) drawing.show(cellFrame([glyph], cells), 4, paintZoomed(glyph, null, null, cells));
+        facts.textContent = !glyph ? "not in the baseline" : off ? `${glyph.advance} wide, not ${expected}` : `${glyph.advance} wide`;
+        facts.classList.toggle("off", !!off);
+        reason.textContent = entries.get(key)?.reason ?? "";
+      },
+      add() {
+        node.prepend(drawing.canvas);
+        node.append(facts, reason);
+      },
+      remove() {
+        for (const part of [drawing.canvas, facts, reason]) part.remove();
+        drawing.release();
+      },
+    };
+  });
 }
 
-const isCard = (key) => about(key) && !["none", "ok"].includes(stateOf(key));
-const matches = (key) =>
-  (filter.state === "all" || stateOf(key) === filter.state) && (!filter.group || groupOf(key) === filter.group);
+const isCard = (key) => !["none", "ok"].includes(stateOf(key));
+const FITS = {
+  state: (key) => filter.state === "all" || stateOf(key) === filter.state,
+  group: (key) => !filter.group || groupOf(key) === filter.group,
+  kind: (key) => !filter.kind || kindOf(key) === filter.kind,
+};
+/** whether a glyph gets through the filters. with `except`, through all of them but that one */
+const fits = (key, except) => Object.keys(FITS).every((name) => name === except || FITS[name](key));
 
 /** all keys, in file order: the base font by codepoint, then each variant */
 function allKeys() {
@@ -418,13 +479,12 @@ function renderList(keep = new Set()) {
   const old = views;
   const typing = document.activeElement;
   const anchor = old.get(selected)?.node.getBoundingClientRect().top;
-  shown = allKeys().filter((key) => matches(key) || (keep.has(key) && isCard(key)));
+  shown = allKeys().filter((key) => fits(key) || (keep.has(key) && isCard(key)));
   watcher.disconnect();
   views = new Map();
   for (const key of shown) {
     const reused = old.get(key);
-    const view = reused && !!reused.note === isCard(key) ? reused : isCard(key) ? cardView(key) : tileView(key);
-    view.visible = false;
+    const view = reused?.card === isCard(key) ? reused : isCard(key) ? cardView(key) : tileView(key);
     views.set(key, view);
     view.update();
   }
@@ -433,7 +493,7 @@ function renderList(keep = new Set()) {
     ...[...groups].map(([group, keys]) => {
       const cards = keys.filter(isCard);
       const tiles = keys.filter((key) => !isCard(key));
-      const approve = make("button", { type: "button", className: "approve", onclick: () => approveGroup(group) });
+      const approve = make("button", { type: "button", className: "approve", onclick: () => approveAll(waitingIn(group)) });
       const section = make(
         "section",
         { className: "group", ariaLabel: group },
@@ -459,10 +519,10 @@ function renderList(keep = new Set()) {
       ok: "nothing marked as ok here yet.",
       none: "everything here has been looked at.",
     };
-    $("list").append(make("p", { className: "empty", textContent: nothing[filter.state] ?? "nothing here." }));
+    $("list").append(make("p", { className: "empty", textContent: (!filter.kind && nothing[filter.state]) || "nothing like that here." }));
   }
   for (const { node } of views.values()) watcher.observe(node);
-  if (!views.get(selected)?.note) selected = shown.find(isCard) ?? null;
+  if (!views.get(selected)?.card) selected = shown.find(isCard) ?? null;
   views.get(selected)?.node.classList.add("selected");
   if (anchor !== undefined && old.get(selected)?.node.isConnected) {
     scrollBy(0, old.get(selected).node.getBoundingClientRect().top - anchor);
@@ -471,38 +531,49 @@ function renderList(keep = new Set()) {
   renderSummary();
 }
 
-const waitingIn = (group) => shown.filter((key) => groupOf(key) === group && isWaiting(key));
+/** what approving all of them covers: everything in the list that waits and still fits the filters */
+const waitingShown = () => shown.filter((key) => isWaiting(key) && fits(key));
+const waitingIn = (group) => waitingShown().filter((key) => groupOf(key) === group);
 
 /** counts, filters and undo */
 function renderSummary() {
   const keys = allKeys();
-  const inGroup = keys.filter((key) => !filter.group || groupOf(key) === filter.group);
-  const totals = Map.groupBy(inGroup, stateOf);
+  const total = (keys) => keys.length.toLocaleString("en");
+  const byState = Map.groupBy(keys.filter((key) => fits(key, "state")), stateOf);
   $("states").replaceChildren(
     ...STATES.map(([state, label]) => {
-      const total = state === "all" ? inGroup.length : (totals.get(state)?.length ?? 0);
-      const button = make("button", { type: "button", onclick: () => setFilter({ state }) }, `${label} `, make("span", { textContent: total.toLocaleString("en") }));
+      const inState = state === "all" ? [...byState.values()].flat() : (byState.get(state) ?? []);
+      const button = make("button", { type: "button", onclick: () => setFilter({ state }) }, `${label} `, make("span", { textContent: total(inState) }));
       button.setAttribute("aria-pressed", state === filter.state);
       return button;
     }),
   );
-  const groups = Map.groupBy(keys.filter((key) => filter.state === "all" || stateOf(key) === filter.state), groupOf);
-  if (filter.group && !groups.has(filter.group)) groups.set(filter.group, []);
+  const byGroup = Map.groupBy(keys.filter((key) => fits(key, "group")), groupOf);
+  if (filter.group && !byGroup.has(filter.group)) byGroup.set(filter.group, []);
   $("group").replaceChildren(
     make("option", { value: "", textContent: "every block" }),
-    ...[...groups].map(([group, keys]) => make("option", { value: group, textContent: `${group} (${keys.length})` })),
+    ...[...byGroup].map(([group, keys]) => make("option", { value: group, textContent: `${group} (${total(keys)})` })),
   );
   $("group").value = filter.group;
-  const settled = keys.filter((key) => ["ok", "approved"].includes(stateOf(key))).length;
-  $("progress").textContent = `${settled.toLocaleString("en")} of ${count(keys.length, "glyph")} settled`;
+  const byKind = Map.groupBy(keys.filter((key) => fits(key, "kind")), kindOf);
+  $("kind").replaceChildren(
+    ...KINDS.map(([value, label]) => make("option", { value, textContent: value ? `${label} (${total(byKind.get(value) ?? [])})` : label })),
+  );
+  $("kind").value = filter.kind;
+  const settled = keys.filter((key) => ["ok", "approved"].includes(stateOf(key)));
+  $("progress").textContent = `${total(settled)} of ${count(keys.length, "glyph")} settled`;
   $("undo").disabled = !undoStep;
   $("undo").title = undoStep ? `you ${undoStep.label}` : "nothing to undo";
-  for (const section of document.querySelectorAll(".group")) {
-    const button = section.querySelector(":scope > header button");
-    const waiting = waitingIn(section.dataset.group).length;
+  const waiting = Map.groupBy(waitingShown(), groupOf);
+  const offer = (button, waiting) => {
     button.hidden = !waiting;
-    button.textContent = waiting === 1 ? "approve the one waiting" : `approve all ${waiting} waiting`;
+    button.textContent = waiting === 1 ? "approve the one waiting" : `approve all ${waiting.toLocaleString("en")} waiting`;
+  };
+  for (const section of document.querySelectorAll(".group")) {
+    offer(section.querySelector(":scope > header button"), waiting.get(section.dataset.group)?.length ?? 0);
   }
+  // with a single block, its own button already covers everything
+  offer($("approve-shown"), waiting.size > 1 ? [...waiting.values()].flat().length : 0);
 }
 
 function setFilter(change) {
@@ -525,6 +596,9 @@ function goTo(key) {
   const node = views.get(key)?.node;
   if (!node) return;
   select(key);
+  // whatever ends up on screen has to have its real size before scrolling there
+  const index = shown.indexOf(key);
+  for (const near of shown.slice(Math.max(0, index - 2), index + 3)) views.get(near).enter();
   node.focus({ preventScroll: true });
   const room = innerHeight - $("bar").offsetHeight;
   node.scrollIntoView({ block: node.offsetHeight < room * 0.8 ? "center" : "start" });
@@ -594,7 +668,7 @@ function takeIn(news) {
 }
 
 function updateShown(keys) {
-  if (keys.some((key) => views.has(key) && !!views.get(key).note !== !!isCard(key))) {
+  if (keys.some((key) => views.has(key) && views.get(key).card !== isCard(key))) {
     renderList(new Set(shown));
     return;
   }
@@ -655,13 +729,15 @@ async function decideAndMove(action) {
   if (!(await saved)) goTo(key);
 }
 
-async function approveGroup(group) {
-  const keys = waitingIn(group);
+async function approveAll(keys) {
   if (!keys.length || $("confirm").open) return;
   // exactly what was on screen when asking, even if the page updates before the answer
   const items = keys.map(asItem);
-  $("confirm-title").textContent = `approve ${count(keys.length, "glyph")} in ${group}?`;
-  $("confirm-yes").textContent = `approve ${keys.length}`;
+  const groups = new Set(keys.map(groupOf));
+  const where = groups.size === 1 ? groupOf(keys[0]) : count(groups.size, "block");
+  const kind = { redraw: ", all of them redraws", width: ", widths only" }[filter.kind] ?? "";
+  $("confirm-title").textContent = `approve ${count(keys.length, "glyph")} in ${where}${kind}?`;
+  $("confirm-yes").textContent = `approve ${keys.length.toLocaleString("en")}`;
   $("confirm").returnValue = "";
   $("confirm").showModal();
   await new Promise((resolve) => $("confirm").addEventListener("close", resolve, { once: true }));
@@ -697,7 +773,7 @@ async function refresh() {
   const gone = [...entries.keys()].filter((key) => !now.has(key));
   const same = (a, b) => a && ["state", "proposal", "rejections", "reason", "note"].every((field) => a[field] === b[field]);
   const news = reply.entries.filter((entry) => !same(entries.get(keyOf(entry)), entry));
-  if (!news.length && !gone.length) return renderSummary();
+  if (views.size && !news.length && !gone.length) return renderSummary();
   takeIn(news);
   for (const key of gone) entries.delete(key);
   renderList(new Set(shown));
@@ -712,10 +788,13 @@ const KEYS = {
   ArrowUp: () => move(-1),
   "]": () => moveGroup(1),
   "[": () => moveGroup(-1),
-  n: () => views.get(selected)?.note?.focus(),
+  n() {
+    views.get(selected)?.enter();
+    views.get(selected)?.note?.focus();
+  },
   a: () => decideAndMove("approve"),
   x: () => decideAndMove("reject"),
-  A: () => selected && approveGroup(groupOf(selected)),
+  A: () => selected && approveAll(waitingIn(groupOf(selected))),
   u: undo,
   "?": () => $("help").showModal(),
 };
@@ -744,7 +823,9 @@ function redraw() {
 
 $("undo").onclick = undo;
 $("help-open").onclick = KEYS["?"];
+$("approve-shown").onclick = () => approveAll(waitingShown());
 $("group").onchange = (event) => setFilter({ group: event.target.value });
+$("kind").onchange = (event) => setFilter({ kind: event.target.value });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 new ResizeObserver(measureBar).observe($("bar"));
 let ratio = devicePixelRatio;
@@ -763,5 +844,4 @@ if (start) {
   document.title = `${start.notice ? "demo, " : ""}cozette review`;
   for (const glyph of start.glyphs) glyphs.set(keyOf(glyph), { ...glyph, key: keyOf(glyph) });
   await refresh();
-  renderList();
 }

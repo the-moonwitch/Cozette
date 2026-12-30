@@ -15,13 +15,17 @@
     <h1>cozette review</h1>
     <div id="states" role="group" aria-label="show glyphs by state"></div>
     <select id="group" aria-label="show one block"></select>
-    <span id="progress"></span>
+    <select id="kind" aria-label="show one kind of change"></select>
     <div class="buttons">
       <button id="undo" type="button" disabled>undo</button>
       <button id="help-open" type="button">keys</button>
     </div>
     <p id="problem" class="banner bad" role="alert" hidden></p>
   </header>
+  <div id="overview">
+    <span id="progress"></span>
+    <button id="approve-shown" class="approve" type="button" hidden></button>
+  </div>
   <main id="list" aria-label="glyphs"></main>
   <p id="toast" role="status"></p>
 
