@@ -180,8 +180,10 @@ fn render_cell(font: &Font, glyph: &Glyph) -> (Vec<u8>, bool) {
 
 #[cfg(test)]
 mod tests {
+    use std::{fs, path::Path};
+
     use super::*;
-    use crate::glyph_set::GlyphSet;
+    use crate::source;
 
     const HEADER: usize = 32;
 
@@ -234,9 +236,25 @@ mod tests {
 
     #[test]
     fn the_checked_in_subset_exists_and_has_no_stale_marks() {
-        let baseline = GlyphSet::parse(include_str!("../../../review/baseline.txt")).unwrap();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut files = Vec::new();
+        for folder in fs::read_dir(root.join("glyphs")).unwrap() {
+            let folder = folder.unwrap();
+            if !folder.file_type().unwrap().is_dir() {
+                continue;
+            }
+            for file in fs::read_dir(folder.path()).unwrap() {
+                let file = file.unwrap();
+                let name = file.file_name().into_string().unwrap();
+                if !name.starts_with('.') {
+                    let text = fs::read_to_string(file.path()).unwrap();
+                    files.push((format!("glyphs/{name}"), text));
+                }
+            }
+        }
+        let set = source::assemble(files.iter().map(|(path, text)| (&**path, &**text))).unwrap();
         let subset = PsfSubset::parse(include_str!("../../../psf-subset.txt")).unwrap();
-        let font = Font::new("Cozette", baseline.base);
+        let font = Font::new("Cozette", set.base);
         for codepoint in &subset.codepoints {
             let (_, clipped) = render_cell(&font, &font.glyphs[codepoint]);
             let marked = subset.clipped.contains(codepoint);

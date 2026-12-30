@@ -6,12 +6,14 @@
 
 use std::{collections::BTreeMap, fmt::Write as _};
 
-use crate::{Glyph, GlyphMap};
+use crate::{Glyph, GlyphMap, glyph::LigatureMap};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GlyphSet {
     pub base: GlyphMap,
     pub variants: BTreeMap<String, GlyphMap>,
+    /// Not part of the review baseline, which is older than the first of them.
+    pub ligatures: LigatureMap,
 }
 
 impl GlyphSet {

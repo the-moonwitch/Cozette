@@ -82,18 +82,23 @@ up, the checks on your pull request will tell you which file and line it's in.
 
 ## How wide should it be?
 
-As wide as Unicode says, because that's how much room terminals make for it:
+Terminals decide how much room a character gets, no matter what the font says. They don't
+all agree, so Cozette follows [Ghostty]:
 
 - 6 pixels for most characters.
 - 12 pixels for wide ones, like kanji, kana and most emoji.
+- 6 or 12 for symbols like ① and ☁, and for icons. They only get one cell, but when there's
+  a space after them they can use that too.
+- 0 for accents that go on top of the letter before them. Both bars are at the same spot,
+  and the ink goes to the left of them.
 
-It's fine if the ink doesn't fit. Leave the bars where they are and draw past them. Icons
-do this a lot. Most programs just draw the rest on top of the next cell, so it works well
-when a space comes after the icon.
+The ink has to fit in there too. One pixel past the bars is fine, like the hook of the Ƒ. More
+than that gets cut off, or runs into the next character. If your drawing is too wide, moving the
+bars won't help: it needs a smaller drawing.
 
-You may still find glyphs in here that don't follow this, like accents that go on top of
-other letters but have a cell of their own. Those are being sorted out, so please leave the
-widths of existing glyphs alone unless that's what your pull request is about.
+You don't have to know which kind your character is. The checks on your pull request tell
+you, or you can run `cargo run --release -- lint` yourself. If something really can't be drawn
+any smaller, add it to [`width-exceptions.txt`](./width-exceptions.txt) and say why.
 
 ## Drawing blocks and mosaics
 
@@ -107,6 +112,18 @@ is split up for them.
 `crossed-seven`. They work the same way, but only hold the glyphs that are different. A
 variant can only replace glyphs that the normal font has too.
 
+`bold` is special: bold fonts always use it, exactly the way it's drawn. Bold glyphs that aren't
+in there are the normal ones with every stroke made a pixel wider.
+
+## Ligatures
+
+[`ligatures`](./ligatures) has drawings for several characters in a row, like an arrow for
+`->`. Files start with the codepoint of each character, in capitals: `002D-003E-arrow.txt`.
+The drawing is 6 pixels wide for each of them, and the ink has to stay between the bars.
+
+They're only in fonts built with `--ligatures`, and only show up when there's no other
+operator character next to them, so `->>` and `<=>` stay the way they are.
+
 ## Trying it out on your computer
 
 You need [Rust] 1.100 or newer. Run these from the folder you cloned the repo into:
@@ -116,9 +133,11 @@ You need [Rust] 1.100 or newer. Run these from the folder you cloned the repo in
 | `cargo run --release -- build --format otb`                       | Builds `cozette.otb`. `--format ttf` gets you a vector font              |
 | `cargo run --release -- build --all`                              | Builds everything that goes into a release, in `dist`                    |
 | `cargo run --release -- verify dist`                              | Opens the built fonts again and compares every pixel to the text files   |
+| `cargo run --release -- lint`                                     | Checks that every glyph fits the room it gets                            |
 | `cargo run --release -- scan ~/.config`                           | Lists characters in your files that Cozette doesn't have. Add `-s` to see where |
 | `cargo run --release -- images`                                   | Redraws the pictures and character lists in `img`                        |
 | `cargo run --release -- changelog main`                           | Lists what you added, changed and removed since `main`, for the changelog |
+| `cargo run --release -- preview main --png new.png`               | Draws every glyph that's different from `main`, before and after         |
 
 If you change the code too, please run `cargo fmt --all`,
 `cargo clippy --workspace --all-targets -- -D warnings` and
@@ -127,7 +146,9 @@ If you change the code too, please run `cargo fmt --all`,
 ## How review works
 
 Every glyph gets looked at before it goes into the font. For a pull request with a few
-glyphs that happens right there in the comments, and there's nothing else you need to do.
+glyphs that happens right there in the comments, and there's nothing else you need to do. The
+_Checks_ of your pull request also have a summary that shows every glyph you changed, before
+and after.
 
 For big batches of changes there's a review page, which shows each glyph before and
 after, alone and next to other text:
@@ -155,5 +176,6 @@ This one is for whoever makes releases:
    `Cargo.toml`, it stops before that.
 
 [an issue]: https://github.com/the-moonwitch/Cozette/issues/new
+[ghostty]: https://ghostty.org/
 [rust]: https://rustup.rs/
 [PhMajerus]: https://github.com/PhMajerus

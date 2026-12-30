@@ -117,3 +117,23 @@ export function restyle(before: Styled, text: string): Styled {
 }
 
 export type Lookup = (codepoint: number) => Glyph | null;
+
+/** What to draw for some characters when they're next to each other, one glyph for each. */
+export type Ligatures = Map<string, Glyph[]>;
+
+/** The glyphs that ligatures put in place of a character's own, by where it is in the text. */
+export function join(font: Cozette, text: string, ligatures: Ligatures): Map<number, Glyph> {
+  const joined = new Map<number, Glyph>();
+  const isOperator = (index: number) => font.operators.includes(text[index] ?? " ");
+  for (const [ligature, parts] of ligatures) {
+    for (let at = text.indexOf(ligature); at >= 0; at = text.indexOf(ligature, at + 1)) {
+      if (isOperator(at - 1) || isOperator(at + ligature.length)) continue;
+      let index = at;
+      [...ligature].forEach((character, part) => {
+        joined.set(index, parts[part]!);
+        index += character.length;
+      });
+    }
+  }
+  return joined;
+}

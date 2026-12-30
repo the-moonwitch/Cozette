@@ -2,21 +2,34 @@
 
 use std::{fs, path::Path};
 
-use cozette_core::{GlyphSet, source};
+use cozette_core::{
+    GlyphSet,
+    source::{self, Place},
+};
 
-/// Every glyph file, as a path relative to the repo root and its contents.
+/// Every glyph and ligature file, as a path relative to the repo root and its contents.
 pub struct Sources {
     files: Vec<(String, String)>,
 }
 
 impl Sources {
+    pub fn new(files: Vec<(String, String)>) -> Self {
+        Self { files }
+    }
+
     pub fn read() -> Result<Self, String> {
         let mut files = Vec::new();
-        for folder in ["glyphs", "variants"] {
+        for folder in ["glyphs", "variants", "ligatures"] {
             collect(folder, &mut files)?;
         }
         files.sort();
-        Ok(Self { files })
+        Ok(Self::new(files))
+    }
+
+    #[cfg(test)]
+    pub fn from_files<const N: usize>(files: [(&str, &str); N]) -> Self {
+        let files = files.map(|(path, text)| (path.into(), text.into())).into();
+        Self { files }
     }
 
     pub fn glyphs(&self) -> Result<GlyphSet, String> {
@@ -33,7 +46,7 @@ impl Sources {
         self.files
             .iter()
             .map(|(path, _)| &**path)
-            .find(|path| source::locate(path) == Ok((variant, codepoint)))
+            .find(|path| source::locate(path) == Ok(Place::Glyph { variant, codepoint }))
     }
 }
 

@@ -4,7 +4,7 @@ import { useFont } from "./font.ts";
 import { CELL, LINE } from "./glyph.ts";
 import { ink, type Raster } from "./pixels.ts";
 import { pointAt, reveal, Stage } from "./Stage.tsx";
-import { layout, type Layout, type Lookup, restyle, type Styled } from "./text.ts";
+import { join, layout, type Layout, type Ligatures, type Lookup, restyle, type Styled } from "./text.ts";
 
 interface Props {
   content: Styled;
@@ -12,17 +12,20 @@ interface Props {
   onContent?(content: Styled): void;
   /** Which glyph to draw for a character, or null if there is none. */
   lookup: Lookup;
+  ligatures?: Ligatures;
   scale: number;
   label: string;
 }
 
 const PAD = 8;
+const NO_LIGATURES: Ligatures = new Map();
 
 /** Text laid out like a terminal does it, drawn from the glyphs' own pixels. */
-export function Screen({ content, onContent, lookup, scale, label }: Props) {
+export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, scale, label }: Props) {
   const font = useFont();
   const { text, styles } = content;
   const grid = useMemo(() => layout(font, text), [font, text]);
+  const joined = useMemo(() => join(font, text, ligatures), [font, text, ligatures]);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [selected, select] = useState<{ start: number; end: number; focused: boolean }>();
@@ -67,7 +70,7 @@ export function Screen({ content, onContent, lookup, scale, label }: Props) {
     if (spot && caret?.focused) fill(spot.column, spot.row, 1, ink("lamp"));
 
     for (const { codepoint, index, column, row, cells } of visible) {
-      const glyph = lookup(codepoint);
+      const glyph = joined.get(index) ?? lookup(codepoint);
       const under = caret?.focused && spot?.column === column && spot.row === row;
       const color = ink(under ? "screen" : (styles[index]?.ink ?? "ink"));
       if (glyph) {

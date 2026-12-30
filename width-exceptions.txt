@@ -1,0 +1,39 @@
+# Glyphs that don't fit the room terminals give them, and why. `cozette lint` leaves them alone.
+#
+# Each line is a hex codepoint or an inclusive range, and then a reason. It counts for variants too.
+#
+# Being in here isn't great: ink that reaches too far gets cut off, or runs into the next character.
+# So if you find a way to draw one of these inside its cell, please do, and delete its line. lint
+# tells you if you forget.
+
+# Hooks and curls. They come after a letter that already fills the cell.
+01B3-01B4   the hook of the Y starts where its arm ends, and one pixel isn't enough for a hook
+0221        the curl goes to the right of the stem, and a loop takes two pixels
+0235        the curl goes to the right of the stem, and a loop takes two pixels
+0256        the tail bends to the right below the stem, and with one pixel it would look cut off
+025A        the hook goes to the right of the letter, and one pixel isn't enough for a hook
+025D        the hook goes to the right of the letter, and one pixel isn't enough for a hook
+0273        the tail bends to the right below the stem, and with one pixel it would look cut off
+027B        the tail bends to the right below the stem, and with one pixel it would look cut off
+0290        the tail bends to the right below the letter, and with one pixel it would look cut off
+02A5        two letters in one cell leave no room for the curl
+02A8        two letters in one cell leave no room for the curl
+02AF        the tail bends to the right below the stem, and with one pixel it would look cut off
+
+# Several shapes next to each other
+2031        three circles and a slash don't fit next to each other in one cell
+2182        with less room, the rings around the I would run together
+222D        three integral signs with a gap between them fill the cell without their ends
+2230        three integral signs with a gap between them fill the cell without their ends and the ring
+
+1CCFA       the tail reaches out two pixels. this one could use a redraw
+
+# Marks that go over two characters
+035C-035D   ties two letters together, so it reaches over the second one too
+0361        ties two letters together, so it reaches over the second one too
+
+# Characters that aren't drawn on their own
+2028        a line break, so there's nothing to see and its width doesn't matter
+1F1E6-1F1FF two of these make one flag, so each of them gets half of its two cells
+1F3FB-1F3FF skin tones change the emoji before them and are invisible here, so they take no room
+1F9B0-1F9B3 hair changes the emoji before it and is invisible here, so it takes no room

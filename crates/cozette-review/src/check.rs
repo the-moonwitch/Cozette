@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use cozette_core::{GlyphMap, font::CELL_WIDTH, glyph_set::GlyphSet, width::cells};
+use cozette_core::{GlyphMap, font::CELL_WIDTH, glyph_set::GlyphSet, width::drawn_cells};
 
 use crate::{Entries, Proposal, Review, State};
 
@@ -39,15 +39,16 @@ pub fn check(baseline: &GlyphSet, current: &GlyphSet, review: &Review) -> Vec<St
                     problem("is ok, but isn't in the baseline, so it needs a proposal");
                 }
                 (Some(State::Ok), Some(old)) => {
-                    let expected = cells(*codepoint).map(|cells| cells * CELL_WIDTH);
+                    let expected: Vec<_> = (drawn_cells(*codepoint).iter())
+                        .map(|cells| cells * CELL_WIDTH)
+                        .collect();
                     let explained = entry.is_some_and(|entry| !entry.reason.trim().is_empty());
-                    if let Some(expected) = expected
-                        && old.advance() != expected
-                        && !explained
-                    {
+                    if !expected.is_empty() && !expected.contains(&old.advance()) && !explained {
+                        let expected: Vec<_> = expected.iter().map(u8::to_string).collect();
                         problem(&format!(
-                            "is ok with advance {} instead of {expected}, but has no reason",
-                            old.advance()
+                            "is ok with advance {} instead of {}, but has no reason",
+                            old.advance(),
+                            expected.join(" or ")
                         ));
                     }
                 }
@@ -120,6 +121,7 @@ mod tests {
         let baseline = GlyphSet {
             base: [(0x41, glyph(6, 0)), (0x42, glyph(6, 1))].into(),
             variants: [("alt".into(), [(0x41, glyph(6, 2))].into())].into(),
+            ..GlyphSet::default()
         };
         let mut current = baseline.clone();
         current.base.insert(0x42, glyph(6, 3));
@@ -178,8 +180,25 @@ mod tests {
         assert_eq!(odd(0x4E00, 6, " "), [complaint]);
         assert_eq!(odd(0x4E00, 6, "drawn narrow on purpose"), [""; 0]);
         assert_eq!(odd(0x4E00, 12, ""), [""; 0]);
+        // Symbols can be drawn over the space after them, so both widths are fine.
+        assert_eq!(odd(0x2460, 6, ""), [""; 0]);
+        assert_eq!(odd(0x2460, 12, ""), [""; 0]);
+        assert_eq!(
+            odd(0x2460, 9, ""),
+            ["U+2460: is ok with advance 9 instead of 6 or 12, but has no reason"]
+        );
         // Control characters have no expected width.
         assert_eq!(odd(0x09, 7, ""), [""; 0]);
+    }
+
+    #[test]
+    fn keeping_the_old_drawing_after_rejections_is_fine() {
+        let found = problems(|_, _, review| {
+            let entry = review.base.get_mut(&0x41).unwrap();
+            entry.rejections = 2;
+            entry.note = "the old one was better".into();
+        });
+        assert_eq!(found, [""; 0]);
     }
 
     #[test]

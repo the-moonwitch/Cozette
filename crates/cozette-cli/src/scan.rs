@@ -6,7 +6,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use cozette_core::{GlyphMap, width::cells};
+use cozette_core::{
+    GlyphMap,
+    width::{cells, drawn_cells},
+};
 
 use crate::changelog;
 
@@ -31,8 +34,9 @@ pub fn print(glyphs: &GlyphMap, path: &Path, print_source_files: bool) -> Result
         println!("Cozette has every character in {}", path.display());
     }
     for (codepoint, files) in missing {
-        let width = match cells(codepoint) {
-            Some(2) => ", 2 cells wide",
+        let width = match drawn_cells(codepoint) {
+            [2] => ", 2 cells wide",
+            [1, 2] => ", 1 or 2 cells wide",
             _ => "",
         };
         print!("{}{width}", changelog::entry(codepoint));

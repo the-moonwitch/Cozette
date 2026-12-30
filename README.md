@@ -100,12 +100,13 @@ bitmap font as well as as the auto-vectorized format, on every OS, seems to be a
 
 ### Your own Cozette
 
-Want a crossed seven? No emoji? Only the characters you use, to keep a web font small?
+Want a crossed seven? Ligatures? No emoji? Only the characters you use, to keep a web font small?
 There are no separate downloads for that anymore, but you can build exactly the
 font you want. All you need is [Rust]:
 
 ```console
 $ cargo run --release -- build --format otb --alternate crossed-seven
+$ cargo run --release -- build --format ttf --ligatures
 $ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
 ```
 

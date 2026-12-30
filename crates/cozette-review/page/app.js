@@ -6,7 +6,10 @@ const $ = (id) => document.getElementById(id);
 
 // what we know
 
-/** every baseline glyph by key: {key, variant, codepoint, name, block, cells, glyph} */
+/**
+ * every baseline glyph by key: {key, variant, codepoint, name, block, cells, drawn, glyph}. `cells` is how many cells ghostty makes
+ * room for, `drawn` how many the drawing can cover
+ */
 const glyphs = new Map();
 /** every review entry by key, as last seen in the file */
 const entries = new Map();
@@ -122,8 +125,8 @@ function frameOf(pens, margin = 0) {
 }
 
 /** the frame of the zoomed view: some glyphs on top of each other, their cells, and some air */
-const cellFrame = (glyphs, cells) =>
-  frameOf([...glyphs, { advance: (cells || 1) * CELL, pixels: [] }].map((glyph) => ({ glyph, x: 0, y: 0 })), 1);
+const cellFrame = (glyphs, info) =>
+  frameOf([...glyphs, ...glyphs.map((glyph) => ({ advance: cellsBehind(glyph, info) * CELL, pixels: [] }))].map((glyph) => ({ glyph, x: 0, y: 0 })), 1);
 
 /** device pixels per font pixel. always whole, so that glyphs stay sharp at any browser zoom */
 const deviceScale = (zoom) => Math.max(1, Math.round(zoom * devicePixelRatio));
@@ -158,28 +161,30 @@ const paintText = (pens) => (fill) => {
   }
 };
 
-const expectedAdvance = (cells) => (cells === null ? null : cells * CELL);
+const widthsFor = ({ drawn }) => drawn.map((cells) => cells * CELL);
+/** characters that are never drawn can have any advance */
+const suits = ({ advance }, info) => !info.drawn.length || widthsFor(info).includes(advance);
+/** how many cells to show behind a glyph. one without any still gets one, to show where it ends up */
+const cellsBehind = ({ advance }, { cells, drawn }) => (drawn.includes(advance / CELL) ? advance / CELL : cells) || 1;
 
 /** the zoomed view. pixels that `other` doesn't have are drawn in `changed` */
-const paintZoomed = (glyph, other, changed, cells) => (fill, hair, frame) => {
+const paintZoomed = (glyph, other, changed, info) => (fill, hair, frame) => {
   const { left, right, top, bottom } = frame;
   const line = Math.max(2 * hair, 0.1);
-  // a glyph without cells still gets one drawn, to show where it ends up
-  const drawnCells = cells || 1;
+  const cells = cellsBehind(glyph, info);
   fill(colors.outside, left, bottom, right - left, top - bottom);
-  fill(colors.paper, 0, -DESCENT, drawnCells * CELL, ASCENT + DESCENT);
+  fill(colors.paper, 0, -DESCENT, cells * CELL, ASCENT + DESCENT);
   const has = new Set(other?.pixels.map(String));
   for (const pixel of glyph.pixels) {
     fill(other && !has.has(String(pixel)) ? changed : colors.ink, ...pixel, 1, 1);
   }
   for (let x = left; x <= right; x++) fill(colors.grid, x, bottom, hair, top - bottom);
   for (let y = bottom; y <= top; y++) fill(colors.grid, left, y, right - left, hair);
-  for (let cell = 0; cell <= drawnCells; cell++) {
+  for (let cell = 0; cell <= cells; cell++) {
     fill(colors.edge, cell * CELL - line / 2, -DESCENT, line, ASCENT + DESCENT);
   }
   fill(colors.baseline, left, -line / 2, right - left, line);
-  const expected = expectedAdvance(cells);
-  if (expected !== null && glyph.advance !== expected) {
+  if (!suits(glyph, info)) {
     for (let y = bottom; y < top; y += 1) fill(colors.off, glyph.advance - line / 2, y + 0.2, line, 0.6);
   }
 };
@@ -326,16 +331,16 @@ function sideView(title, none) {
     node: make("section", { className: "side" }, make("h3", { textContent: title }), views),
     /** `frames` are the same on both sides, so that nothing but the glyph moves between them */
     show(key, glyph, other, changed, frames) {
-      const { cells } = about(key);
+      const info = about(key);
       neighbours.hidden = !glyph;
       missing.hidden = !!glyph;
       if (!glyph) {
-        const blank = { advance: expectedAdvance(cells) ?? CELL, pixels: [] };
-        zoomed.show(frames.zoomed, ZOOM, paintZoomed(blank, null, null, cells));
+        const blank = { advance: widthsFor(info)[0] ?? CELL, pixels: [] };
+        zoomed.show(frames.zoomed, ZOOM, paintZoomed(blank, null, null, info));
         return;
       }
       const context = inContext(key, glyph);
-      zoomed.show(frames.zoomed, ZOOM, paintZoomed(glyph, other ?? { pixels: [] }, changed, cells));
+      zoomed.show(frames.zoomed, ZOOM, paintZoomed(glyph, other ?? { pixels: [] }, changed, info));
       large.show(frames.context, 4, paintText(context));
       alone.show(frames.alone, 1, paintText([{ glyph, x: 0, y: 0 }]));
       real.show(frames.context, 1, paintText(context));
@@ -344,13 +349,18 @@ function sideView(title, none) {
   };
 }
 
-function advanceText(before, after, cells) {
+/** what ghostty does with a character, and which advances that leaves */
+function roomText({ drawn }) {
+  if (!drawn.length) return "ghostty never draws it, so any advance works";
+  if (drawn.length > 1) return "ghostty gives it 1 cell, but lets it cover 2 when a space comes after it, so 6 and 12 both work";
+  if (!drawn[0]) return "ghostty draws it over the character before it, so it needs exactly 0";
+  return `ghostty gives it ${count(drawn[0], "cell")}, so it needs exactly ${drawn[0] * CELL}`;
+}
+
+function advanceText(before, after, info) {
   if (!after) return before ? `advance ${before.advance} → none` : "";
-  const expected = expectedAdvance(cells);
   const change = before && before.advance !== after.advance ? `${before.advance} → ${after.advance}` : after.advance;
-  if (expected === null) return `advance ${change}, no expected width`;
-  const wanted = `${expected} for ${count(cells, "cell")}`;
-  return after.advance === expected ? `advance ${change}, as expected (${wanted})` : `advance ${change}, expected ${wanted}`;
+  return `advance ${change}${suits(after, info) ? "" : ", which doesn't fit"}. ${roomText(info)}`;
 }
 
 const times = (n) => ["no rejections", "rejected once", "rejected twice"][n] ?? `rejected ${n} times`;
@@ -406,11 +416,11 @@ function cardBody(key, node) {
     note,
     update() {
       const entry = entries.get(key);
-      const { cells } = about(key);
+      const info = about(key);
       const [old, proposed] = [beforeOf(key), afterOf(key)];
       const both = [old, proposed].filter(Boolean);
       const frames = {
-        zoomed: cellFrame(both, cells),
+        zoomed: cellFrame(both, info),
         alone: frameOf(both.map((glyph) => ({ glyph, x: 0, y: 0 }))),
         context: frameOf(both.flatMap((glyph) => inContext(key, glyph))),
       };
@@ -420,9 +430,8 @@ function cardBody(key, node) {
       fresh.textContent = `this proposal changed while the page was open. here's the new one.${
         fits(key) ? "" : " it isn't what you're filtering for anymore, so approving all of them leaves it out."
       }`;
-      const expected = expectedAdvance(cells);
-      advance.textContent = advanceText(old, proposed, cells);
-      advance.classList.toggle("off", !!proposed && expected !== null && proposed.advance !== expected);
+      advance.textContent = advanceText(old, proposed, info);
+      advance.classList.toggle("off", !!proposed && !suits(proposed, info));
       reason.textContent = entry.reason || "no reason given";
       reason.classList.toggle("quiet", !entry.reason);
       note.value = drafts.get(key) ?? entry.note;
@@ -440,29 +449,35 @@ function cardBody(key, node) {
 
 /** a glyph with nothing to decide */
 function tileView(key) {
-  const { name, cells } = about(key);
-  const node = make("div", { className: "tile", title: name ?? "" }, make("span", { className: "code", textContent: codeOf(key) }));
+  const info = about(key);
+  const { name } = info;
+  const title = [name, roomText(info)].filter(Boolean).join("\n");
+  const node = make("div", { className: "tile", title }, make("span", { className: "code", textContent: codeOf(key) }));
   return lazyView(key, node, false, () => {}, () => {
     const drawing = picture(name ?? codeOf(key), "zoom");
     const facts = make("span", { className: "advance small" });
     const reason = make("span", { className: "small quiet" });
+    const note = make("span", { className: "small" });
     return {
       update() {
         const glyph = beforeOf(key);
-        const expected = expectedAdvance(cells);
-        const off = glyph && expected !== null && glyph.advance !== expected;
+        const off = glyph && !suits(glyph, info);
         drawing.canvas.hidden = !glyph;
-        if (glyph) drawing.show(cellFrame([glyph], cells), 4, paintZoomed(glyph, null, null, cells));
-        facts.textContent = !glyph ? "not in the baseline" : off ? `${glyph.advance} wide, not ${expected}` : `${glyph.advance} wide`;
+        if (glyph) drawing.show(cellFrame([glyph], info), 4, paintZoomed(glyph, null, null, info));
+        const wanted = widthsFor(info).join(" or ");
+        facts.textContent = !glyph ? "not in the baseline" : off ? `${glyph.advance} wide, not ${wanted}` : `${glyph.advance} wide`;
         facts.classList.toggle("off", !!off);
-        reason.textContent = entries.get(key)?.reason ?? "";
+        const entry = entries.get(key);
+        reason.textContent = entry?.reason ?? "";
+        // she can turn down a redraw and keep the old drawing
+        note.textContent = [entry?.rejections && `redraw ${times(entry.rejections)}`, entry?.note && `your note: ${entry.note}`].filter(Boolean).join(". ");
       },
       add() {
         node.prepend(drawing.canvas);
-        node.append(facts, reason);
+        node.append(facts, reason, note);
       },
       remove() {
-        for (const part of [drawing.canvas, facts, reason]) part.remove();
+        for (const part of [drawing.canvas, facts, reason, note]) part.remove();
         drawing.release();
       },
     };

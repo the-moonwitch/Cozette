@@ -5,6 +5,7 @@
 //! to be checked.
 
 mod bdf;
+mod ligature;
 mod outline;
 mod psf;
 mod sfnt;
@@ -26,6 +27,9 @@ pub struct Expected {
     /// Pixels per source pixel. `glyphs` are already scaled.
     pub scale: u8,
     pub glyphs: GlyphMap,
+    /// What to draw for several characters in a row, with one glyph for each of them. If there's
+    /// nothing in here, the font may not have rules for it either.
+    pub ligatures: BTreeMap<Vec<u32>, Vec<Glyph>>,
 }
 
 /// One way in which a font file differs from what was expected.

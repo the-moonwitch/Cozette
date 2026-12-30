@@ -195,6 +195,7 @@ canvas.zoom { border-radius: 4px; }
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  align-items: start;
   gap: 0.6rem;
   padding-bottom: 0.9rem;
 }

@@ -12,7 +12,7 @@ use std::{
 
 use cozette_core::{
     glyph_set::{GlyphSet, write_glyph},
-    width::cells,
+    width::{cells, drawn_cells},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
@@ -253,7 +253,10 @@ struct About<'a> {
     codepoint: u32,
     name: Option<String>,
     block: String,
+    /// How many cells it takes up.
     cells: Option<u8>,
+    /// How many cells wide it can be drawn. Empty if it never is.
+    drawn: &'static [u8],
 }
 
 impl<'a> About<'a> {
@@ -267,6 +270,7 @@ impl<'a> About<'a> {
                 block => block.to_lowercase(),
             },
             cells: cells(codepoint),
+            drawn: drawn_cells(codepoint),
         }
     }
 }

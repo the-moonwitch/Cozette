@@ -5,7 +5,7 @@ import { $, Glob } from "bun";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Cozette, Edit, Recipe } from "../src/builder.ts";
+import type { Cozette, Edit, Glyph, Recipe } from "../src/builder.ts";
 import { openSite } from "./browser.ts";
 import recipes from "./recipes.json";
 
@@ -100,11 +100,11 @@ for (const { name, error, ...rest } of recipes) {
 
 test("every glyph is there, and drawing it gives its file back", async () => {
   const drawings = await site.page.evaluate(() =>
-    [cozette.glyphs, ...cozette.variants.values()].flatMap((glyphs) =>
+    [cozette.glyphs, ...cozette.variants.values(), cozette.ligatures].flatMap((glyphs) =>
       [...glyphs.values()].map(({ path, glyph }) => [path, cozette.draw(glyph)] as const),
     ),
   );
-  const files = [...new Glob("{glyphs,variants}/**/*.txt").scanSync(root)];
+  const files = [...new Glob("{glyphs,ligatures,variants}/**/*.txt").scanSync(root)];
   expect(drawings.map(([path]) => path).sort()).toEqual(files.sort());
   const different = [];
   for (const [path, drawing] of drawings) {
@@ -115,7 +115,7 @@ test("every glyph is there, and drawing it gives its file back", async () => {
 
 test("editing in the browser is like editing the files", async () => {
   const checkout = join(folder, "checkout");
-  for (const part of ["glyphs", "variants", "psf-subset.txt"]) {
+  for (const part of ["glyphs", "ligatures", "variants", "psf-subset.txt"]) {
     await cp(join(root, part), join(checkout, part), { recursive: true });
   }
   const drawing = "|......|\n|.####.|#\n+.#..#.+\n|.####.|\n";
@@ -151,6 +151,49 @@ test("drawings that can't be read say why", async () => {
     }
   });
   expect(message).toBe("line 2: `x` doesn't belong here; use `#` for ink and `.` for blank");
+});
+
+test("chromium reads the woff2 and draws ligatures without being asked", async () => {
+  for (const bold of [false, true]) {
+    const wrong = await site.page.evaluate(async (bold) => {
+      const { bytes } = await cozette.build({ format: "woff2", bold, ligatures: true });
+      const face = new FontFace("Built", bytes, { weight: bold ? "bold" : "normal" });
+      document.fonts.add(await face.load());
+
+      const [columns, rows, baseline] = [40, 13, 10];
+      const drawn = (text: string) => {
+        const context = new OffscreenCanvas(columns, rows).getContext("2d")!;
+        context.font = `${bold ? "bold " : ""}13px Built`;
+        context.fillText(text, 0, baseline);
+        const { data } = context.getImageData(0, 0, columns, rows);
+        return Array.from({ length: columns * rows }, (_, at) => (data[at * 4 + 3]! > 127 ? "#" : ".")).join("");
+      };
+      const wanted = (glyphs: readonly Glyph[]) => {
+        const pixels = Array.from({ length: columns * rows }, () => ".");
+        let origin = 0;
+        for (const { advance, left, top, width, rows: ink } of glyphs) {
+          ink.forEach((row, index) => {
+            for (let column = 0; column < width; column++) {
+              if (!(row & (0x80000000 >>> column))) continue;
+              const at = (baseline - 1 - top + index) * columns + origin + left + column;
+              pixels[at] = "#";
+              if (bold) pixels[at + 1] = "#";
+            }
+          });
+          origin += advance;
+        }
+        return pixels.join("");
+      };
+      const plain = (text: string) => [...text].map((c) => cozette.glyphs.get(c.codePointAt(0)!)!.glyph);
+      const cases = [
+        ...cozette.ligatures.map(({ text, glyph }) => [text, [glyph]] as const),
+        ...cozette.ligatures.map(({ text, glyph }) => [`(${text} `, [...plain("("), glyph]] as const),
+        ...["===", "!==", "<=>", "==>", "->>", "<==", ">>=", "|=>", "=="].map((text) => [text, plain(text)] as const),
+      ];
+      return cases.filter(([text, glyphs]) => drawn(text) !== wanted(glyphs)).map(([text]) => text);
+    }, bold);
+    expect(wrong).toEqual([]);
+  }
 });
 
 test("the page keeps running while a font builds", async () => {

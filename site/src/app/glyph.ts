@@ -7,6 +7,13 @@ export const CELL = 6;
 /** What one row can hold, and so the widest a glyph's ink can be. */
 export const MAX_WIDTH = 32;
 
+/** How much room terminals give a character, from `GlyphInfo.drawn`. */
+export function roomFor(drawn: number[]): string {
+  if (drawn.length > 1) return "1 cell, or 2 before a space";
+  if (drawn[0] === 0) return "no cell of its own";
+  return drawn[0] === 1 ? "1 cell" : `${drawn[0]} cells`;
+}
+
 export type Point = [x: number, y: number];
 
 const bit = (column: number) => 0x80000000 >>> column;
@@ -63,6 +70,17 @@ export function embolden(glyph: Glyph): Glyph {
     width: glyph.width + 1,
     rows: glyph.rows.map((row) => (row | (row >>> 1)) >>> 0),
   };
+}
+
+/** Cuts a glyph into equally wide ones. Ink that hangs out stays with the first or last. */
+export function split(glyph: Glyph, count: number): Glyph[] {
+  const advance = glyph.advance / count;
+  const ink = points(glyph);
+  const partOf = (x: number) => Math.max(0, Math.min(count - 1, Math.floor(x / advance)));
+  return Array.from({ length: count }, (_, part) => {
+    const own = ink.filter(([x]) => partOf(x) === part);
+    return fromPoints(advance, own.map(([x, y]) => [x - part * advance, y]))!;
+  });
 }
 
 export function same(a: Glyph, b: Glyph): boolean {

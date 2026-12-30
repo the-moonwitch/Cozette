@@ -21,6 +21,7 @@ Thank you to the contributors:
 
 - More than 1200 glyphs: hundreds of emoji, small capitals, chess and xiangqi pieces, enclosed letters and words, more symbols for legacy computing, and more icons used by eza
 - Variation selectors and tags, which are invisible
+- Ligatures for `->`, `=>`, `!=`, `<=` and `>=`, if you build the font with `--ligatures`
 
 ### Changed
 

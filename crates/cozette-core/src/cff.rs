@@ -2,7 +2,7 @@
 //! curves only needs a small part of the format.
 
 use crate::{
-    common::{UNDERLINE_THICKNESS, glyph_name},
+    common::{UNDERLINE_THICKNESS, glyph_name, ligature_part_name},
     font::CELL_WIDTH,
     sfnt::{Face, PIXEL, UNDERLINE_POSITION, UNITS_PER_EM},
     trace::{Contour, trace},
@@ -32,6 +32,9 @@ pub fn write(face: &Face) -> Vec<u8> {
     let [full_name, family, weight] = [0, 1, 2].map(|i| FIRST_CUSTOM_STRING + i);
     let first_glyph_name = FIRST_CUSTOM_STRING + strings.len() as u16;
     strings.extend(face.font.glyphs.keys().map(|&c| glyph_name(c).into_bytes()));
+    for text in face.font.ligatures.keys() {
+        strings.extend((0..text.len()).map(|i| ligature_part_name(text, i).into_bytes()));
+    }
 
     // One run of names covers every glyph after .notdef, which isn't listed.
     let mut charset = vec![2];

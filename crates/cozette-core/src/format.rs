@@ -34,6 +34,11 @@ impl Format {
         }
     }
 
+    /// Whether the format can say that characters look different next to each other.
+    pub fn has_ligatures(self) -> bool {
+        !matches!(self, Self::Bdf | Self::Psf)
+    }
+
     /// Whether the glyphs are outlines rather than bitmaps.
     pub fn is_vector(self) -> bool {
         matches!(self, Self::Ttf | Self::Otf | Self::Woff2)
@@ -90,7 +95,7 @@ fn check_family(font: &Font) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Glyph, glyph_set::GlyphSet};
+    use crate::{Glyph, font::Weight, glyph_set::GlyphSet};
 
     #[test]
     fn building_twice_gives_the_same_bytes() {
@@ -106,7 +111,11 @@ mod tests {
                 .collect(),
             ..font.clone()
         };
-        let (hidpi, bold) = (font.doubled(), font.emboldened());
+        let hidpi = font.doubled();
+        let bold = Font {
+            weight: Weight::Bold,
+            ..font.clone()
+        };
         for (font, format) in [
             (&font, Format::Otb),
             (&font, Format::Bdf),
@@ -148,8 +157,10 @@ mod tests {
     fn the_style_counts_towards_the_longest_name() {
         let dot = Glyph::from_pixels(6, &[(0, 0)]).unwrap();
         let builds = |length: usize, bold: bool| {
-            let font = Font::new("a".repeat(length), [(0x41, dot.clone())].into());
-            let font = if bold { font.emboldened() } else { font };
+            let mut font = Font::new("a".repeat(length), [(0x41, dot.clone())].into());
+            if bold {
+                font.weight = Weight::Bold;
+            }
             build(&font, Format::Ttf, &PsfSubset::default()).is_ok()
         };
         assert!(builds(23, false) && !builds(24, false));

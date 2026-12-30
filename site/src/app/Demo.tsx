@@ -1,7 +1,7 @@
 import { useMemo, useState } from "preact/hooks";
 import { Choices, Toggle } from "./controls.tsx";
 import { useFont } from "./font.ts";
-import { lookupFor } from "./lookup.ts";
+import { ligaturesFor, lookupFor } from "./lookup.ts";
 import { Pix } from "./Pix.tsx";
 import { narrowerThan } from "./pixels.ts";
 import { SAMPLES } from "./samples.ts";
@@ -16,7 +16,12 @@ export function Demo() {
   const [scale, setScale] = useStored("scale", narrowerThan(44) ? 1 : 2);
   const [bold, setBold] = useState(false);
   const [alternates, setAlternates] = useState<string[]>([]);
+  const [joined, setJoined] = useState(false);
   const lookup = useMemo(() => lookupFor(font, { bold, alternates }), [font, bold, alternates]);
+  const ligatures = useMemo(
+    () => (joined ? ligaturesFor(font, lookup, bold) : undefined),
+    [font, lookup, bold, joined],
+  );
 
   const sample = SAMPLES.find(({ id }) => id === open)!;
   const content = typed[open] ?? sample.start;
@@ -45,6 +50,7 @@ export function Demo() {
         content={content}
         onContent={(next) => setTyped({ ...typed, [open]: sample.edit(content, next.text) })}
         lookup={lookup}
+        ligatures={ligatures}
         scale={scale}
         label="text to try cozette with"
       />
@@ -55,7 +61,7 @@ export function Demo() {
           value={bold ? "bold" : "regular"}
           onChange={(weight) => setBold(weight === "bold")}
         />
-        {[...font.variants.keys()].map((name) => (
+        {font.alternates.map((name) => (
           <Toggle
             key={name}
             label={name}
@@ -65,6 +71,7 @@ export function Demo() {
             }
           />
         ))}
+        <Toggle label="ligatures" checked={joined} onChange={setJoined} />
         <button
           type="button"
           class="button quiet"

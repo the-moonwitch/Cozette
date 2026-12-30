@@ -1,12 +1,16 @@
 use std::collections::BTreeMap;
 
-use cozette_core::font::{ASCENT, DESCENT};
+use cozette_core::{
+    Glyph,
+    font::{ASCENT, DESCENT},
+};
 use ttf_parser::{
     CFFError, Face, GlyphId, PlatformId, RasterImageFormat, Tag, cmap::Format, name_id,
 };
 
 use crate::{
     Expected, Problem, Report,
+    ligature::check_ligatures,
     outline::Outline,
     strike::{Strike, u16_at, u32_at},
 };
@@ -250,34 +254,48 @@ fn check_vector(bytes: &[u8], expected: &Expected, report: &mut Report) {
     let glyphs = mapping(&face, report);
     let wanted = expected.glyphs.iter().map(|(&c, g)| (c, g));
     for (codepoint, wanted, id) in report.pair(wanted, glyphs) {
-        let advance = i64::from(wanted.advance()) * i64::from(pixel);
-        match face.glyph_hor_advance(id) {
-            Some(actual) => report.advance(codepoint, actual.into(), advance),
-            None => report.glyph(codepoint, "has no advance"),
-        }
-        let mut outline = Outline::default();
-        if let Some(cff) = tables.cff {
-            match cff.outline(id, &mut outline) {
-                Ok(_) | Err(CFFError::ZeroBBox) => {}
-                Err(error) => report.glyph(codepoint, format!("broken charstring: {error:?}")),
-            }
-            if let Some(width) = cff.glyph_width(id)
-                && i64::from(width) != advance
-            {
-                report.glyph(
-                    codepoint,
-                    format!("charstring width is {width}, expected {advance}"),
-                );
-            }
-        } else {
-            face.outline_glyph(id, &mut outline);
-            check_glyf_box(&face, codepoint, id, &outline, report);
-        }
-        if let Some(misfit) = outline.misfit(pixel) {
-            report.glyph(codepoint, misfit);
-        }
-        report.ink(codepoint, outline.ink(pixel), wanted.pixels());
+        check_outline(&face, pixel, codepoint, id, wanted, report);
     }
+    check_ligatures(&face, expected, report, |report, codepoint, id, wanted| {
+        check_outline(&face, pixel, codepoint, id, wanted, report);
+    });
+}
+
+fn check_outline(
+    face: &Face,
+    pixel: u16,
+    codepoint: u32,
+    id: GlyphId,
+    wanted: &Glyph,
+    report: &mut Report,
+) {
+    let advance = i64::from(wanted.advance()) * i64::from(pixel);
+    match face.glyph_hor_advance(id) {
+        Some(actual) => report.advance(codepoint, actual.into(), advance),
+        None => report.glyph(codepoint, "has no advance"),
+    }
+    let mut outline = Outline::default();
+    if let Some(cff) = face.tables().cff {
+        match cff.outline(id, &mut outline) {
+            Ok(_) | Err(CFFError::ZeroBBox) => {}
+            Err(error) => report.glyph(codepoint, format!("broken charstring: {error:?}")),
+        }
+        if let Some(width) = cff.glyph_width(id)
+            && i64::from(width) != advance
+        {
+            report.glyph(
+                codepoint,
+                format!("charstring width is {width}, expected {advance}"),
+            );
+        }
+    } else {
+        face.outline_glyph(id, &mut outline);
+        check_glyf_box(face, codepoint, id, &outline, report);
+    }
+    if let Some(misfit) = outline.misfit(pixel) {
+        report.glyph(codepoint, misfit);
+    }
+    report.ink(codepoint, outline.ink(pixel), wanted.pixels());
 }
 
 /// Rasterizers shift TrueType outlines so that the box starts at the left side bearing, so a
@@ -394,42 +412,50 @@ fn check_strike(face: &Face, expected: &Expected, report: &mut Report) {
         i16::from(DESCENT) * scale,
     );
 
-    let em = i64::from(face.units_per_em());
     let glyphs = mapping(face, report);
     let wanted = expected.glyphs.iter().map(|(&c, g)| (c, g));
     for (codepoint, wanted, id) in report.pair(wanted, glyphs) {
-        let advance = i64::from(wanted.advance());
-        // The em needn't be a multiple of the strike size, so this may be rounded.
-        match face.glyph_hor_advance(id).map(i64::from) {
-            Some(units)
-                if 2 * (units * i64::from(ppem) - advance * em).abs() <= i64::from(ppem) => {}
-            units => report.glyph(
-                codepoint,
-                format!("advance is {units:?} of {em} units, expected {advance} of {ppem} pixels"),
-            ),
-        }
-        let mut outline = Outline::default();
-        face.outline_glyph(id, &mut outline);
-        if !outline.is_blank() {
-            report.glyph(codepoint, "has an outline as well as a bitmap");
-        }
-        let bitmap = match strike.bitmap(id.0) {
-            Ok(Some(bitmap)) => bitmap,
-            // Only blank glyphs can do without a bitmap.
-            Ok(None) => {
-                report.ink(codepoint, Vec::new(), wanted.pixels());
-                continue;
-            }
-            Err(error) => {
-                report.glyph(codepoint, error);
-                continue;
-            }
-        };
-        report.advance(codepoint, bitmap.advance.into(), advance);
-        match bitmap_ink(face, id, ppem, bitmap.len) {
-            Some(pixels) => report.ink(codepoint, pixels, wanted.pixels()),
-            None => report.glyph(codepoint, "has an unreadable bitmap"),
-        }
+        check_bitmap(face, &strike, ppem, codepoint, id, wanted, report);
+    }
+    check_ligatures(face, expected, report, |report, codepoint, id, wanted| {
+        check_bitmap(face, &strike, ppem, codepoint, id, wanted, report);
+    });
+}
+
+fn check_bitmap(
+    face: &Face,
+    strike: &Strike,
+    ppem: u8,
+    codepoint: u32,
+    id: GlyphId,
+    wanted: &Glyph,
+    report: &mut Report,
+) {
+    let em = i64::from(face.units_per_em());
+    let advance = i64::from(wanted.advance());
+    // The em needn't be a multiple of the strike size, so this may be rounded.
+    match face.glyph_hor_advance(id).map(i64::from) {
+        Some(units) if 2 * (units * i64::from(ppem) - advance * em).abs() <= i64::from(ppem) => {}
+        units => report.glyph(
+            codepoint,
+            format!("advance is {units:?} of {em} units, expected {advance} of {ppem} pixels"),
+        ),
+    }
+    let mut outline = Outline::default();
+    face.outline_glyph(id, &mut outline);
+    if !outline.is_blank() {
+        report.glyph(codepoint, "has an outline as well as a bitmap");
+    }
+    let bitmap = match strike.bitmap(id.0) {
+        Ok(Some(bitmap)) => bitmap,
+        // Only blank glyphs can do without a bitmap.
+        Ok(None) => return report.ink(codepoint, Vec::new(), wanted.pixels()),
+        Err(error) => return report.glyph(codepoint, error),
+    };
+    report.advance(codepoint, bitmap.advance.into(), advance);
+    match bitmap_ink(face, id, ppem, bitmap.len) {
+        Some(pixels) => report.ink(codepoint, pixels, wanted.pixels()),
+        None => report.glyph(codepoint, "has an unreadable bitmap"),
     }
 }
 

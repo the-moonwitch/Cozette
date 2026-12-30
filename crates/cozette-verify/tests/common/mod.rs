@@ -11,6 +11,7 @@ pub fn expected(glyphs: GlyphMap) -> Expected {
         bold: false,
         scale: 1,
         glyphs,
+        ligatures: Default::default(),
     }
 }
 

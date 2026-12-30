@@ -8,5 +8,6 @@ publish.workspace = true
 
 [dependencies]
 cozette-core.workspace = true
+rustybuzz = "0.20.1"
 ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
 wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }

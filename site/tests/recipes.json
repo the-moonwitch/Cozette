@@ -30,6 +30,14 @@
     "recipe": { "format": "otb", "alternates": ["crossed-seven"], "ranges": [[1024, 1279]] }
   },
 
+  { "name": "ligatures otb", "recipe": { "format": "otb", "ligatures": true } },
+  { "name": "ligatures ttf", "recipe": { "format": "ttf", "ligatures": true, "alternates": ["crossed-seven"] } },
+  { "name": "ligatures otf", "recipe": { "format": "otf", "ligatures": true } },
+  { "name": "bold ligatures woff2", "recipe": { "format": "woff2", "bold": true, "ligatures": true } },
+  { "name": "doubled bold ligatures otb", "recipe": { "format": "otb", "bold": true, "doubled": true, "ligatures": true } },
+  { "name": "only some ligatures in range", "recipe": { "format": "ttf", "ligatures": true, "ranges": [[32, 61]] } },
+  { "name": "no ligatures in range", "recipe": { "format": "otf", "ligatures": true, "ranges": [[1024, 1279]] } },
+
   { "name": "custom family bdf", "recipe": { "format": "bdf", "family": "My Cozette 2" } },
   { "name": "custom family otf", "recipe": { "format": "otf", "family": "My Cozette 2", "bold": true } },
   { "name": "family with spaces around it", "recipe": { "format": "ttf", "family": " Cozy ", "ranges": [[32, 126]] } },
@@ -64,6 +72,7 @@
       "bold": true,
       "doubled": true,
       "alternates": ["crossed-seven"],
+      "ligatures": true,
       "ranges": [[0, 1279], [8192, 12287], [57344, 63743], [127744, 129791]],
       "emoji": false,
       "icons": false
@@ -76,6 +85,8 @@
     "recipe": { "format": "psf", "bold": true, "doubled": true },
     "error": "console fonts (psf) can't be bold, because bold letters are wider than the console's cells"
   },
+  { "name": "bdf ligatures", "recipe": { "format": "bdf", "ligatures": true }, "error": "bdf fonts can't have ligatures; otb, ttf, otf and woff2 can" },
+  { "name": "psf ligatures", "recipe": { "format": "psf", "ligatures": true }, "error": "psf fonts can't have ligatures; otb, ttf, otf and woff2 can" },
   {
     "name": "backwards range",
     "recipe": { "format": "otb", "ranges": [[591, 0]] },
@@ -106,6 +117,11 @@
     "recipe": { "format": "otb", "alternates": ["crossed-zero"] },
     "error": "there's no alternate called \"crossed-zero\"; there is crossed-seven"
   },
+  {
+    "name": "bold as an alternate",
+    "recipe": { "format": "otb", "alternates": ["bold"] },
+    "error": "there's no alternate called \"bold\"; there is crossed-seven"
+  },
   { "name": "empty family", "recipe": { "format": "otb", "family": "" }, "error": "the font needs a name" },
   {
     "name": "family with an accent",
@@ -130,6 +146,6 @@
   {
     "name": "misspelled option",
     "recipe": { "format": "otb", "blod": true },
-    "error": "can't read the recipe: unknown field `blod`, expected one of `format`, `family`, `bold`, `doubled`, `alternates`, `ranges`, `emoji`, `icons` at line 1 column 22"
+    "error": "can't read the recipe: unknown field `blod`, expected one of `format`, `family`, `bold`, `doubled`, `alternates`, `ligatures`, `ranges`, `emoji`, `icons` at line 1 column 22"
   }
 ]

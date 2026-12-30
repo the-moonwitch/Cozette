@@ -90,6 +90,7 @@ fn verify(
         family: font.family,
         scale: font.scale,
         glyphs: font.glyphs,
+        ligatures: font.ligatures,
     };
     Ok(match recipe.format {
         Format::Bdf => cozette_verify::verify_bdf(bytes, &expected),

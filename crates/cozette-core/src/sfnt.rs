@@ -25,6 +25,7 @@ use crate::{
     font::{
         ASCENT, CELL_WIDTH, COPYRIGHT, DESCENT, FOUNDRY, LICENSE, LICENSE_URL, URL, VERSION, Weight,
     },
+    ligature,
 };
 
 /// Font units per 1x pixel. Pixel edges are whole units at 1x and at 2x.
@@ -44,7 +45,8 @@ pub struct Bounds {
     pub min_right_bearing: i16,
 }
 
-/// A font together with its glyph order: `.notdef`, then every codepoint in ascending order.
+/// A font together with its glyph order: `.notdef`, then every codepoint in ascending order, then
+/// the parts of each ligature.
 pub struct Face<'a> {
     pub font: &'a Font,
     /// Font units per pixel of `font`, which may be a doubled one.
@@ -55,9 +57,6 @@ pub struct Face<'a> {
 
 impl<'a> Face<'a> {
     pub fn new(font: &'a Font) -> Result<Self, String> {
-        if font.glyphs.len() >= usize::from(u16::MAX) {
-            return Err("the font has more glyphs than OpenType allows".into());
-        }
         let unit = PIXEL
             .checked_div(font.scale.into())
             .filter(|unit| unit * i16::from(font.scale) == PIXEL)
@@ -68,6 +67,9 @@ impl<'a> Face<'a> {
             bounds: Bounds::default(),
             notdef: notdef(font),
         };
+        if face.glyph_count() > usize::from(u16::MAX) {
+            return Err("the font has more glyphs than OpenType allows".into());
+        }
         face.bounds = face
             .glyphs()
             .filter(|glyph| !glyph.is_blank())
@@ -97,11 +99,18 @@ impl<'a> Face<'a> {
 
     /// Glyphs in glyph order.
     pub fn glyphs(&self) -> impl Iterator<Item = &Glyph> {
-        once(&self.notdef).chain(self.font.glyphs.values())
+        once(&self.notdef)
+            .chain(self.font.glyphs.values())
+            .chain(self.font.ligatures.values().flatten())
     }
 
     pub fn glyph_count(&self) -> usize {
-        self.font.glyphs.len() + 1
+        self.first_ligature_part() + self.font.ligatures.values().map(Vec::len).sum::<usize>()
+    }
+
+    /// Index of the first glyph that belongs to a ligature.
+    pub fn first_ligature_part(&self) -> usize {
+        1 + self.font.glyphs.len()
     }
 
     pub fn advance(&self, glyph: &Glyph) -> u16 {
@@ -159,6 +168,9 @@ impl<'a> Face<'a> {
                 .add_table(&cmap)?
                 .add_table(&self.name())?
                 .add_table(&self.post())?;
+            if !self.font.ligatures.is_empty() {
+                builder.add_table(&ligature::substitutions(self))?;
+            }
             Ok(())
         };
         add().map_err(|e| e.to_string())?;
@@ -284,7 +296,7 @@ impl<'a> Face<'a> {
             s_cap_height: Some(height('H')),
             us_default_char: Some(0),
             us_break_char: Some(0x20),
-            us_max_context: Some(0),
+            us_max_context: Some(ligature::max_context(self.font)),
             us_lower_optical_point_size: None,
             us_upper_optical_point_size: None,
         }

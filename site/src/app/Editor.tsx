@@ -1,13 +1,14 @@
 import type { TargetedPointerEvent } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Glyph } from "../builder.ts";
+import { BOLD, type Glyph } from "../builder.ts";
 import { SmallGlyph } from "./BigGlyph.tsx";
 import { Toggle } from "./controls.tsx";
 import { change, changed, close, type Doc, glyphOf, open, reopen, sourceOf, step, useDocs } from "./edits.ts";
 import { Export } from "./Export.tsx";
 import { useFont } from "./font.ts";
 import {
-  character, flipAcross, flipDown, fromPoints, has, hex, MAX_WIDTH, move, type Point, points, same,
+  CELL, character, flipAcross, flipDown, fromPoints, has, hex, MAX_WIDTH, move, type Point, points,
+  roomFor, same,
 } from "./glyph.ts";
 import { drawGrid, extent, type View, viewOf } from "./grid.ts";
 import { lookupFor } from "./lookup.ts";
@@ -178,12 +179,14 @@ function Workbench({ doc, docs }: { doc: Doc; docs: Doc[] }) {
     apply({ ...glyph, advance: Math.max(0, Math.min(WIDEST, glyph.advance + by)) });
   /** Moves the left edge while the ink stays where it is. */
   const slide = (by: number, ongoing = false) => {
-    const room = Math.max(glyph.advance - WIDEST, Math.min(glyph.advance, by));
-    if (room) apply({ ...move(glyph, -room, 0), advance: glyph.advance - room }, ongoing);
-    return room;
+    const moved = Math.max(glyph.advance - WIDEST, Math.min(glyph.advance, by));
+    if (moved) apply({ ...move(glyph, -moved, 0), advance: glyph.advance - moved }, ongoing);
+    return moved;
   };
 
-  const natural = source.cells ? source.cells * 6 : null;
+  const widths = source.drawn.map((cells) => cells * CELL);
+  // A few glyphs have an unusual width for a good reason, so this only speaks up about new ones.
+  const odd = widths.length > 0 && !widths.includes(glyph.advance) && glyph.advance !== original.advance;
 
   return (
     <div class="workbench">
@@ -230,8 +233,8 @@ function Workbench({ doc, docs }: { doc: Doc; docs: Doc[] }) {
         </div>
         <p>
           <span data-testid="width">{glyph.advance} px wide</span>
-          {natural !== null && natural !== glyph.advance && (
-            <>. terminals will give it {source.cells} {source.cells === 1 ? "cell" : "cells"} ({natural} px) no matter what, so another width only shows up elsewhere</>
+          {odd && (
+            <>. terminals give it {roomFor(source.drawn)}, so it should be {widths.join(" or ")} px wide</>
           )}
           .
         </p>
@@ -544,7 +547,12 @@ function Trial({ doc, docs }: { doc: Doc; docs: Doc[] }) {
   };
   const [content, setContent] = useState(start);
   const lookup = useMemo(
-    () => lookupFor(font, { alternates: doc.variant ? [doc.variant] : [], edits: changed(font, docs) }),
+    () => {
+      const { variant } = doc;
+      const edits = changed(font, docs);
+      if (variant === BOLD) return lookupFor(font, { bold: true, edits });
+      return lookupFor(font, { alternates: variant ? [variant] : [], edits });
+    },
     [font, docs, doc.variant],
   );
   return (

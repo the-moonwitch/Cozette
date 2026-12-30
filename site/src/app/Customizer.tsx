@@ -4,7 +4,7 @@ import { Choices, Copy, save, sizeOf, Toggle } from "./controls.tsx";
 import { changed, useDocs } from "./edits.ts";
 import { useFont } from "./font.ts";
 import { hex } from "./glyph.ts";
-import { lookupFor, NO_EDITS } from "./lookup.ts";
+import { ligaturesFor, lookupFor, NO_EDITS } from "./lookup.ts";
 import { Pix } from "./Pix.tsx";
 import { narrowerThan } from "./pixels.ts";
 import { psfCharacters } from "./psf.ts";
@@ -36,6 +36,7 @@ interface Settings {
   bold: boolean;
   doubled: boolean;
   alternates: string[];
+  ligatures: boolean;
   /** Null is everything. Kept as typed, so a typo stays there to be fixed. */
   ranges: string | null;
   emoji: boolean;
@@ -44,14 +45,14 @@ interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  format: "otb", family: null, bold: false, doubled: false, alternates: [], ranges: null,
-  emoji: true, icons: true, edits: true,
+  format: "otb", family: null, bold: false, doubled: false, alternates: [], ligatures: false,
+  ranges: null, emoji: true, icons: true, edits: true,
 };
 
 const PREVIEW = markup(
   `$LEAF$~/desk$NC$ $DIM$\u{e0a0} main$NC$ $LAMP$❯$NC$ cat tea.txt
 The quick brown fox jumps over 1234567890
-$DIM$() [] {} <> /\\ | != == -> => $NC$
+$DIM$() [] {} /\\ | == != <= >= -> => $NC$
 
 $ROSE$Zażółć gęślą jaźń, příliš žluťoučký kůň$NC$
 $SKY$Съешь ещё мягких булок, ξεσκεπάζω$NC$
@@ -70,12 +71,13 @@ const releaseName = ({ format, doubled }: Settings) =>
 /** A font that's different from the release needs its own name, or it clashes with one that's installed. */
 function suggestedName(settings: Settings, edited: boolean): string {
   const { doubled, alternates, ranges, emoji, icons } = settings;
-  const custom = canBeBold(settings) && settings.bold;
+  const custom = (canBeBold(settings) && settings.bold) || (canJoin(settings) && settings.ligatures);
   if (!custom && !doubled && !alternates.length && ranges === null && emoji && icons && !edited) return "";
   return doubled ? "Cozette Custom HiDpi" : "Cozette Custom";
 }
 
 const canBeBold = ({ format }: Settings) => format !== "psf";
+const canJoin = ({ format }: Settings) => format !== "psf" && format !== "bdf";
 
 function familyProblem(family: string, bold: boolean): string {
   if (!/^[a-z\d ]*$/i.test(family)) return "a family name can only have plain letters, digits and spaces.";
@@ -98,6 +100,7 @@ function recipeOf(settings: Settings, suggested: string): Reading {
   if (bold) recipe.bold = true;
   if (doubled) recipe.doubled = true;
   if (alternates.length) recipe.alternates = alternates;
+  if (settings.ligatures && canJoin(settings)) recipe.ligatures = true;
   if (!emoji) recipe.emoji = false;
   if (!icons) recipe.icons = false;
   let problem = familyProblem(family, bold);
@@ -157,6 +160,10 @@ export function Customizer() {
         keep: ({ codepoint }) => characters.has(codepoint),
       }),
     [font, shown, edits, characters],
+  );
+  const ligatures = useMemo(
+    () => (shown.ligatures ? ligaturesFor(font, lookup, shown.bold ?? false) : undefined),
+    [font, lookup, shown],
   );
   const trouble = problem || console.error;
   const empty = recipe.ranges && emptyRange(font, recipe.ranges);
@@ -238,7 +245,7 @@ export function Customizer() {
             <Toggle label="doubled" checked={settings.doubled} onChange={(doubled) => set({ doubled })}>
               every pixel becomes four, for high-dpi screens
             </Toggle>
-            {[...font.variants].map(([name, { size }]) => (
+            {font.alternates.map((name) => (
               <Toggle
                 key={name}
                 label={name}
@@ -247,9 +254,24 @@ export function Customizer() {
                   set({ alternates: on ? [...settings.alternates, name] : settings.alternates.filter((other) => other !== name) })
                 }
               >
-                {size} glyphs drawn another way
+                {font.variants.get(name)!.size} glyphs drawn another way
               </Toggle>
             ))}
+            <Toggle
+              label="ligatures"
+              checked={settings.ligatures && canJoin(settings)}
+              disabled={!canJoin(settings)}
+              onChange={(ligatures) => set({ ligatures })}
+            >
+              {canJoin(settings) ? (
+                <>
+                  {font.ligatures.map(({ text }) => text).join(" ")} get drawn as one shape. vs code only
+                  shows them with "font ligatures" turned on in its settings
+                </>
+              ) : (
+                `not for ${settings.format}: the format can only draw one character at a time`
+              )}
+            </Toggle>
             <label class="field">
               <Pix text="family name" />
               <input
@@ -344,6 +366,7 @@ export function Customizer() {
             content={preview}
             onContent={(next) => setPreview(restyle(preview, next.text))}
             lookup={lookup}
+            ligatures={ligatures}
             scale={settings.doubled ? 2 * scale : scale}
             label="preview of your font"
           />

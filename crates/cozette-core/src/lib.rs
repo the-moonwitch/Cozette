@@ -4,6 +4,7 @@ pub mod font;
 pub mod format;
 pub mod glyph;
 pub mod glyph_set;
+pub mod ligature;
 pub mod pack;
 pub mod psf;
 pub mod recipe;

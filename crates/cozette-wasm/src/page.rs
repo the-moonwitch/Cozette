@@ -1,6 +1,13 @@
 //! What the page can ask for. Everything here speaks JSON, drawings or font files.
 
-use cozette_core::{Glyph, GlyphSet, PsfSubset, Recipe, pack, recipe::Group, source, width::cells};
+use cozette_core::{
+    Glyph, GlyphSet, PsfSubset, Recipe,
+    ligature::OPERATORS,
+    pack,
+    recipe::Group,
+    source,
+    width::{cells, drawn_cells},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 
@@ -29,9 +36,27 @@ struct Info<'a> {
     name: &'a str,
     block: &'a str,
     cells: Option<u8>,
+    drawn: &'static [u8],
     path: &'a str,
     glyph: Drawing,
     group: Option<&'static str>,
+}
+
+/// `Ligature` in `builder.ts`.
+#[derive(Serialize)]
+struct Ligature<'a> {
+    text: String,
+    path: &'a str,
+    glyph: Drawing,
+}
+
+/// `Contents` in `builder.ts`.
+#[derive(Serialize)]
+struct Contents<'a> {
+    glyphs: Vec<Info<'a>>,
+    ligatures: Vec<Ligature<'a>>,
+    /// Characters that keep a ligature from showing up next to them.
+    operators: &'static str,
 }
 
 #[derive(Deserialize)]
@@ -85,24 +110,38 @@ impl Page {
     /// Unpacks the glyphs, and lists them for the page.
     pub fn load(packed: &[u8]) -> Result<(Self, Vec<u8>), String> {
         let pack = pack::read(packed)?;
-        let infos: Vec<_> = (pack.entries.iter())
+        let glyphs = (pack.entries.iter())
             .map(|entry| Info {
                 variant: entry.variant.as_deref(),
                 codepoint: entry.codepoint,
                 name: &entry.name,
                 block: &entry.block,
                 cells: cells(entry.codepoint),
+                drawn: drawn_cells(entry.codepoint),
                 path: &entry.path,
                 glyph: (&entry.glyph).into(),
                 group: Group::of(entry.codepoint).map(Group::name),
             })
             .collect();
-        let infos = json(&infos)?;
+        let ligatures = (pack.ligatures.iter())
+            .map(|ligature| Ligature {
+                text: (ligature.text.iter())
+                    .filter_map(|&codepoint| char::from_u32(codepoint))
+                    .collect(),
+                path: &ligature.path,
+                glyph: (&ligature.glyph).into(),
+            })
+            .collect();
+        let contents = json(&Contents {
+            glyphs,
+            ligatures,
+            operators: OPERATORS,
+        })?;
         let page = Self {
             glyphs: pack.glyph_set(),
             console: pack.console,
         };
-        Ok((page, infos))
+        Ok((page, contents))
     }
 
     pub fn build(&self, order: &str) -> Result<Vec<u8>, String> {

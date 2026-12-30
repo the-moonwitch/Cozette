@@ -52,7 +52,7 @@ macro_rules! exports {
 
 exports! {
     /// Takes the packed glyphs, which everything but `draw` and `read` needs first. Answers with a
-    /// JSON list of them.
+    /// JSON list of them and the ligatures.
     load => start;
     /// Takes `{"recipe": .., "edits": [..]}` and answers with a font file.
     build => |request| page()?.build(text(request)?);

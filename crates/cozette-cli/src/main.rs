@@ -1,6 +1,8 @@
 mod build;
 mod changelog;
 mod images;
+mod lint;
+mod preview;
 mod release;
 mod scan;
 mod sources;
@@ -12,7 +14,10 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use cozette_core::{GlyphMap, GlyphSet, PsfSubset, pack, source};
+use cozette_core::{
+    GlyphMap, GlyphSet, PsfSubset, pack,
+    source::{self, Place},
+};
 use cozette_review::{Entries, Proposal, Review, State};
 use sha2::{Digest, Sha256};
 use sources::Sources;
@@ -41,6 +46,8 @@ enum Command {
     },
     /// Check that built release files match the source, pixel for pixel.
     Verify { dir: PathBuf },
+    /// Check that every glyph fits the room terminals give it.
+    Lint,
     /// Look at proposed glyph changes and approve or reject them.
     Review {
         #[command(subcommand)]
@@ -50,6 +57,13 @@ enum Command {
     Images,
     /// List the glyphs that were added, changed and removed since a tag, branch or commit.
     Changelog { since: String },
+    /// Show every glyph that changed since a tag, branch or commit, before and after, as markdown.
+    Preview {
+        since: String,
+        /// Also draw all of them in one picture.
+        #[arg(long, value_name = "FILE")]
+        png: Option<PathBuf>,
+    },
     /// List characters in a file or folder that Cozette doesn't have.
     Scan {
         path: PathBuf,
@@ -81,6 +95,9 @@ fn main() -> ExitCode {
         Command::Verify { dir } => {
             inputs().and_then(|(glyphs, subset)| release::verify_all(&glyphs, &subset, &dir))
         }
+        Command::Lint => {
+            Sources::read().and_then(|sources| lint::run(&sources, &read(lint::EXCEPTIONS)?))
+        }
         Command::Review { command } => match command {
             ReviewCommand::Check => check_review(),
             ReviewCommand::Apply => apply_review(),
@@ -90,6 +107,9 @@ fn main() -> ExitCode {
         Command::Images => glyphs().and_then(|glyphs| images::save(&glyphs.base, Path::new("img"))),
         Command::Changelog { since } => {
             glyphs().and_then(|glyphs| changelog::print(&glyphs, &since))
+        }
+        Command::Preview { since, png } => {
+            Sources::read().and_then(|sources| preview::print(&sources, &since, png.as_deref()))
         }
         Command::Scan {
             path,
@@ -155,7 +175,7 @@ fn apply_review() -> Result<(), String> {
                 }
                 (Proposal::Draw(glyph), None) => {
                     let path = source::path(variant, codepoint, None);
-                    if source::locate(&path) != Ok((variant, codepoint)) {
+                    if source::locate(&path) != Ok(Place::Glyph { variant, codepoint }) {
                         return Err(format!("U+{codepoint:04X} can't have a source file"));
                     }
                     let folder = Path::new(&path).parent().unwrap_or(Path::new(""));

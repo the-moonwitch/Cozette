@@ -20,6 +20,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # For a pull request this checks out what merging it would give, and
+          # the commit before that is the branch it goes into.
+          fetch-depth: 2
       - name: Install rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy,rustfmt
@@ -30,14 +33,41 @@ jobs:
         run: cargo clippy --release --locked --workspace --all-targets -- -D warnings
       - name: Test
         run: cargo test --release --locked --workspace
+      - name: Check that every glyph fits its cell
+        run: cargo run --release --locked -p cozette-cli -- lint
       - name: Build the fonts
         run: cargo run --release --locked -p cozette-cli -- build --all --out dist
       - name: Compare the fonts with the drawings
         run: cargo run --release --locked -p cozette-cli -- verify dist
-      # Turn this on once every glyph in review/glyphs.tsv is decided and
-      # `cozette review apply` has run. Until then it always fails.
+      # This is only for the move away from FontForge. New glyphs don't go
+      # through review/glyphs.tsv, lint checks them instead. Turn it on once every
+      # glyph in that file is decided and `cozette review apply` has run. Until
+      # then it always fails.
       # - name: Check that every glyph change was approved
       #   run: cargo run --release --locked -p cozette-cli -- review check
+
+      # Only for people to look at, so it runs even if a check above fails, and
+      # never fails anything itself. HEAD^1 is the merge base of the branch and
+      # the checkout, so this is exactly what the pull request changes.
+      - name: Show the changed glyphs
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: cargo run --release --locked -p cozette-cli -- preview 'HEAD^1' --png glyphs.png >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the picture of them
+        id: picture
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: glyphs.png
+          # A picture on its own opens in the browser, a zip doesn't.
+          archive: false
+          if-no-files-found: ignore
+      - name: Link the picture
+        if: ${{ !cancelled() && steps.picture.outputs.artifact-url }}
+        env:
+          URL: ${{ steps.picture.outputs.artifact-url }}
+        run: echo "[Everything in one picture]($URL)" >> "$GITHUB_STEP_SUMMARY"
 
   site:
     name: Website

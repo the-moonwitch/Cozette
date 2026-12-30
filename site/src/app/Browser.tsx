@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { BigGlyph, SmallGlyph } from "./BigGlyph.tsx";
 import { Copy } from "./controls.tsx";
 import { useFont } from "./font.ts";
-import { ASCENT, CELL, character, hex, LINE } from "./glyph.ts";
+import { ASCENT, CELL, character, hex, LINE, roomFor } from "./glyph.ts";
 import { ink, narrowerThan, pixelSize, type Raster, usePaint } from "./pixels.ts";
 import { Pix } from "./Pix.tsx";
 import { link, replaceRoute, useRoute } from "./route.ts";
@@ -300,7 +300,7 @@ function Detail({ entry, picked, onClose }: DetailProps) {
   const { info, variant } = entry;
   const { glyph, codepoint } = info;
   const symbol = character(codepoint);
-  const cells = info.cells === null ? "" : `, ${info.cells} ${info.cells === 1 ? "cell" : "cells"}`;
+  const cells = info.drawn.length ? `, ${roomFor(info.drawn)}` : "";
   const label = `${describe(entry)}, drawn large on a pixel grid. ${size(entry)}`;
   return (
     <aside class="detail" data-picked={picked || undefined} aria-label="glyph details">

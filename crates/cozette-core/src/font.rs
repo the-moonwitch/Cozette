@@ -1,4 +1,6 @@
-use crate::GlyphMap;
+use std::collections::BTreeMap;
+
+use crate::{Glyph, GlyphMap};
 
 /// Rows above the baseline, at 1x.
 pub const ASCENT: u8 = 10;
@@ -28,6 +30,9 @@ pub struct Font {
     /// Pixels per source pixel. Metrics scale with it; `glyphs` are already scaled.
     pub scale: u8,
     pub glyphs: GlyphMap,
+    /// What to draw instead of several characters in a row: one glyph for each of them, so that
+    /// everything stays in its own cell.
+    pub ligatures: BTreeMap<Vec<u32>, Vec<Glyph>>,
 }
 
 impl Font {
@@ -37,6 +42,7 @@ impl Font {
             weight: Weight::Regular,
             scale: 1,
             glyphs,
+            ligatures: BTreeMap::new(),
         }
     }
 
@@ -44,17 +50,8 @@ impl Font {
         Self {
             scale: self.scale * 2,
             glyphs: self.glyphs.iter().map(|(&c, g)| (c, g.doubled())).collect(),
-            ..self.clone()
-        }
-    }
-
-    pub fn emboldened(&self) -> Self {
-        Self {
-            weight: Weight::Bold,
-            glyphs: self
-                .glyphs
-                .iter()
-                .map(|(&c, g)| (c, g.emboldened()))
+            ligatures: (self.ligatures.iter())
+                .map(|(text, parts)| (text.clone(), parts.iter().map(Glyph::doubled).collect()))
                 .collect(),
             ..self.clone()
         }

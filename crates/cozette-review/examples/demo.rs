@@ -2,7 +2,7 @@
 //!
 //! `cargo run -p cozette-review --example demo [port]`
 
-use cozette_core::{Glyph, glyph_set::GlyphSet, width::cells};
+use cozette_core::{Glyph, glyph_set::GlyphSet, width::drawn_cells};
 use cozette_review::{Entry, Proposal, Review, Server, State};
 
 const NOTICE: &str = "demo data: these proposals are made up and live in a temporary file, so click on anything you like.";
@@ -42,12 +42,12 @@ fn demo(baseline: &GlyphSet) -> Review {
     for codepoint in (0x2500..0x2590).step_by(9) {
         propose(codepoint, "one row up", &|glyph| moved(glyph, 6, 0, 1));
     }
-    let wide_in_one_cell = (0x2460..0x1F650).filter(|&codepoint| {
+    let too_wide = (0x2100..0x1F650).filter(|&codepoint| {
         let glyph = baseline.base.get(&codepoint);
-        cells(codepoint) == Some(1) && glyph.is_some_and(|glyph| glyph.advance() == 12)
+        drawn_cells(codepoint) == [1] && glyph.is_some_and(|glyph| glyph.advance() == 12)
     });
-    for codepoint in wide_in_one_cell.step_by(60).take(8) {
-        let reason = "terminals give this one cell, so squeeze it into one";
+    for codepoint in too_wide.step_by(15).take(8) {
+        let reason = "ghostty gives this one cell and nothing more, so squeeze it into one";
         propose(codepoint, reason, &squeezed);
     }
     for (codepoint, advance) in [(0x4E00, 12), (0x5B66, 12), (0x1F600, 12), (0x1F680, 10)] {
@@ -89,6 +89,14 @@ fn demo(baseline: &GlyphSet) -> Review {
     ] {
         review.base.insert(codepoint, entry(State::Ok, reason));
     }
+    review.base.insert(
+        0x43,
+        Entry {
+            rejections: 2,
+            note: "the old one was better, so let's keep it".into(),
+            ..entry(State::Ok, "")
+        },
+    );
     if let Some(glyphs) = baseline.variants.get("crossed-seven") {
         let entries = (glyphs.iter().take(2))
             .map(|(&codepoint, glyph)| {

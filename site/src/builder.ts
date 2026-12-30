@@ -12,6 +12,8 @@ export interface Recipe {
   bold?: boolean;
   doubled?: boolean;
   alternates?: string[];
+  /** Not for bdf and psf. */
+  ligatures?: boolean;
   /** Inclusive. */
   ranges?: [number, number][];
   emoji?: boolean;
@@ -35,12 +37,32 @@ export interface GlyphInfo {
   /** Lowercase. Empty if neither Unicode nor the file has a name. */
   name: string;
   block: string;
-  /** How many terminal cells Unicode gives it. */
+  /** How many terminal cells it takes up. `null` if terminals never draw it. */
   cells: number | null;
+  /** How many cells wide it can be drawn. Some symbols can use a space after them. */
+  drawn: number[];
   /** Its file in the repo. */
   path: string;
   glyph: Glyph;
   group: "emoji" | "icons" | null;
+}
+
+/** One drawing for several characters in a row. */
+export interface Ligature {
+  text: string;
+  /** Its file in the repo. */
+  path: string;
+  /** As wide as the cells of all its characters. */
+  glyph: Glyph;
+}
+
+/** The variant that bold fonts use by themselves. All the others are alternates to pick from. */
+export const BOLD = "bold";
+
+interface Contents {
+  glyphs: (GlyphInfo & { variant: string | null })[];
+  ligatures: Ligature[];
+  operators: string;
 }
 
 export interface Edit {
@@ -77,7 +99,15 @@ export class Cozette {
     private wasm: Wasm,
     readonly glyphs: Map<number, GlyphInfo>,
     readonly variants: Map<string, Map<number, GlyphInfo>>,
+    readonly ligatures: Ligature[],
+    /** A ligature that has one of these next to it is part of a longer operator, and stays plain. */
+    readonly operators: string,
   ) {}
+
+  /** Names of the variants that a recipe can ask for. */
+  get alternates(): string[] {
+    return [...this.variants.keys()].filter((name) => name !== BOLD);
+  }
 
   static async load(): Promise<Cozette> {
     const [module, data] = await Promise.all([
@@ -85,10 +115,11 @@ export class Cozette {
       download(ASSETS.wasm).then(async (r) => WebAssembly.compile(await r.arrayBuffer())),
       download(ASSETS.data).then(async (r) => new Uint8Array(await r.arrayBuffer())),
     ]);
-    const [wasm, list] = await Wasm.start(module, data);
+    const [wasm, contents] = await Wasm.start(module, data);
+    const { glyphs: infos, ligatures, operators } = JSON.parse(contents) as Contents;
     const glyphs = new Map<number, GlyphInfo>();
     const variants = new Map<string, Map<number, GlyphInfo>>();
-    for (const { variant, ...info } of JSON.parse(list) as (GlyphInfo & { variant: string | null })[]) {
+    for (const { variant, ...info } of infos) {
       let into = glyphs;
       if (variant !== null) {
         into = variants.get(variant) ?? new Map();
@@ -96,7 +127,7 @@ export class Cozette {
       }
       into.set(info.codepoint, info);
     }
-    return new Cozette(module, data, wasm, glyphs, variants);
+    return new Cozette(module, data, wasm, glyphs, variants, ligatures, operators);
   }
 
   /** Builds in a worker. Rejects with an `Error` that says what's wrong with the recipe. */

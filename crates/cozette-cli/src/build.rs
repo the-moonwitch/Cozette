@@ -37,7 +37,10 @@ pub struct Args {
     group(
         ArgGroup::new("details")
             .multiple(true)
-            .args(["family", "bold", "double", "alternates", "ranges", "no_emoji", "no_icons"])
+            .args([
+                "family", "bold", "double", "alternates", "ligatures", "ranges", "no_emoji",
+                "no_icons",
+            ])
             .conflicts_with_all(["all", "recipe"])
     )
 )]
@@ -57,6 +60,9 @@ struct Flags {
     /// Take glyphs from a folder in `variants`. Can be repeated.
     #[arg(long = "alternate", value_name = "NAME")]
     alternates: Vec<String>,
+    /// Draw `->`, `=>`, `!=`, `<=` and `>=` as one shape. Not for bdf and psf.
+    #[arg(long)]
+    ligatures: bool,
     /// Only keep these characters, as hex codepoints: `0000-024F,2500-257F`.
     #[arg(long, value_parser = parse_ranges, allow_hyphen_values = true)]
     ranges: Option<Ranges>,
@@ -114,6 +120,7 @@ impl Flags {
             bold: self.bold,
             doubled: self.double,
             alternates: self.alternates,
+            ligatures: self.ligatures,
             ranges: self.ranges.map(|Ranges(ranges)| ranges),
             emoji: !self.no_emoji,
             icons: !self.no_icons,
@@ -185,6 +192,7 @@ mod tests {
             &["--all", "--format", "otb"],
             &["--recipe", "a.json", "--format", "otb"],
             &["--recipe", "a.json", "--no-emoji"],
+            &["--all", "--ligatures"],
             &["--format", "exe"],
         ] {
             assert!(parse(mixed).is_err(), "{mixed:?}");
@@ -195,7 +203,7 @@ mod tests {
     fn a_recipes_own_command_means_the_same_recipe() {
         let recipe = Recipe::parse(
             r#"{"format":"woff2","family":"-My Font","bold":true,"doubled":true,
-                "alternates":["a","b"],"ranges":[[0,591],[9472,9599]],"emoji":false,"icons":false}"#,
+                "alternates":["a","b"],"ligatures":true,"ranges":[[0,591],[9472,9599]],"emoji":false,"icons":false}"#,
         )
         .unwrap();
         for recipe in [recipe, Recipe::new(Format::Otb)] {

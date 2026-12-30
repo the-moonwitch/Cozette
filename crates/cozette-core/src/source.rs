@@ -1,4 +1,4 @@
-//! The text files Cozette is drawn in, one per glyph.
+//! The text files Cozette is drawn in, one per glyph or ligature.
 //!
 //! ```text
 //! .|......|
@@ -17,7 +17,7 @@
 
 use crate::{
     Glyph, GlyphSet,
-    font::{ASCENT, DESCENT},
+    font::{ASCENT, CELL_WIDTH, DESCENT},
 };
 
 /// Draws a glyph, padded to the full line height.
@@ -110,24 +110,63 @@ pub fn read(text: &str) -> Result<Glyph, String> {
         .ok_or_else(|| "the drawing is too big".into())
 }
 
-/// Which variant (`None` for the base font) and codepoint a `/`-separated path is for.
+/// What a file has the drawing for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Place<'a> {
+    /// `variant` is `None` for the base font.
+    Glyph {
+        variant: Option<&'a str>,
+        codepoint: u32,
+    },
+    /// Several characters in a row.
+    Ligature(Vec<u32>),
+}
+
+/// What a `/`-separated path is for.
 ///
-/// Only the codepoint at the start of a file name matters. The rest of the name, and the block
-/// folders, are for people.
-pub fn locate(path: &str) -> Result<(Option<&str>, u32), String> {
+/// Only the codepoints at the start of a file name matter. The rest of the name, and the block
+/// folders, are for people. A ligature's codepoints have to be in capitals, because `dead` could
+/// be either.
+pub fn locate(path: &str) -> Result<Place<'_>, String> {
     let mut parts = path.split('/');
     let variant = match (parts.next(), parts.next()) {
         (Some("glyphs"), Some(_)) => None,
         (Some("variants"), Some(name)) => Some(name),
-        _ => return Err(format!("{path}: not in glyphs/ or a variant")),
+        (Some("ligatures"), Some(_)) => return locate_ligature(path),
+        _ => return Err(format!("{path}: not in glyphs/, ligatures/ or a variant")),
     };
+    let codepoint = segments(path)
+        .next()
+        .and_then(codepoint)
+        .ok_or_else(|| format!("{path}: the file name has to start with a codepoint"))?;
+    Ok(Place::Glyph { variant, codepoint })
+}
+
+fn locate_ligature(path: &str) -> Result<Place<'_>, String> {
+    let capitals = |digits: &&str| !digits.contains(|c: char| c.is_ascii_lowercase());
+    let text: Vec<u32> = segments(path)
+        .take_while(capitals)
+        .map_while(codepoint)
+        .collect();
+    if text.len() < 2 {
+        return Err(format!(
+            "{path}: the file name has to start with the codepoints of at least 2 characters, \
+             like 002D-003E"
+        ));
+    }
+    Ok(Place::Ligature(text))
+}
+
+/// The parts of a file's name.
+fn segments(path: &str) -> impl Iterator<Item = &str> {
     let name = path.rsplit('/').next().unwrap_or_default();
-    let digits = name.split(['-', '.']).next().unwrap_or_default();
-    let codepoint = u32::from_str_radix(digits, 16)
+    name.split(['-', '.'])
+}
+
+fn codepoint(digits: &str) -> Option<u32> {
+    u32::from_str_radix(digits, 16)
         .ok()
         .filter(|&codepoint| digits.len() >= 4 && char::from_u32(codepoint).is_some())
-        .ok_or_else(|| format!("{path}: the file name has to start with a codepoint"))?;
-    Ok((variant, codepoint))
 }
 
 /// Assembles a font from its files, given as `/`-separated paths relative to the repo root.
@@ -136,19 +175,51 @@ pub fn assemble<'a>(
 ) -> Result<GlyphSet, String> {
     let mut set = GlyphSet::default();
     for (path, text) in files {
-        let (variant, codepoint) = locate(path)?;
-        let glyphs = match variant {
-            Some(name) => set.variants.entry(name.to_owned()).or_default(),
-            None => &mut set.base,
-        };
         let glyph = read(text).map_err(|e| format!("{path}: {e}"))?;
-        if glyphs.insert(codepoint, glyph).is_some() {
-            return Err(format!(
-                "{path}: U+{codepoint:04X} is drawn in another file too"
-            ));
+        let (replaced, what) = match locate(path)? {
+            Place::Glyph { variant, codepoint } => {
+                let glyphs = match variant {
+                    Some(name) => set.variants.entry(name.to_owned()).or_default(),
+                    None => &mut set.base,
+                };
+                let replaced = glyphs.insert(codepoint, glyph);
+                (replaced, format!("U+{codepoint:04X}"))
+            }
+            Place::Ligature(text) => {
+                check_ligature(&text, &glyph).map_err(|e| format!("{path}: {e}"))?;
+                (set.ligatures.insert(text, glyph), "this ligature".into())
+            }
+        };
+        if replaced.is_some() {
+            return Err(format!("{path}: {what} is drawn in another file too"));
         }
     }
     Ok(set)
+}
+
+/// Ligatures get cut into one piece for each cell, so they have to fill cells exactly.
+fn check_ligature(text: &[u32], glyph: &Glyph) -> Result<(), String> {
+    /// More wouldn't fit in a glyph.
+    const LONGEST: usize = 5;
+
+    if text.len() > LONGEST {
+        return Err(format!(
+            "a ligature can be for {LONGEST} characters at most"
+        ));
+    }
+    let wanted = text.len() as u8 * CELL_WIDTH;
+    if glyph.advance() != wanted {
+        return Err(format!(
+            "a ligature for {} characters has to be {wanted} pixels wide, not {}",
+            text.len(),
+            glyph.advance()
+        ));
+    }
+    let left = i32::from(glyph.left());
+    if left < 0 || left + i32::from(glyph.width()) > i32::from(wanted) {
+        return Err("a ligature can't have ink outside the bars".into());
+    }
+    Ok(())
 }
 
 /// Where a glyph's file goes. `variant` is `None` for the base font. `name` overrides the Unicode
@@ -245,5 +316,26 @@ mod tests {
             assert!(assemble([(path, dot)]).is_err(), "{path}");
         }
         assert!(assemble([("glyphs/a/0041.txt", dot), ("glyphs/b/0041-a.txt", dot)]).is_err());
+    }
+
+    #[test]
+    fn a_ligature_is_named_after_its_characters_and_fills_their_cells() {
+        let wide = "+#..........#+\n";
+        let set = assemble([("ligatures/002D-003E-dead-end.txt", wide)]).unwrap();
+        assert_eq!(
+            set.ligatures.into_keys().collect::<Vec<_>>(),
+            [[0x2D, 0x3E]]
+        );
+        for (path, drawing) in [
+            ("ligatures/002D-003E.txt", "+#.....+\n"),
+            ("ligatures/002D-003E-003E.txt", wide),
+            ("ligatures/002D-003E.txt", "+#..........#+#\n"),
+            ("ligatures/002D-arrow.txt", wide),
+            ("ligatures/arrow.txt", wide),
+        ] {
+            assert!(assemble([(path, drawing)]).is_err(), "{path} {drawing}");
+        }
+        let twice = ["ligatures/002D-003E-a.txt", "ligatures/002D-003E-b.txt"];
+        assert!(assemble(twice.map(|path| (path, wide))).is_err());
     }
 }

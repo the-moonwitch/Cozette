@@ -9,11 +9,10 @@ use std::{
 use cozette_core::{
     GlyphMap,
     font::{ASCENT, CELL_WIDTH, DESCENT},
-    width::cells,
+    width::{cells, drawn_cells},
 };
-use unicode_width::UnicodeWidthChar;
 
-type Color = [u8; 3];
+pub type Color = [u8; 3];
 
 const CELL: usize = CELL_WIDTH as usize;
 const LINE: usize = (ASCENT + DESCENT) as usize;
@@ -101,10 +100,12 @@ fn overview(glyphs: &GlyphMap) -> String {
             text.push(' ');
         }
         text.push(c);
-        // Shapes made to be put next to each other, like braille and blocks, stay together.
+        // Symbols can reach into a space. Shapes made to be put next to each other, like braille
+        // and blocks, stay together.
+        let takes_a_space = drawn_cells(codepoint) == [1, 2];
         let sticks_out =
             i32::from(glyph.left()) + i32::from(glyph.width()) > i32::from(CELL_WIDTH) + 1;
-        if cells == 0 || cells == 1 && (c.is_ascii() || c.width_cjk() == Some(2) || sticks_out) {
+        if cells == 0 || cells == 1 && (c.is_ascii() || takes_a_space || sticks_out) {
             text.push(' ');
         }
     }
@@ -245,36 +246,46 @@ impl Picture {
     }
 
     fn save(&self, palette: &[Color], path: &Path) -> Result<(), String> {
-        let fail = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-        let file = File::create(path).map_err(|e| fail(&e))?;
+        write_png(path, self.width, &self.pixels, palette)?;
         let (width, height) = (self.width, self.pixels.len() / self.width);
-        let mut encoder = png::Encoder::new(BufWriter::new(file), width as u32, height as u32);
-        encoder.set_color(png::ColorType::Indexed);
-        encoder.set_palette(palette.concat());
-        encoder.set_compression(png::Compression::High);
-        // Two colors fit in one bit per pixel, which makes the character maps a lot smaller.
-        let bits = if palette.len() <= 2 { 1 } else { 4 };
-        encoder.set_depth(if bits == 1 {
-            png::BitDepth::One
-        } else {
-            png::BitDepth::Four
-        });
-        let packed: Vec<u8> = self
-            .pixels
-            .chunks(width)
-            .flat_map(|row| row.chunks(8 / bits))
-            .map(|chunk| {
-                (chunk.iter().enumerate()).fold(0, |byte, (index, pixel)| {
-                    byte | pixel << (8 - bits * (index + 1))
-                })
-            })
-            .collect();
-        let mut writer = encoder.write_header().map_err(|e| fail(&e))?;
-        writer.write_image_data(&packed).map_err(|e| fail(&e))?;
-        writer.finish().map_err(|e| fail(&e))?;
         println!("{} ({width} x {height})", path.display());
         Ok(())
     }
+}
+
+/// Saves one palette index per pixel, in as few bits as the palette needs.
+pub fn write_png(
+    path: &Path,
+    width: usize,
+    pixels: &[u8],
+    palette: &[Color],
+) -> Result<(), String> {
+    let fail = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
+    let file = File::create(path).map_err(|e| fail(&e))?;
+    let height = pixels.len() / width;
+    let mut encoder = png::Encoder::new(BufWriter::new(file), width as u32, height as u32);
+    encoder.set_color(png::ColorType::Indexed);
+    encoder.set_palette(palette.concat());
+    encoder.set_compression(png::Compression::High);
+    // Two colors fit in one bit per pixel, which makes the character maps a lot smaller.
+    let (bits, depth) = match palette.len() {
+        ..=2 => (1, png::BitDepth::One),
+        3..=4 => (2, png::BitDepth::Two),
+        _ => (4, png::BitDepth::Four),
+    };
+    encoder.set_depth(depth);
+    let packed: Vec<u8> = pixels
+        .chunks(width)
+        .flat_map(|row| row.chunks(8 / bits))
+        .map(|chunk| {
+            (chunk.iter().enumerate()).fold(0, |byte, (index, pixel)| {
+                byte | pixel << (8 - bits * (index + 1))
+            })
+        })
+        .collect();
+    let mut writer = encoder.write_header().map_err(|e| fail(&e))?;
+    writer.write_image_data(&packed).map_err(|e| fail(&e))?;
+    writer.finish().map_err(|e| fail(&e))
 }
 
 #[cfg(test)]

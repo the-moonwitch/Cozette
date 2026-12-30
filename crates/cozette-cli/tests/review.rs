@@ -14,7 +14,7 @@ const ROW: &str = "+.#####+";
 fn checkout(name: &str, files: &[&str], review: &str) -> PathBuf {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = fs::remove_dir_all(&root);
-    for folder in ["glyphs", "variants", "review"] {
+    for folder in ["glyphs", "ligatures", "variants", "review"] {
         fs::create_dir_all(root.join(folder)).unwrap();
     }
     for file in files {

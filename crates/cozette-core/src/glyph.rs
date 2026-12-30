@@ -4,6 +4,9 @@ use std::collections::BTreeMap;
 /// `char`s.
 pub type GlyphMap = BTreeMap<u32, Glyph>;
 
+/// Drawings for several characters in a row, by those characters.
+pub type LigatureMap = BTreeMap<Vec<u32>, Glyph>;
+
 /// A bitmap glyph, cropped to its ink.
 ///
 /// Coordinates are pixels relative to the origin: `x` grows to the right, `y` grows upwards, and
@@ -125,6 +128,25 @@ impl Glyph {
         }
     }
 
+    /// Cuts the glyph into this many equally wide ones, which show the same pixels when they're set
+    /// next to each other. Ink outside the advance stays with the first or last one.
+    pub fn split(&self, count: u8) -> Vec<Self> {
+        let advance = self.advance / count;
+        let width = i32::from(advance);
+        (0..i32::from(count))
+            .map(|part| {
+                let first = part == 0;
+                let last = part + 1 == i32::from(count);
+                let ink: Vec<_> = self
+                    .pixels()
+                    .map(|(x, y)| (x - part * width, y))
+                    .filter(|&(x, _)| (first || x >= 0) && (last || x < width))
+                    .collect();
+                Self::from_pixels(advance, &ink).expect("a part is no bigger than the whole")
+            })
+            .collect()
+    }
+
     /// Ink pixels, top to bottom and left to right.
     pub fn pixels(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
         self.rows.iter().enumerate().flat_map(move |(r, &bits)| {
@@ -171,6 +193,21 @@ mod tests {
         assert_eq!(glyph.emboldened(), Glyph::from_pixels(6, &bold).unwrap());
         let blank = Glyph::from_pixels(6, &[]).unwrap();
         assert_eq!(blank.doubled(), Glyph::from_pixels(12, &[]).unwrap());
+    }
+
+    #[test]
+    fn parts_next_to_each_other_show_the_whole() {
+        let mut ink = [(-1, 0), (0, 1), (5, 2), (6, 2), (17, 9), (18, -3)];
+        let parts = Glyph::from_pixels(18, &ink).unwrap().split(3);
+        assert!(parts.iter().all(|part| part.advance() == 6));
+        assert!((0..6).contains(&parts[1].left()));
+        let mut pixels: Vec<_> = (0..)
+            .zip(&parts)
+            .flat_map(|(i, part)| part.pixels().map(move |(x, y)| (x + 6 * i, y)))
+            .collect();
+        pixels.sort();
+        ink.sort();
+        assert_eq!(pixels, ink);
     }
 
     #[test]

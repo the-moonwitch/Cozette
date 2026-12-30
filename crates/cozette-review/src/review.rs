@@ -38,7 +38,8 @@ pub struct Entry {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum State {
-    /// Reviewed and staying the way it is in the baseline.
+    /// Reviewed and staying the way it is in the baseline. If ines rejected a redraw and wants the
+    /// old drawing after all, its rejections and her note stay too.
     Ok,
     Proposed(Proposal),
     Approved(Proposal),
@@ -283,6 +284,7 @@ mod tests {
 0041\tA\tproposed\t6 1 0 5 F8\t2\tline one\\nline\\ttwo \\\\ \\u{1B}\t\\-
 0301\t-\trejected\t0 -3 8 2 40,80\t1\tzero cells\ttoo far left
 2500\t─\tapproved\t6 0 3 6 FC\t0\t-\t-
+2603\t☃\tok\t-\t2\t-\tthe old one was better
 D800\t-\tok\t-\t0\t-\t-
 E0A0\t\tapproved\tremove\t0\tmoved\t-
 [crossed-seven]
@@ -298,6 +300,12 @@ E0A0\t\tapproved\tremove\t0\tmoved\t-
         assert_eq!(a.reason, "line one\nline\ttwo \\ \u{1B}");
         assert_eq!(a.note, "-");
         assert_eq!(review.base[&0x2D].note, "");
+        let snowman = &review.base[&0x2603];
+        assert_eq!(snowman.state, State::Ok);
+        assert_eq!(
+            (snowman.rejections, &*snowman.note),
+            (2, "the old one was better")
+        );
         assert_eq!(
             review.base[&0xE0A0].state,
             State::Approved(Proposal::Remove)

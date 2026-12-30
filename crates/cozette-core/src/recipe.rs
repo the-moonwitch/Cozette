@@ -3,14 +3,17 @@
 //! The command line tool and the website read the same recipes through this code, so the same
 //! recipe gives the same file from either.
 
-use std::fmt::Write as _;
+use std::{collections::BTreeMap, fmt::Write as _};
 
 use serde::Deserialize;
 use unicode_properties::{EmojiStatus, UnicodeEmoji};
 
-use crate::{Font, Format, Glyph, GlyphMap, GlyphSet, PsfSubset, format};
+use crate::{Font, Format, Glyph, GlyphMap, GlyphSet, PsfSubset, font::Weight, format};
 
 const LAST_CODEPOINT: u32 = char::MAX as u32;
+
+/// The variant with drawings for bold fonts. Bold uses it by itself, so nobody has to pick it.
+pub const BOLD: &str = "bold";
 
 /// Emoji to Unicode, but prompts and terminal programs use them as plain text symbols, so leaving
 /// out emoji keeps them.
@@ -24,6 +27,7 @@ pub struct Recipe {
     /// `None` is the name a release would use.
     #[serde(default)]
     pub family: Option<String>,
+    /// Take glyphs from the [`BOLD`] variant, and smear the ones it doesn't have.
     #[serde(default)]
     pub bold: bool,
     /// Draw every pixel as a 2x2 block.
@@ -32,6 +36,9 @@ pub struct Recipe {
     /// Variants to take glyphs from. The last one that draws a character wins.
     #[serde(default)]
     pub alternates: Vec<String>,
+    /// Draw characters like `->` as one shape.
+    #[serde(default)]
+    pub ligatures: bool,
     /// Inclusive codepoint ranges to keep. `None` keeps everything.
     #[serde(default)]
     pub ranges: Option<Vec<(u32, u32)>>,
@@ -94,6 +101,7 @@ impl Recipe {
             bold: false,
             doubled: false,
             alternates: Vec::new(),
+            ligatures: false,
             ranges: None,
             emoji: true,
             icons: true,
@@ -112,6 +120,12 @@ impl Recipe {
                         the console's cells"
                     .into(),
             );
+        }
+        if self.ligatures && !self.format.has_ligatures() {
+            return Err(format!(
+                "{} fonts can't have ligatures; otb, ttf, otf and woff2 can",
+                self.format.extension()
+            ));
         }
         let font = self.font(set)?;
         if self.format == Format::Psf {
@@ -136,8 +150,10 @@ impl Recipe {
             .alternates
             .iter()
             .map(|name| {
-                set.variants.get(name).ok_or_else(|| {
-                    let known: Vec<_> = set.variants.keys().map(String::as_str).collect();
+                let found = set.variants.get(name).filter(|_| name != BOLD);
+                found.ok_or_else(|| {
+                    let names = set.variants.keys().map(String::as_str);
+                    let known: Vec<_> = names.filter(|&name| name != BOLD).collect();
                     format!(
                         "there's no alternate called {name:?}; there is {}",
                         known.join(", ")
@@ -145,17 +161,26 @@ impl Recipe {
                 })
             })
             .collect::<Result<Vec<&GlyphMap>, String>>()?;
+        let bold_drawings = set.variants.get(BOLD).filter(|_| self.bold);
 
         let mut glyphs = GlyphMap::new();
         for (&codepoint, base) in &set.base {
             if !self.keeps(codepoint) {
                 continue;
             }
-            let glyph = (alternates.iter().rev())
-                .find_map(|alternate| alternate.get(&codepoint))
-                .unwrap_or(base);
-            self.check_size(codepoint, glyph)?;
-            glyphs.insert(codepoint, glyph.clone());
+            let alternate = (alternates.iter().rev()).find_map(|glyphs| glyphs.get(&codepoint));
+            let drawn_bold = bold_drawings
+                .and_then(|glyphs| glyphs.get(&codepoint))
+                .filter(|_| alternate.is_none());
+            let glyph = alternate.or(drawn_bold).unwrap_or(base);
+            let smear = self.bold && drawn_bold.is_none();
+            self.check_size(codepoint, glyph, smear)?;
+            let glyph = if smear {
+                glyph.emboldened()
+            } else {
+                glyph.clone()
+            };
+            glyphs.insert(codepoint, glyph);
         }
         if glyphs.is_empty() {
             return Err(
@@ -163,15 +188,34 @@ impl Recipe {
             );
         }
 
-        let mut font = Font::new(self.family(), glyphs);
+        let font = Font {
+            weight: if self.bold {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            },
+            ligatures: self.cut_ligatures(set, &glyphs),
+            ..Font::new(self.family(), glyphs)
+        };
         // Bold comes first so that a doubled bold is the bold one at twice the size.
-        if self.bold {
-            font = font.emboldened();
-        }
-        if self.doubled {
-            font = font.doubled();
-        }
-        Ok(font)
+        Ok(if self.doubled { font.doubled() } else { font })
+    }
+
+    /// The ligatures whose characters are all in the font, in pieces of one cell.
+    fn cut_ligatures(&self, set: &GlyphSet, glyphs: &GlyphMap) -> BTreeMap<Vec<u32>, Vec<Glyph>> {
+        (set.ligatures.iter())
+            .filter(|_| self.ligatures)
+            .filter(|(text, _)| text.iter().all(|codepoint| glyphs.contains_key(codepoint)))
+            .map(|(text, glyph)| {
+                let count = text.len() as u8;
+                let parts = if self.bold {
+                    glyph.emboldened().split(count)
+                } else {
+                    glyph.split(count)
+                };
+                (text.clone(), parts)
+            })
+            .collect()
     }
 
     fn family(&self) -> &str {
@@ -211,6 +255,9 @@ impl Recipe {
         }
         for name in &self.alternates {
             write!(out, " --alternate {}", quoted(name)).unwrap();
+        }
+        if self.ligatures {
+            out.push_str(" --ligatures");
         }
         if let Some(ranges) = &self.ranges {
             let ranges: Vec<_> = ranges
@@ -258,14 +305,14 @@ impl Recipe {
 
     /// Cozette's own glyphs are far from these limits, but drawings from the website's editor can
     /// be anything.
-    fn check_size(&self, codepoint: u32, glyph: &Glyph) -> Result<(), String> {
+    fn check_size(&self, codepoint: u32, glyph: &Glyph, smear: bool) -> Result<(), String> {
         // Coordinates that still fit an `i8` after doubling, with a row to spare.
         const REACH: i32 = 64;
 
-        let widest = if self.doubled { 16 } else { Glyph::MAX_WIDTH } - usize::from(self.bold);
+        let widest = if self.doubled { 16 } else { Glyph::MAX_WIDTH } - usize::from(smear);
         let width = usize::from(glyph.width());
         if width > widest {
-            let style = match (self.bold, self.doubled) {
+            let style = match (smear, self.doubled) {
                 (false, false) => "",
                 (true, false) => "in bold ",
                 (false, true) => "when doubled ",
@@ -316,6 +363,10 @@ mod tests {
         Glyph::from_pixels(6, &ink).unwrap()
     }
 
+    fn arrow() -> Glyph {
+        Glyph::from_pixels(12, &[(4, 0), (5, 0), (6, 0), (10, 0)]).unwrap()
+    }
+
     fn set() -> GlyphSet {
         GlyphSet {
             base: [0x31, 0x37, 0x41, 0x2192, 0xE0B0, 0x1F600]
@@ -324,8 +375,10 @@ mod tests {
             variants: [
                 ("a".into(), [(0x37, dot(2)), (0x1E0A7, dot(2))].into()),
                 ("b".into(), [(0x37, dot(3))].into()),
+                (BOLD.into(), [(0x37, dot(5)), (0x41, dot(5))].into()),
             ]
             .into(),
+            ligatures: [(vec![0x31, 0x37], arrow()), (vec![0x31, 0x2D], arrow())].into(),
         }
     }
 
@@ -356,6 +409,32 @@ mod tests {
         assert!(!glyphs.contains_key(&0x1E0A7));
         let glyphs = font(r#"{"format":"otb","alternates":["a"],"ranges":[[65,65]]}"#);
         assert_eq!(glyphs.into_keys().collect::<Vec<_>>(), [0x41]);
+    }
+
+    #[test]
+    fn bold_drawings_win_over_the_smear_but_not_over_alternates() {
+        let font = |json| parse(json).font(&set()).unwrap();
+        let bold = font(r#"{"format":"otb","bold":true}"#);
+        assert_eq!(bold.weight, Weight::Bold);
+        let widths = |font: &Font| [0x31, 0x37, 0x41].map(|c| font.glyphs[&c].width());
+        assert_eq!(widths(&bold), [2, 5, 5]);
+        let mixed = font(r#"{"format":"otb","bold":true,"alternates":["a"]}"#);
+        assert_eq!(widths(&mixed), [2, 3, 5]);
+        assert_eq!(widths(&font(r#"{"format":"otb"}"#)), [1, 1, 1]);
+    }
+
+    #[test]
+    fn ligatures_are_cut_after_everything_else_happened_to_them() {
+        let ligatures = |json| parse(json).font(&set()).unwrap().ligatures;
+        assert!(ligatures(r#"{"format":"otb"}"#).is_empty());
+        // The other one needs a hyphen, which this font doesn't have.
+        let plain = ligatures(r#"{"format":"otb","ligatures":true}"#);
+        assert_eq!(plain, [(vec![0x31, 0x37], arrow().split(2))].into());
+        let both = ligatures(r#"{"format":"otb","ligatures":true,"bold":true,"doubled":true}"#);
+        let whole = arrow().emboldened().doubled();
+        assert_eq!(both.into_values().next(), Some(whole.split(2)));
+        let subset = r#"{"format":"otb","ligatures":true,"ranges":[[49,49]]}"#;
+        assert!(ligatures(subset).is_empty());
     }
 
     #[test]
@@ -402,7 +481,10 @@ mod tests {
             (r#"{"format":"otb","ranges":[[1,2]]}"#, "nothing to build"),
             (r#"{"format":"psf","ranges":[[49,49]]}"#, "psf-subset.txt"),
             (r#"{"format":"psf","bold":true}"#, "can't be bold"),
+            (r#"{"format":"psf","ligatures":true}"#, "psf fonts can't"),
+            (r#"{"format":"bdf","ligatures":true}"#, "bdf fonts can't"),
             (r#"{"format":"otb","alternates":["c"]}"#, "there is a, b"),
+            (r#"{"format":"otb","alternates":["bold"]}"#, "there is a, b"),
             (r#"{"format":"otb","family":"  "}"#, "needs a name"),
         ] {
             let error = error(json);
@@ -476,9 +558,10 @@ mod tests {
         assert_eq!(
             command(
                 r#"{"format":"otb","family":"My Font","bold":true,"doubled":true,
-                "alternates":["a"],"ranges":[[0,591],[128512,128512]],"emoji":false,"icons":false}"#
+                "alternates":["a"],"ligatures":true,"ranges":[[0,591],[128512,128512]],
+                "emoji":false,"icons":false}"#
             ),
-            "otb --family \"My Font\" --bold --double --alternate a \
+            "otb --family \"My Font\" --bold --double --alternate a --ligatures \
              --ranges 0000-024F,1F600-1F600 --no-emoji --no-icons"
         );
         assert_eq!(

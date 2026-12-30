@@ -1,18 +1,20 @@
 use brotli::enc::{BrotliEncoderParams, backward_references::BrotliEncoderMode};
-use write_fonts::{read::FontRef, types::Tag};
+use write_fonts::{
+    read::{FontRef, ReadError, TableProvider, tables::glyf::Glyph},
+    types::{GlyphId, Tag},
+};
 
 use crate::{Font, vector};
 
 /// The start of WOFF2's list of tags that are stored as an index. The rest aren't used here.
-const KNOWN_TAGS: [&[u8; 4]; 18] = [
+const KNOWN_TAGS: [&[u8; 4]; 29] = [
     b"cmap", b"head", b"hhea", b"hmtx", b"maxp", b"name", b"OS/2", b"post", b"cvt ", b"fpgm",
-    b"glyf", b"loca", b"prep", b"CFF ", b"VORG", b"EBDT", b"EBLC", b"gasp",
+    b"glyf", b"loca", b"prep", b"CFF ", b"VORG", b"EBDT", b"EBLC", b"gasp", b"hdmx", b"kern",
+    b"LTSH", b"PCLT", b"VDMX", b"vhea", b"vmtx", b"BASE", b"GDEF", b"GPOS", b"GSUB",
 ];
 
-/// Wraps the TrueType build in WOFF2.
-///
-/// `glyf` and `loca` are stored as they are. The format's optional transform for them is built
-/// around curves and would need a second glyph encoder here.
+/// Wraps the TrueType build in WOFF2, with the glyphs rearranged the way the format does it to make
+/// them compress better.
 pub fn write(font: &Font) -> Result<Vec<u8>, String> {
     let sfnt = vector::ttf_for_woff2(font)?;
     let fail = |error: &dyn std::fmt::Display| format!("woff2: {error}");
@@ -33,12 +35,20 @@ pub fn write(font: &Font) -> Result<Vec<u8>, String> {
             .iter()
             .position(|known| tag == **known)
             .expect("every table the vector writer makes is known") as u8;
-        // Version 3 is "not transformed" for glyf and loca, version 0 for everything else.
-        let transform = if tag == glyf || tag == loca { 3 } else { 0 };
-        entries.push(transform << 6 | index);
+        // Version 0 means transformed for glyf and loca, and stored as it is for everything else.
+        entries.push(index);
         write_base128(&mut entries, record.length());
-        let start = record.offset() as usize;
-        tables.extend_from_slice(&sfnt[start..start + record.length() as usize]);
+        if tag == glyf {
+            let transformed = transform_glyphs(&parsed).map_err(|e| fail(&e))?;
+            write_base128(&mut entries, transformed.len() as u32);
+            tables.extend_from_slice(&transformed);
+        } else if tag == loca {
+            // Decoders work it out from the glyphs.
+            write_base128(&mut entries, 0);
+        } else {
+            let start = record.offset() as usize;
+            tables.extend_from_slice(&sfnt[start..start + record.length() as usize]);
+        }
     }
 
     let params = BrotliEncoderParams {
@@ -67,6 +77,125 @@ pub fn write(font: &Font) -> Result<Vec<u8>, String> {
     out.extend_from_slice(&compressed);
     out.resize(length, 0);
     Ok(out)
+}
+
+/// The transformed `glyf` table: one stream for each kind of data instead of one record for each
+/// glyph. This only knows what the vector writer makes, which has no composite glyphs, no
+/// instructions, and boxes that fit the points exactly.
+fn transform_glyphs(font: &FontRef) -> Result<Vec<u8>, ReadError> {
+    let (glyf, loca) = (font.glyf()?, font.loca(None)?);
+    let count = font.maxp()?.num_glyphs();
+    let mut contour_counts = Vec::new();
+    let mut point_counts = Vec::new();
+    let mut flags = Vec::new();
+    let mut coordinates = Vec::new();
+    for id in 0..count {
+        let outline = match loca.get_glyf(GlyphId::from(id), &glyf)? {
+            Some(Glyph::Simple(outline)) => outline,
+            Some(Glyph::Composite(_)) => unreachable!("the vector writer makes no composites"),
+            None => {
+                contour_counts.extend_from_slice(&[0; 2]);
+                continue;
+            }
+        };
+        contour_counts.extend_from_slice(&outline.number_of_contours().to_be_bytes());
+        let mut start = 0;
+        for end in outline.end_pts_of_contours() {
+            let end = end.get() + 1;
+            write_255(&mut point_counts, end - start);
+            start = end;
+        }
+        let mut pen = (0, 0);
+        for point in outline.points() {
+            write_step(
+                &mut flags,
+                &mut coordinates,
+                point.x - pen.0,
+                point.y - pen.1,
+            );
+            pen = (point.x, point.y);
+        }
+        write_255(&mut coordinates, 0); // no instructions
+    }
+    // A bit for each glyph whose box has to be written down, and then those boxes.
+    let boxes = vec![0; usize::from(count).div_ceil(32) * 4];
+
+    let mut out = Vec::new();
+    for field in [
+        0,
+        0,
+        count,
+        font.head()?.index_to_loc_format().cast_unsigned(),
+    ] {
+        out.extend_from_slice(&field.to_be_bytes());
+    }
+    let (composites, instructions) = (Vec::new(), Vec::new());
+    let streams = [
+        contour_counts,
+        point_counts,
+        flags,
+        coordinates,
+        composites,
+        boxes,
+        instructions,
+    ];
+    for stream in &streams {
+        out.extend_from_slice(&(stream.len() as u32).to_be_bytes());
+    }
+    out.extend(streams.into_iter().flatten());
+    Ok(out)
+}
+
+/// How far a point is from the one before it. The flag says how many bytes that takes, which way it
+/// goes, and some of the highest bits. All points are on the curve.
+fn write_step(flags: &mut Vec<u8>, coordinates: &mut Vec<u8>, dx: i16, dy: i16) {
+    let sign = |d: i16| u16::from(d >= 0);
+    let (x, y) = (dx.unsigned_abs(), dy.unsigned_abs());
+    let signs = sign(dx) + 2 * sign(dy);
+    let mut put = |bytes: &[u8]| coordinates.extend_from_slice(bytes);
+    let flag = match (x, y) {
+        (0, ..1280) => {
+            put(&[y as u8]);
+            (y >> 8) * 2 + sign(dy)
+        }
+        (..1280, 0) => {
+            put(&[x as u8]);
+            10 + (x >> 8) * 2 + sign(dx)
+        }
+        (1..=64, 1..=64) => {
+            let (x, y) = (x - 1, y - 1);
+            put(&[(x << 4 | y & 0xF) as u8]);
+            20 + (x >> 4) * 16 + (y >> 4) * 4 + signs
+        }
+        (1..=768, 1..=768) => {
+            let (x, y) = (x - 1, y - 1);
+            put(&[x as u8, y as u8]);
+            84 + (x >> 8) * 12 + (y >> 8) * 4 + signs
+        }
+        (..4096, ..4096) => {
+            put(&[(x >> 4) as u8, (x << 4 | y >> 8) as u8, y as u8]);
+            120 + signs
+        }
+        _ => {
+            put(&x.to_be_bytes());
+            put(&y.to_be_bytes());
+            124 + signs
+        }
+    };
+    flags.push(flag as u8);
+}
+
+/// WOFF2's `255UInt16`: one byte for small numbers, and a marker in front of bigger ones.
+fn write_255(out: &mut Vec<u8>, value: u16) {
+    match value {
+        0..253 => out.push(value as u8),
+        253..506 => out.extend_from_slice(&[255, (value - 253) as u8]),
+        506..762 => out.extend_from_slice(&[254, (value - 506) as u8]),
+        _ => {
+            out.push(253);
+            out.extend_from_slice(&value.to_be_bytes());
+        }
+    }
 }
 
 /// Big-endian groups of seven bits, all but the last with the high bit set.

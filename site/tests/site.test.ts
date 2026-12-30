@@ -89,6 +89,54 @@ test("the demo draws a letter's own pixels", async () => {
   await page.context().close();
 });
 
+test("ligatures show up in the previews, and only where they'd be in the font", async () => {
+  const [arrow, more] = [
+    await drawing("ligatures/002D-003E-arrow.txt"),
+    await drawing("glyphs/0000-basic-latin/003E-greater-than-sign.txt"),
+  ];
+  const hyphen = await drawing("glyphs/0000-basic-latin/002D-hyphen-minus.txt");
+  const row = (...drawings: string[][]) => hyphen.map((_, y) => drawings.map((rows) => rows[y]).join(""));
+
+  const page = await visit("");
+  await page.getByRole("radio", { name: "1x" }).check();
+  const shows = async (typed: string, where: string, wanted: string[]) => {
+    const field = page.locator(`${where} textarea.ghost`);
+    await field.fill(typed);
+    // The caret is drawn too, but only while the field has the focus.
+    await field.blur();
+    const ink = await page.locator(`${where} .stage canvas`).evaluate(
+      (canvas: HTMLCanvasElement, [width, height]) => {
+        const { data } = canvas.getContext("2d")!.getImageData(8, 8, width!, height!);
+        const color = (at: number) => data.slice(at * 4, at * 4 + 4).join();
+        return Array.from({ length: height! }, (_, y) =>
+          Array.from({ length: width! }, (_, x) => (color(y * width! + x) === color(0) ? "." : "#")).join(""),
+        );
+      },
+      [wanted[0]!.length, wanted.length],
+    );
+    expect(ink).toEqual(wanted);
+  };
+  await shows("->", ".demo", row(hyphen, more));
+  await page.getByRole("checkbox", { name: "ligatures" }).check();
+  await shows("->", ".demo", arrow);
+  await shows("->>", ".demo", row(hyphen, more, more));
+
+  await page.goto(`${site.url}#/build`);
+  const toggle = page.getByRole("checkbox", { name: "ligatures" });
+  await toggle.check();
+  await page.getByRole("radio", { name: "1x" }).check();
+  await shows("->", ".result", arrow);
+  await page.getByText("build --format otb --family \"Cozette Custom\" --ligatures").waitFor();
+  for (const format of ["bdf", "psf"]) {
+    await page.getByRole("radio", { name: new RegExp(`^${format}`) }).check();
+    expect(await toggle.isDisabled()).toBe(true);
+    await page.getByText(`not for ${format}: the format can only draw one character at a time`).waitFor();
+    await shows("->", ".result", row(hyphen, more));
+    expect(await page.getByRole("button", { name: `build ${format}` }).isEnabled()).toBe(true);
+  }
+  await page.context().close();
+});
+
 test("nothing is blurred on screens with odd pixel ratios", async () => {
   for (const deviceScaleFactor of [1, 1.25, 1.5, 2.625]) {
     const page = await visit("", { deviceScaleFactor });
@@ -209,7 +257,7 @@ test("an edited glyph makes it into the font, alone", async () => {
 
   const checkout = join(folder, "checkout");
   await $`mkdir ${checkout}`;
-  for (const part of ["glyphs", "variants", "psf-subset.txt"]) {
+  for (const part of ["glyphs", "ligatures", "variants", "psf-subset.txt"]) {
     await cp(join(root, part), join(checkout, part), { recursive: true });
   }
   const build = async (out: string) => {
