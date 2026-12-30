@@ -91,6 +91,30 @@ const beforeOf = (key) => {
   return glyph ? decode(glyph.glyph) : null;
 };
 
+// the bold variant only holds the glyphs that are drawn for it. all others are smeared from the
+// regular ones, so for bold that's what a proposal is up against
+
+const isBold = (key) => about(key).variant === "bold";
+
+/** the same as `Glyph::emboldened` */
+function smear({ advance, pixels }) {
+  const ink = new Map(pixels.flatMap(([x, y]) => [[x, y], [x + 1, y]]).map((pixel) => [String(pixel), pixel]));
+  return { advance, pixels: [...ink.values()] };
+}
+
+/** null if there's no regular glyph to smear */
+function smearOf(codepoint) {
+  const key = keyOf({ codepoint });
+  const regular = stateOf(key) === "approved" ? afterOf(key) : beforeOf(key);
+  return regular && smear(regular);
+}
+
+function boldOf(codepoint) {
+  const key = keyOf({ variant: "bold", codepoint });
+  const drawn = ["proposed", "approved"].includes(stateOf(key)) ? afterOf(key) : beforeOf(key);
+  return drawn ?? smearOf(codepoint);
+}
+
 // drawing. everything is measured in font pixels, with y growing upwards from the baseline
 
 let colors;
@@ -199,7 +223,8 @@ const TILED = new Set([
   "symbols for legacy computing supplement",
 ]);
 
-const baseGlyph = (char) => decode(glyphs.get(keyOf({ codepoint: char.codePointAt(0) })).glyph);
+/** a neighbour in the same weight as the glyph it's for */
+const neighbourOf = (key, codepoint) => (isBold(key) ? boldOf(codepoint) : beforeOf(keyOf({ codepoint })));
 
 /** letters of the same script and case, so that a cyrillic letter sits between cyrillic ones */
 function siblings(key) {
@@ -213,7 +238,8 @@ function siblings(key) {
     for (let c = codepoint + step; found.length < (cells === 2 ? 1 : 2) && Math.abs(c - codepoint) < 1024; c += step) {
       const glyph = glyphs.get(keyOf({ codepoint: c }));
       if (glyph?.block === block && glyph.cells === cells && kind(c) === kind(codepoint)) {
-        found.push(decode(glyph.glyph));
+        const neighbour = neighbourOf(key, c);
+        if (neighbour) found.push(neighbour);
       }
     }
     return found;
@@ -230,7 +256,7 @@ function inContext(key, glyph) {
     );
   }
   const char = codepoint >= 0xd800 && codepoint < 0xe000 ? "" : String.fromCodePoint(codepoint);
-  const letters = (before, after) => [[...before].map(baseGlyph), [...after].map(baseGlyph)];
+  const letters = (before, after) => [before, after].map((text) => [...text].map((char) => neighbourOf(key, char.codePointAt(0))));
   let around;
   if (/\p{L}/u.test(char) && !/\p{Script=Latin}/u.test(char)) around = siblings(key);
   else if (/\p{Lu}/u.test(char)) around = letters("HO", "HO");
@@ -394,7 +420,7 @@ function cardView(key) {
 
 function cardBody(key, node) {
   const fresh = make("p", { className: "fresh" });
-  const [before, after] = [sideView("before", "not in the font yet"), sideView("after", "removed from the font")];
+  const [before, after] = [sideView(isBold(key) ? "before: smeared, as it is now" : "before", "not in the font yet"), sideView("after", "removed from the font")];
   const advance = make("p", { className: "advance small" });
   const reason = make("p", { className: "reason" });
   const note = make("textarea", { rows: 1, placeholder: "a note, if you like", ariaLabel: `note on ${codeOf(key)}` });
@@ -417,7 +443,8 @@ function cardBody(key, node) {
     update() {
       const entry = entries.get(key);
       const info = about(key);
-      const [old, proposed] = [beforeOf(key), afterOf(key)];
+      const old = beforeOf(key) ?? (isBold(key) ? smearOf(info.codepoint) : null);
+      const proposed = afterOf(key);
       const both = [old, proposed].filter(Boolean);
       const frames = {
         zoomed: cellFrame(both, info),
@@ -700,7 +727,9 @@ function updateShown(keys) {
     renderList(new Set(shown));
     return;
   }
-  for (const key of keys) views.get(key)?.update();
+  // bold cards show each other as neighbours
+  const stale = keys.some(isBold) ? [...views.keys()] : keys;
+  for (const key of stale) views.get(key)?.update();
   renderSummary();
 }
 
