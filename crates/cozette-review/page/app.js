@@ -34,6 +34,8 @@ const KINDS = [
   ["", "everything"],
   ["redraw", "redraws"],
   ["width", "widths only"],
+  ["added", "added"],
+  ["removed", "removed"],
 ];
 
 const keyOf = ({ variant, codepoint }) => `${variant ?? ""}/${codepoint}`;
@@ -44,16 +46,18 @@ const groupOf = (key) => {
   return variant ? `${variant}, ${block}` : block;
 };
 /**
- * "width" if a proposal changes the advance and keeps the ink, give or take a move sideways. moving
+ * "removed" and "added" speak for themselves. "width" if a proposal changes the advance and keeps the ink, give or take a move sideways. moving
  * the ink without changing the advance is a drawing decision, so it counts as a "redraw"
  */
 function kindOf(key) {
   const proposal = entries.get(key)?.proposal ?? "-";
   if (proposal === "-") return null;
+  if (proposal === "remove") return "removed";
+  if (!glyphs.has(key)) return "added";
   // glyphs are cropped to their ink, so the same ink has the same top, width and rows
-  const ink = (text) => text?.split(" ").slice(2).join(" ");
-  const before = glyphs.get(key)?.glyph;
-  return proposal.split(" ")[0] !== before?.split(" ")[0] && ink(proposal) === ink(before) ? "width" : "redraw";
+  const ink = (text) => text.split(" ").slice(2).join(" ");
+  const before = glyphs.get(key).glyph;
+  return proposal.split(" ")[0] !== before.split(" ")[0] && ink(proposal) === ink(before) ? "width" : "redraw";
 }
 const codeOf = (key) => `U+${about(key).codepoint.toString(16).toUpperCase().padStart(4, "0")}`;
 const count = (n, what) => `${n.toLocaleString("en")} ${what}${n === 1 ? "" : "s"}`;
@@ -72,6 +76,12 @@ function decode(text) {
   }
   return { advance: +advance, pixels };
 }
+
+/** null if the proposal is to remove the glyph */
+const afterOf = (key) => {
+  const { proposal } = entries.get(key);
+  return proposal === "remove" ? null : decode(proposal);
+};
 
 const beforeOf = (key) => {
   const glyph = glyphs.get(key);
@@ -302,29 +312,30 @@ function lazyView(key, node, card, updateNode, build) {
   return view;
 }
 
-function sideView(title) {
+/** `none` says why there's no glyph on this side, if there isn't */
+function sideView(title, none) {
   const zoomed = picture(`${title}, zoomed in`, "zoom");
   const large = picture(`${title}, between neighbours, 4 times the size`);
   const alone = picture(`${title}, real size`);
   const real = picture(`${title}, between neighbours, real size`);
   const pictures = [zoomed, large, alone, real];
-  const drawn = make(
-    "div",
-    { className: "views" },
-    zoomed.canvas,
-    make("div", { className: "context" }, large.canvas, make("div", { className: "real" }, alone.canvas, real.canvas)),
-  );
-  const missing = make("p", { className: "quiet small", textContent: "this one isn't in the baseline." });
-  const node = make("section", { className: "side" }, make("h3", { textContent: title }), drawn, missing);
+  const neighbours = make("div", { className: "context" }, large.canvas, make("div", { className: "real" }, alone.canvas, real.canvas));
+  const missing = make("p", { className: "missing", textContent: none });
+  const views = make("div", { className: "views" }, zoomed.canvas, neighbours, missing);
   return {
-    node,
+    node: make("section", { className: "side" }, make("h3", { textContent: title }), views),
     /** `frames` are the same on both sides, so that nothing but the glyph moves between them */
     show(key, glyph, other, changed, frames) {
-      drawn.hidden = !glyph;
+      const { cells } = about(key);
+      neighbours.hidden = !glyph;
       missing.hidden = !!glyph;
-      if (!glyph) return;
+      if (!glyph) {
+        const blank = { advance: expectedAdvance(cells) ?? CELL, pixels: [] };
+        zoomed.show(frames.zoomed, ZOOM, paintZoomed(blank, null, null, cells));
+        return;
+      }
       const context = inContext(key, glyph);
-      zoomed.show(frames.zoomed, ZOOM, paintZoomed(glyph, other, changed, about(key).cells));
+      zoomed.show(frames.zoomed, ZOOM, paintZoomed(glyph, other ?? { pixels: [] }, changed, cells));
       large.show(frames.context, 4, paintText(context));
       alone.show(frames.alone, 1, paintText([{ glyph, x: 0, y: 0 }]));
       real.show(frames.context, 1, paintText(context));
@@ -334,6 +345,7 @@ function sideView(title) {
 }
 
 function advanceText(before, after, cells) {
+  if (!after) return before ? `advance ${before.advance} → none` : "";
   const expected = expectedAdvance(cells);
   const change = before && before.advance !== after.advance ? `${before.advance} → ${after.advance}` : after.advance;
   if (expected === null) return `advance ${change}, no expected width`;
@@ -362,7 +374,8 @@ function cardView(key) {
   const updateNode = () => {
     const entry = entries.get(key);
     const label = { proposed: "waiting", approved: "approved", rejected: "rejected" }[entry.state];
-    state.textContent = `${label}, ${times(entry.rejections)}`;
+    const kind = { added: "new glyph, ", removed: "removal, " }[kindOf(key)] ?? "";
+    state.textContent = `${kind}${label}, ${times(entry.rejections)}`;
     state.dataset.state = entry.state;
     node.classList.toggle("decided", entry.state !== "proposed");
   };
@@ -371,7 +384,7 @@ function cardView(key) {
 
 function cardBody(key, node) {
   const fresh = make("p", { className: "fresh" });
-  const [before, after] = [sideView("before"), sideView("after")];
+  const [before, after] = [sideView("before", "not in the font yet"), sideView("after", "removed from the font")];
   const advance = make("p", { className: "advance small" });
   const reason = make("p", { className: "reason" });
   const note = make("textarea", { rows: 1, placeholder: "a note, if you like", ariaLabel: `note on ${codeOf(key)}` });
@@ -394,7 +407,7 @@ function cardBody(key, node) {
     update() {
       const entry = entries.get(key);
       const { cells } = about(key);
-      const [old, proposed] = [beforeOf(key), decode(entry.proposal)];
+      const [old, proposed] = [beforeOf(key), afterOf(key)];
       const both = [old, proposed].filter(Boolean);
       const frames = {
         zoomed: cellFrame(both, cells),
@@ -409,7 +422,7 @@ function cardBody(key, node) {
       }`;
       const expected = expectedAdvance(cells);
       advance.textContent = advanceText(old, proposed, cells);
-      advance.classList.toggle("off", expected !== null && proposed.advance !== expected);
+      advance.classList.toggle("off", !!proposed && expected !== null && proposed.advance !== expected);
       reason.textContent = entry.reason || "no reason given";
       reason.classList.toggle("quiet", !entry.reason);
       note.value = drafts.get(key) ?? entry.note;
@@ -735,7 +748,9 @@ async function approveAll(keys) {
   const items = keys.map(asItem);
   const groups = new Set(keys.map(groupOf));
   const where = groups.size === 1 ? groupOf(keys[0]) : count(groups.size, "block");
-  const kind = { redraw: ", all of them redraws", width: ", widths only" }[filter.kind] ?? "";
+  const removals = keys.filter((key) => kindOf(key) === "removed").length;
+  const mixed = removals ? `, including ${count(removals, "removal")}` : "";
+  const kind = { redraw: ", redraws only", width: ", widths only", added: ", additions only", removed: ", removals only" }[filter.kind] ?? mixed;
   $("confirm-title").textContent = `approve ${count(keys.length, "glyph")} in ${where}${kind}?`;
   $("confirm-yes").textContent = `approve ${keys.length.toLocaleString("en")}`;
   $("confirm").returnValue = "";

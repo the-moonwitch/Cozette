@@ -3,7 +3,7 @@
 //! `cargo run -p cozette-review --example demo [port]`
 
 use cozette_core::{Glyph, glyph_set::GlyphSet, width::cells};
-use cozette_review::{Entry, Review, Server, State};
+use cozette_review::{Entry, Proposal, Review, Server, State};
 
 const NOTICE: &str = "demo data: these proposals are made up and live in a temporary file, so click on anything you like.";
 
@@ -28,7 +28,7 @@ fn demo(baseline: &GlyphSet) -> Review {
     };
     let mut propose = |codepoint: u32, reason: &str, change: &dyn Fn(&Glyph) -> Glyph| {
         if let Some(glyph) = baseline.base.get(&codepoint) {
-            let state = State::Proposed(change(glyph));
+            let state = State::Proposed(Proposal::Draw(change(glyph)));
             review.base.insert(codepoint, entry(state, reason));
         }
     };
@@ -64,7 +64,14 @@ fn demo(baseline: &GlyphSet) -> Review {
         &|glyph| moved(glyph, 6, -1, 0),
     );
 
-    let mut decide = |codepoint: u32, rejections, note: &str, state: fn(Glyph) -> State| {
+    let removal = State::Proposed(Proposal::Remove);
+    let reason = "it has a better home in another block";
+    review.base.insert(0xF015, entry(removal, reason));
+    let addition = State::Proposed(Proposal::Draw(baseline.base[&0xF015].clone()));
+    let reason = "a made-up home for the glyph that was in the private use area";
+    review.base.insert(0x2041, entry(addition, reason));
+
+    let mut decide = |codepoint: u32, rejections, note: &str, state: fn(Proposal) -> State| {
         if let Some(entry) = review.base.get_mut(&codepoint) {
             entry.state = state(entry.state.proposal().expect("proposed above").clone());
             entry.rejections = rejections;
@@ -85,7 +92,7 @@ fn demo(baseline: &GlyphSet) -> Review {
     if let Some(glyphs) = baseline.variants.get("crossed-seven") {
         let entries = (glyphs.iter().take(2))
             .map(|(&codepoint, glyph)| {
-                let state = State::Proposed(moved(glyph, glyph.advance(), 0, 1));
+                let state = State::Proposed(Proposal::Draw(moved(glyph, glyph.advance(), 0, 1)));
                 (codepoint, entry(state, "one row up"))
             })
             .collect();

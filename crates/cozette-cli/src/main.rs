@@ -13,7 +13,7 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use cozette_core::{GlyphMap, GlyphSet, PsfSubset, pack, source};
-use cozette_review::{Entries, Review, State};
+use cozette_review::{Entries, Proposal, Review, State};
 use sha2::{Digest, Sha256};
 use sources::Sources;
 
@@ -63,7 +63,7 @@ enum Command {
 enum ReviewCommand {
     /// Fail unless every glyph is reviewed and every change is approved.
     Check,
-    /// Copy approved redraws into the source files.
+    /// Redraw, add and remove source files the way it was approved.
     Apply,
     /// Open the review page on this machine.
     Serve {
@@ -141,20 +141,37 @@ fn apply_review() -> Result<(), String> {
     let sources = Sources::read()?;
     let current = sources.glyphs()?;
     let review = Review::parse(&read(REVIEW)?)?;
-    let mut changed = 0;
+    let (mut redrawn, mut added, mut removed) = (0, 0, 0);
     let mut apply = |variant: Option<&str>, glyphs: &GlyphMap, entries: &Entries| {
         for (&codepoint, entry) in entries {
-            let State::Approved(glyph) = &entry.state else {
+            let State::Approved(proposal) = &entry.state else {
                 continue;
             };
-            if glyphs.get(&codepoint) == Some(glyph) {
-                continue;
+            match (proposal, sources.path(variant, codepoint)) {
+                (Proposal::Draw(glyph), _) if glyphs.get(&codepoint) == Some(glyph) => {}
+                (Proposal::Draw(glyph), Some(path)) => {
+                    fs::write(path, source::draw(glyph)).map_err(|e| format!("{path}: {e}"))?;
+                    redrawn += 1;
+                }
+                (Proposal::Draw(glyph), None) => {
+                    let path = source::path(variant, codepoint, None);
+                    if source::locate(&path) != Ok((variant, codepoint)) {
+                        return Err(format!("U+{codepoint:04X} can't have a source file"));
+                    }
+                    let folder = Path::new(&path).parent().unwrap_or(Path::new(""));
+                    fs::create_dir_all(folder)
+                        .and_then(|()| fs::write(&path, source::draw(glyph)))
+                        .map_err(|e| format!("{path}: {e}"))?;
+                    println!("added {path}");
+                    added += 1;
+                }
+                (Proposal::Remove, Some(path)) => {
+                    fs::remove_file(path).map_err(|e| format!("{path}: {e}"))?;
+                    println!("removed {path}");
+                    removed += 1;
+                }
+                (Proposal::Remove, None) => {}
             }
-            let path = sources
-                .path(variant, codepoint)
-                .ok_or_else(|| format!("U+{codepoint:04X} has no source file"))?;
-            fs::write(path, source::draw(glyph)).map_err(|e| format!("{path}: {e}"))?;
-            changed += 1;
         }
         Ok::<(), String>(())
     };
@@ -163,7 +180,7 @@ fn apply_review() -> Result<(), String> {
         let glyphs = current.variants.get(name).cloned().unwrap_or_default();
         apply(Some(name), &glyphs, entries)?;
     }
-    println!("{changed} glyphs updated");
+    println!("{redrawn} glyphs redrawn, {added} added, {removed} removed");
     Ok(())
 }
 

@@ -169,6 +169,8 @@ kbd {
 .side { flex: 1 1 18rem; min-width: 0; }
 .side h3 { font-size: 0.87rem; font-weight: 500; color: var(--quiet); margin-bottom: 0.35rem; }
 .views { display: flex; gap: 1.25rem; align-items: flex-start; }
+.missing { align-self: center; color: var(--quiet); }
+.side:last-child .missing { color: var(--off); }
 .context { display: flex; flex-direction: column; gap: 0.9rem; align-items: flex-start; }
 .real { display: flex; align-items: flex-start; gap: 1.5rem; }
 canvas { display: block; flex: none; image-rendering: pixelated; }
@@ -275,6 +277,7 @@ dialog dt { width: 6rem; }
   .sides { flex-wrap: nowrap; gap: 0.75rem; }
   .side { flex-basis: 0; }
   .views { flex-direction: column; }
+  .missing { align-self: start; }
   .decide { flex-wrap: wrap; }
   .decide textarea { flex: 1 0 100%; }
   .decide button { flex: 1; padding-block: 0.5rem; }

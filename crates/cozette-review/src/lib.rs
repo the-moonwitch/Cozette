@@ -6,5 +6,5 @@ mod review;
 mod server;
 
 pub use check::check;
-pub use review::{Entries, Entry, Review, State};
+pub use review::{Entries, Entry, Proposal, Review, State};
 pub use server::{Server, serve};

@@ -138,7 +138,7 @@ $ cargo run --release -- review serve
 
 It keeps track in the `review` folder. `baseline.txt` is how the font looked when it moved
 from FontForge to text files, and `glyphs.tsv` has a decision for every glyph in it.
-`review apply` copies the approved drawings into `glyphs`, and `review check` complains
+`review apply` puts the approved changes into `glyphs` and `variants`, and `review check` complains
 about everything that's undecided or was changed without being approved. Please don't
 edit either file by hand.
 

@@ -3,6 +3,9 @@
 //! One line per glyph, sorted by codepoint, tab-separated:
 //! `codepoint char state proposal rejections reason note`. `[name]` starts a variant, like in the
 //! baseline. Lines starting with `#` are kept, but only at the top.
+//!
+//! The proposal is a glyph the way the baseline writes it, or `remove`. For a codepoint that isn't in
+//! the baseline, a glyph is an addition.
 
 use std::{collections::BTreeMap, fmt::Write as _};
 
@@ -37,9 +40,17 @@ pub struct Entry {
 pub enum State {
     /// Reviewed and staying the way it is in the baseline.
     Ok,
-    Proposed(Glyph),
-    Approved(Glyph),
-    Rejected(Glyph),
+    Proposed(Proposal),
+    Approved(Proposal),
+    Rejected(Proposal),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Proposal {
+    /// Draw it exactly like this, whether it's in the baseline or not.
+    Draw(Glyph),
+    /// Drop it from the font.
+    Remove,
 }
 
 impl State {
@@ -52,10 +63,12 @@ impl State {
         }
     }
 
-    pub fn proposal(&self) -> Option<&Glyph> {
+    pub fn proposal(&self) -> Option<&Proposal> {
         match self {
             Self::Ok => None,
-            Self::Proposed(glyph) | Self::Approved(glyph) | Self::Rejected(glyph) => Some(glyph),
+            Self::Proposed(proposal) | Self::Approved(proposal) | Self::Rejected(proposal) => {
+                Some(proposal)
+            }
         }
     }
 
@@ -63,7 +76,8 @@ impl State {
     pub(crate) fn proposal_text(&self) -> String {
         let mut out = String::new();
         match self.proposal() {
-            Some(glyph) => write_glyph(&mut out, glyph),
+            Some(Proposal::Draw(glyph)) => write_glyph(&mut out, glyph),
+            Some(Proposal::Remove) => out.push_str("remove"),
             None => out.push('-'),
         }
         out
@@ -173,13 +187,18 @@ fn parse_entry(line: &str) -> Result<(u32, Entry), String> {
             fields.len()
         ));
     };
-    let glyph = || parse_glyph(proposal).ok_or("malformed proposal");
+    let change = || match proposal {
+        "remove" => Ok(Proposal::Remove),
+        _ => parse_glyph(proposal)
+            .map(Proposal::Draw)
+            .ok_or("malformed proposal"),
+    };
     let state = match state {
         "ok" if proposal == "-" => State::Ok,
         "ok" => return Err("an ok glyph can't have a proposal".into()),
-        "proposed" => State::Proposed(glyph()?),
-        "approved" => State::Approved(glyph()?),
-        "rejected" => State::Rejected(glyph()?),
+        "proposed" => State::Proposed(change()?),
+        "approved" => State::Approved(change()?),
+        "rejected" => State::Rejected(change()?),
         _ => return Err(format!("unknown state `{state}`")),
     };
     let entry = Entry {
@@ -265,6 +284,7 @@ mod tests {
 0301\t-\trejected\t0 -3 8 2 40,80\t1\tzero cells\ttoo far left
 2500\t─\tapproved\t6 0 3 6 FC\t0\t-\t-
 D800\t-\tok\t-\t0\t-\t-
+E0A0\t\tapproved\tremove\t0\tmoved\t-
 [crossed-seven]
 0037\t7\tok\t-\t0\t-\t-
 [empty]
@@ -278,6 +298,10 @@ D800\t-\tok\t-\t0\t-\t-
         assert_eq!(a.reason, "line one\nline\ttwo \\ \u{1B}");
         assert_eq!(a.note, "-");
         assert_eq!(review.base[&0x2D].note, "");
+        assert_eq!(
+            review.base[&0xE0A0].state,
+            State::Approved(Proposal::Remove)
+        );
         assert_eq!(Review::parse("").unwrap(), Review::default());
     }
 
@@ -295,6 +319,7 @@ D800\t-\tok\t-\t0\t-\t-
             (line.replace("\tA", "\tB"), "expected `0041\tA"),
             (line.replace("ok\t-", "ok\t6 1 0 5 F8"), "proposal"),
             (line.replace("ok", "approved"), "proposal"),
+            (line.replace("ok\t-", "ok\tremove"), "proposal"),
             (line.replace("ok\t-", "proposed\t6 1 0 5 78"), "proposal"),
             (line.replace("\t-\n", "\t\n"), "line 1"),
             (line.replace("\t-\n", "\t\\q\n"), "escape"),

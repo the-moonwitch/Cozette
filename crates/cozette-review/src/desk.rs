@@ -349,6 +349,21 @@ mod tests {
     }
 
     #[test]
+    fn a_removal_is_only_approved_if_it_was_on_screen() {
+        let text = LINE.replace("6 1 0 5 F8", "remove");
+        let (_dir, mut desk) = desk(&text);
+        let refusal = desk.decide(Action::Approve, &[item("6 1 0 5 F8", "")]);
+        assert!(matches!(refusal, Err(Refusal::Changed(_))));
+        assert_eq!(fs::read_to_string(desk.path()).unwrap(), text);
+        desk.decide(Action::Approve, &[item("remove", "old note")])
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(desk.path()).unwrap(),
+            text.replace("proposed", "approved")
+        );
+    }
+
+    #[test]
     fn an_ok_glyph_has_nothing_to_approve() {
         let (_dir, mut desk) = desk("0041\tA\tok\t-\t0\t-\t-\n");
         let refusal = desk.decide(Action::Approve, &[item("-", "")]);
