@@ -1,0 +1,3 @@
+# Only the website needs this. The font builds with cargo alone.
+[tools]
+bun = "1.5.0"

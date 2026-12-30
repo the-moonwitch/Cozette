@@ -1,0 +1,135 @@
+[
+  { "name": "release otb", "recipe": { "format": "otb" } },
+  { "name": "release bdf", "recipe": { "format": "bdf" } },
+  { "name": "release psf", "recipe": { "format": "psf" } },
+  { "name": "release ttf", "recipe": { "format": "ttf" } },
+  { "name": "release otf", "recipe": { "format": "otf" } },
+  { "name": "release woff2", "recipe": { "format": "woff2" } },
+  { "name": "release hidpi otb", "recipe": { "format": "otb", "doubled": true } },
+  { "name": "release hidpi bdf", "recipe": { "format": "bdf", "doubled": true } },
+  { "name": "release hidpi psf", "recipe": { "format": "psf", "doubled": true } },
+  { "name": "release bold ttf", "recipe": { "format": "ttf", "bold": true } },
+  { "name": "release bold otf", "recipe": { "format": "otf", "bold": true } },
+  { "name": "release bold woff2", "recipe": { "format": "woff2", "bold": true } },
+
+  { "name": "bold otb", "recipe": { "format": "otb", "bold": true } },
+  { "name": "doubled bold bdf", "recipe": { "format": "bdf", "bold": true, "doubled": true } },
+  { "name": "doubled ttf", "recipe": { "format": "ttf", "doubled": true } },
+  { "name": "doubled bold otf", "recipe": { "format": "otf", "bold": true, "doubled": true } },
+  { "name": "doubled woff2", "recipe": { "format": "woff2", "doubled": true } },
+
+  { "name": "crossed seven otb", "recipe": { "format": "otb", "alternates": ["crossed-seven"] } },
+  { "name": "crossed seven psf", "recipe": { "format": "psf", "alternates": ["crossed-seven"] } },
+  { "name": "crossed seven twice", "recipe": { "format": "bdf", "alternates": ["crossed-seven", "crossed-seven"] } },
+  {
+    "name": "only some crossed sevens in range",
+    "recipe": { "format": "bdf", "alternates": ["crossed-seven"], "ranges": [[0, 127], [9312, 9320]] }
+  },
+  {
+    "name": "no crossed sevens in range",
+    "recipe": { "format": "otb", "alternates": ["crossed-seven"], "ranges": [[1024, 1279]] }
+  },
+
+  { "name": "custom family bdf", "recipe": { "format": "bdf", "family": "My Cozette 2" } },
+  { "name": "custom family otf", "recipe": { "format": "otf", "family": "My Cozette 2", "bold": true } },
+  { "name": "family with spaces around it", "recipe": { "format": "ttf", "family": " Cozy ", "ranges": [[32, 126]] } },
+  { "name": "longest regular family", "recipe": { "format": "otb", "family": "Twenty Three Characters", "ranges": [[32, 126]] } },
+  {
+    "name": "a family only bold has room for",
+    "recipe": { "format": "otb", "family": "Twenty Six Characters Long", "bold": true, "ranges": [[32, 126]] }
+  },
+
+  { "name": "latin and boxes ttf", "recipe": { "format": "ttf", "ranges": [[0, 591], [9472, 9599]] } },
+  { "name": "latin and boxes psf", "recipe": { "format": "psf", "ranges": [[0, 591], [9472, 9599]] } },
+  { "name": "psf without ascii", "recipe": { "format": "psf", "ranges": [[9472, 9599]] } },
+  { "name": "woff2 without ascii", "recipe": { "format": "woff2", "ranges": [[12352, 12543]] } },
+  { "name": "nothing below U+10000", "recipe": { "format": "otf", "ranges": [[65536, 1114111]] } },
+  { "name": "overlapping ranges", "recipe": { "format": "bdf", "ranges": [[65, 90], [80, 100], [65, 65]] } },
+  { "name": "only a space", "recipe": { "format": "ttf", "ranges": [[32, 32]] } },
+  { "name": "only a space woff2", "recipe": { "format": "woff2", "ranges": [[32, 32]] } },
+  { "name": "one emoji bdf", "recipe": { "format": "bdf", "ranges": [[128512, 128512]] } },
+
+  { "name": "no emoji", "recipe": { "format": "otb", "emoji": false } },
+  {
+    "name": "no emoji, but plain shapes",
+    "recipe": { "format": "bdf", "ranges": [[9725, 9726], [9889, 9889], [9898, 9899], [11035, 11036]], "emoji": false }
+  },
+  { "name": "no icons", "recipe": { "format": "otb", "icons": false } },
+  { "name": "psf without powerline", "recipe": { "format": "psf", "icons": false } },
+  {
+    "name": "everything at once",
+    "recipe": {
+      "format": "woff2",
+      "family": "Cozier",
+      "bold": true,
+      "doubled": true,
+      "alternates": ["crossed-seven"],
+      "ranges": [[0, 1279], [8192, 12287], [57344, 63743], [127744, 129791]],
+      "emoji": false,
+      "icons": false
+    }
+  },
+
+  { "name": "bold psf", "recipe": { "format": "psf", "bold": true }, "error": "console fonts (psf) can't be bold, because bold letters are wider than the console's cells" },
+  {
+    "name": "doubled bold psf",
+    "recipe": { "format": "psf", "bold": true, "doubled": true },
+    "error": "console fonts (psf) can't be bold, because bold letters are wider than the console's cells"
+  },
+  {
+    "name": "backwards range",
+    "recipe": { "format": "otb", "ranges": [[591, 0]] },
+    "error": "the range 024F-0000 is backwards; put the smaller number first"
+  },
+  {
+    "name": "range past the end",
+    "recipe": { "format": "otb", "ranges": [[0, 1114112]] },
+    "error": "the range 0000-110000 goes past the last character there is, 10FFFF"
+  },
+  {
+    "name": "no ranges",
+    "recipe": { "format": "otb", "ranges": [] },
+    "error": "this recipe leaves every character out, so there's nothing to build"
+  },
+  {
+    "name": "only icons, and no icons",
+    "recipe": { "format": "ttf", "ranges": [[57344, 63743]], "icons": false },
+    "error": "this recipe leaves every character out, so there's nothing to build"
+  },
+  {
+    "name": "nothing a console has room for",
+    "recipe": { "format": "psf", "ranges": [[12352, 12447]] },
+    "error": "console fonts (psf) only have room for the characters in psf-subset.txt, and this recipe leaves all of them out"
+  },
+  {
+    "name": "unknown alternate",
+    "recipe": { "format": "otb", "alternates": ["crossed-zero"] },
+    "error": "there's no alternate called \"crossed-zero\"; there is crossed-seven"
+  },
+  { "name": "empty family", "recipe": { "format": "otb", "family": "" }, "error": "the font needs a name" },
+  {
+    "name": "family with an accent",
+    "recipe": { "format": "ttf", "family": "Cozétte" },
+    "error": "'é' can't be in a font's name; use plain letters (a to z), digits and spaces"
+  },
+  {
+    "name": "family that tries to run something",
+    "recipe": { "format": "ttf", "family": "$(echo Cozy)'\"`" },
+    "error": "'$' can't be in a font's name; use plain letters (a to z), digits and spaces"
+  },
+  {
+    "name": "family that's too long",
+    "recipe": { "format": "otb", "family": "Twenty Six Characters Long" },
+    "error": "the name is too long: windows takes up to 31 characters, and \"Twenty Six Characters Long Regular\" has 34; make it 3 shorter"
+  },
+  {
+    "name": "unknown format",
+    "recipe": { "format": "fnt" },
+    "error": "can't read the recipe: unknown variant `fnt`, expected one of `otb`, `bdf`, `psf`, `ttf`, `otf`, `woff2` at line 1 column 15"
+  },
+  {
+    "name": "misspelled option",
+    "recipe": { "format": "otb", "blod": true },
+    "error": "can't read the recipe: unknown field `blod`, expected one of `format`, `family`, `bold`, `doubled`, `alternates`, `ranges`, `emoji`, `icons` at line 1 column 22"
+  }
+]

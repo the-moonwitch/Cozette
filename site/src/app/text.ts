@@ -1,0 +1,119 @@
+import type { Cozette, Glyph } from "../builder.ts";
+import type { Ink } from "./pixels.ts";
+
+export interface Style {
+  ink: Ink;
+  back?: Ink;
+}
+
+export const PLAIN: Style = { ink: "ink" };
+
+/** Text with one style per utf-16 unit, so it lines up with what a textarea reports. */
+export interface Styled {
+  text: string;
+  styles: Style[];
+}
+
+export interface Placed {
+  codepoint: number;
+  /** Where the character is in the text. */
+  index: number;
+  column: number;
+  row: number;
+  cells: number;
+}
+
+export interface Layout {
+  placed: Placed[];
+  /** Column and row for every index, including the one after the last character. */
+  spots: { column: number; row: number }[];
+  columns: number;
+  rows: number;
+}
+
+// Only matters for characters Cozette lacks, which still take the room a terminal gives them.
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]|\p{Emoji_Presentation}/u;
+
+function cellsOf(font: Cozette, codepoint: number): number {
+  const info = font.glyphs.get(codepoint);
+  if (info) return info.cells ?? Math.round(info.glyph.advance / 6);
+  return WIDE.test(String.fromCodePoint(codepoint)) ? 2 : 1;
+}
+
+/** Puts text on a terminal's grid. */
+export function layout(font: Cozette, text: string): Layout {
+  const placed: Placed[] = [];
+  const spots: Layout["spots"] = [];
+  let [column, row, columns] = [0, 0, 0];
+  for (let index = 0; index < text.length; ) {
+    const codepoint = text.codePointAt(index)!;
+    const length = codepoint > 0xffff ? 2 : 1;
+    for (let unit = 0; unit < length; unit++) spots.push({ column, row });
+    if (codepoint === 0x0a) {
+      column = 0;
+      row++;
+    } else if (codepoint === 0x09) {
+      column += 8 - (column % 8);
+    } else {
+      const cells = cellsOf(font, codepoint);
+      // A combining mark is drawn over the character before it.
+      const at = cells === 0 ? Math.max(0, column - 1) : column;
+      placed.push({ codepoint, index, column: at, row, cells });
+      column += cells;
+    }
+    columns = Math.max(columns, column);
+    index += length;
+  }
+  spots.push({ column, row });
+  return { placed, spots, columns, rows: row + 1 };
+}
+
+const INKS: Record<string, Ink> = {
+  FG: "ink", DIM: "dim", FAINT: "faint", LINE: "line", LAMP: "lamp", HEART: "heart",
+  ROSE: "rose", LEAF: "leaf", SKY: "sky", VIOLET: "violet", SCREEN: "screen",
+};
+
+/**
+ * Reads the markup `img/sample.txt` uses: `$LEAF$` changes the ink, `$ON_LEAF$` the background,
+ * and `$NC$` goes back to plain.
+ */
+export function markup(source: string): Styled {
+  const styles: Style[] = [];
+  let text = "";
+  let style = PLAIN;
+  for (const part of source.split(/(\$[A-Z_]+\$)/)) {
+    const name = /^\$([A-Z_]+)\$$/.exec(part)?.[1];
+    const back = name?.startsWith("ON_") ? INKS[name.slice(3)] : undefined;
+    if (name === "NC") style = PLAIN;
+    else if (name && back) style = { ...style, back };
+    else if (name && INKS[name]) style = { ...style, ink: INKS[name] };
+    else {
+      text += part;
+      for (let unit = 0; unit < part.length; unit++) styles.push(style);
+    }
+  }
+  return { text, styles };
+}
+
+/** Keeps colors on the text around an edit; what's typed takes the color it's typed next to. */
+export function restyle(before: Styled, text: string): Styled {
+  const old = before.text;
+  let start = 0;
+  while (start < old.length && start < text.length && old[start] === text[start]) start++;
+  let end = 0;
+  while (
+    end < old.length - start &&
+    end < text.length - start &&
+    old[old.length - 1 - end] === text[text.length - 1 - end]
+  ) {
+    end++;
+  }
+  const near = before.styles[start - 1] ?? before.styles[start] ?? PLAIN;
+  const typed = Array.from({ length: text.length - start - end }, () => near);
+  return {
+    text,
+    styles: [...before.styles.slice(0, start), ...typed, ...before.styles.slice(old.length - end)],
+  };
+}
+
+export type Lookup = (codepoint: number) => Glyph | null;

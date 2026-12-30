@@ -1,0 +1,19 @@
+{
+  "name": "cozette-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "dev": "bun scripts/dev.ts",
+    "check": "tsc",
+    "test": "bun --bun playwright install chromium && bun scripts/build.ts && bun test tests"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}
