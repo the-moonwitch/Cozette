@@ -25,9 +25,9 @@ pub fn write(face: &Face) -> Vec<u8> {
         .collect();
 
     let mut strings = vec![
-        face.full_name().into_bytes(),
+        face.font.full_name().into_bytes(),
         face.font.family.clone().into_bytes(),
-        face.style().as_bytes().to_vec(),
+        face.font.style().as_bytes().to_vec(),
     ];
     let [full_name, family, weight] = [0, 1, 2].map(|i| FIRST_CUSTOM_STRING + i);
     let first_glyph_name = FIRST_CUSTOM_STRING + strings.len() as u16;

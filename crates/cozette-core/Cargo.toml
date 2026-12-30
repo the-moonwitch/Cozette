@@ -9,5 +9,8 @@ publish.workspace = true
 [dependencies]
 brotli.workspace = true
 fontoxide-unicodedata.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+unicode-properties.workspace = true
 unicode-width.workspace = true
 write-fonts.workspace = true

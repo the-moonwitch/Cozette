@@ -1,4 +1,4 @@
-//! The frozen pre-migration font that every later change is reviewed against.
+//! The base font and its variants, and the compact encoding of the review baseline.
 //!
 //! One line per glyph: `codepoint advance left top width rows`, with rows as comma-separated hex,
 //! left-aligned to whole bytes. Blank glyphs have `-` for rows. `[name]` starts a variant, which
@@ -15,20 +15,6 @@ pub struct GlyphSet {
 }
 
 impl GlyphSet {
-    /// Serializes the baseline, with `provenance` lines as leading comments.
-    pub fn to_text(&self, provenance: &[String]) -> String {
-        let mut out = String::new();
-        for line in provenance {
-            writeln!(out, "# {line}").unwrap();
-        }
-        write_glyphs(&mut out, &self.base);
-        for (name, glyphs) in &self.variants {
-            writeln!(out, "[{name}]").unwrap();
-            write_glyphs(&mut out, glyphs);
-        }
-        out
-    }
-
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut baseline = Self::default();
         let mut variant: Option<String> = None;
@@ -55,14 +41,6 @@ impl GlyphSet {
             }
         }
         Ok(baseline)
-    }
-}
-
-fn write_glyphs(out: &mut String, glyphs: &GlyphMap) {
-    for (codepoint, glyph) in glyphs {
-        write!(out, "{codepoint:04X} ").unwrap();
-        write_glyph(out, glyph);
-        out.push('\n');
     }
 }
 
@@ -137,17 +115,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn text_round_trips_overhangs_blanks_and_variants() {
-        let glyph = |advance, ink: &[(i32, i32)]| Glyph::from_pixels(advance, ink).unwrap();
-        let mut baseline = GlyphSet::default();
-        baseline.base.insert(0x20, glyph(6, &[]));
-        baseline.base.insert(0x191, glyph(6, &[(-1, -3), (5, 7)]));
-        baseline.base.insert(0x1F600, glyph(12, &[(0, 0), (11, 9)]));
-        baseline
-            .variants
-            .insert("crossed-seven".into(), [(0x37, glyph(6, &[(1, 3)]))].into());
-        let text = baseline.to_text(&["provenance".into()]);
-        assert_eq!(GlyphSet::parse(&text).unwrap(), baseline);
+    fn encoding_round_trips_overhangs_blanks_and_wide_glyphs() {
+        for (advance, ink) in [
+            (6, &[][..]),
+            (6, &[(-1, -3), (5, 7)]),
+            (12, &[(0, 0), (11, 9)]),
+        ] {
+            let glyph = Glyph::from_pixels(advance, ink).unwrap();
+            let mut text = String::new();
+            write_glyph(&mut text, &glyph);
+            assert_eq!(parse_glyph(&text), Some(glyph), "{text}");
+        }
     }
 
     #[test]

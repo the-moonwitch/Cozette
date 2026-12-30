@@ -2,9 +2,9 @@
 
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/the-moonwitch/Cozette?logo=github&style=flat-square)](https://github.com/the-moonwitch/Cozette/releases/latest)
 [![AUR version](https://img.shields.io/aur/version/cozette-otb?color=%231793d1&label=AUR&logo=arch-linux&logoColor=%23fff&style=flat-square)](https://aur.archlinux.org/packages/cozette-otb/)
-![GitHub Workflow Status](https://img.shields.io/github/workflow/status/the-moonwitch/Cozette/Build%20fonts?logo=github&style=flat-square)
+![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/the-moonwitch/Cozette/ci.yml?branch=main&logo=github&style=flat-square)
 ![GitHub All Releases](https://img.shields.io/github/downloads/the-moonwitch/Cozette/total?style=flat-square)
-[![GitHub license](https://img.shields.io/github/license/the-moonwitch/Cozette?style=flat-square)](https://github.com/the-moonwitch/Cozette/blob/master/LICENSE)
+[![GitHub license](https://img.shields.io/github/license/the-moonwitch/Cozette?style=flat-square)](./LICENSE)
 
 ![Cozette](./img/sample.png)
 
@@ -16,6 +16,8 @@ A bitmap programming font optimized for coziness.
 
 - [About Cozette](#about-cozette)
 - [Installation](#installation)
+  - [Variants and Sizes](#variants-and-sizes)
+  - [Your own Cozette](#your-own-cozette)
   - [Linux](#linux)
   - [Mac](#mac)
   - [Windows](#windows)
@@ -23,7 +25,6 @@ A bitmap programming font optimized for coziness.
     - [Dmenu](#dmenu)
     - [VSCode, general GUI applications](#vscode-general-gui-applications)
     - [Kitty](#kitty)
-  - [Variants](#variants)
 - [Roadmap](#roadmap)
 - [Recommended alternatives](#recommended-alternatives)
 - [Character map](#character-map)
@@ -46,7 +47,8 @@ glyphs _you_ might encounter in the terminal:
 
 I'm intentionally putting the emphasis on "you" - although Cozette already
 has all the glyphs I've seen in my CLI tools so far, _you_ might find it's
-missing a glyph you wish it had. If that's the case, _please [file an issue]_!
+missing a glyph you wish it had. If that's the case, _please [file an issue]_,
+or [draw it yourself](./CONTRIBUTING.md) - it's one small text file!
 It's an important goal for Cozette to be a useful bitmap alternative to
 [Nerd Fonts].
 
@@ -59,8 +61,18 @@ A nicer character map that includes the codepoints can be found at
 
 ## Variants and Sizes
 
-Cozette is distributed in three main variants: normal and hi-dpi (upscaled 2x) bitmaps 
-(`.bdf`, `.otb`, `.psf`, and `.fnt`), and vectors (`.ttf`).
+Cozette is distributed in three main variants: normal and hi-dpi (upscaled 2x) bitmaps,
+and vectors (regular and bold).
+
+| Format           | What it's for                                                         |
+| ---------------- | --------------------------------------------------------------------- |
+| `.otb`           | Bitmaps for Linux and the BSDs. If this works for you, use this one   |
+| `.ttf`, `.otf`   | Vectors for everywhere else: macOS, Windows, GUI apps without bitmaps |
+| `.woff2`         | Vectors for websites                                                  |
+| `.bdf`           | Bitmaps for old X11 programs and for other font tools                 |
+| `.psf`           | The Linux console. It can only hold 512 glyphs, so it's a selection   |
+
+The `.fnt`, `.dfont` and `.woff` files from older releases are gone.
 
 Font scaling varies wildly from system to system, and sometimes even from
 program to program and font format to format. On my system (Linux), `cozette.otb`
@@ -86,10 +98,25 @@ addressed; Cozette is a bitmap font first and foremost, and building a
 bitmap font that builds from a single source and looks good both in its intended,
 bitmap font as well as as the auto-vectorized format, on every OS, seems to be an unsolved problem. 
 
+### Your own Cozette
+
+Want a crossed seven? No emoji? Only the characters you use, to keep a web font small?
+There are no separate downloads for that anymore, but you can build exactly the
+font you want. All you need is [Rust]:
+
+```console
+$ cargo run --release -- build --format otb --alternate crossed-seven
+$ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
+```
+
+`cargo run --release -- build --help` lists all the options. This repo also has a website
+that builds the same fonts in your browser. It isn't online yet, but you can
+[run it yourself](#the-website).
+
 ### Linux
 
-The preferred format is `.otb` (for bitmaps) or `.ttf`
-(for CozetteVector). To install the font, just throw it in your fonts directory
+The preferred format is `.otb`. If a program can't deal with bitmap fonts at all, there's
+`CozetteVector.ttf`. To install the font, just throw it in your fonts directory
 (you probably want to follow your distro's instructions). On Ubuntu you might need to
 [specifically enable bitmap fonts].
 
@@ -117,12 +144,13 @@ $ makepkg -si
 
 ### Mac
 
-Download the `.dfont` and install it with `Font Book .app`. Both the bitmap
-`Cozette.dfont` and the vector `CozetteVector.dfont` should work.
+Download `CozetteVector.ttf` or `CozetteVector.otf` and install it with `Font Book.app`.
+One of them is enough, they look the same. The bitmap `.dfont` is no longer made.
 
 ### Windows
 
-Grab `CozetteVector.ttf`. If you want to get the bitmap versions to work,
+Grab `CozetteVector.ttf`, and `CozetteVectorBold.ttf` if you want bold. If you want to
+get the bitmap versions to work,
 [follow the instructions from here].
 
 ### FreeBSD
@@ -227,13 +255,13 @@ implemented:
       report issues/request additions)
 - [x] Codepoints above U+FFFF in vector fonts
 - [x] Upscaled hi-dpi variant
-- [x] Crossed seven variant!
+- [x] Crossed seven variant! ([build it yourself](#your-own-cozette))
   ![Crossed seven demo](./img/crossed_seven.png)
 
 # Recommended alternatives
 
 Cozette is, intentionally, a very small font. If neither the base nor the 
-[HiDpi](#variants) version fit your needs, you might want to look at some
+[HiDpi](#variants-and-sizes) version fit your needs, you might want to look at some
 other bitmap fonts with extra glyphs. A couple of my favorites are
 [Tamzen](https://github.com/sunaku/tamzen-font/)
 and [Envypn](https://github.com/Sorixelle/envypn-powerline). You might also
@@ -244,39 +272,40 @@ useful.
 
 For easy copy-pasting, the character map is provided in text form in
 [img/charmap.txt](./img/charmap.txt). If you just want to see how the glyphs
-look in Cozette, here is a screenshot of it:
+look in Cozette, here is a picture of it:
 
 ![Character map](./img/charmap.png)
 
 # Building
 
-If you want to build Cozette yourself, you'll need [FontForge] and Java. Once you
-have that, just clone this repo, open `Cozette/Cozette.sfd` in FontForge,
-and go to _File → Generate Fonts..._.
-
-To run the build scripts I use to prepare releases, first install Python (at least 3.8)
-and [pipenv]. For generating the images, you will also need `xorg-mkfontscale`
-and `xterm`.
-Then, install the dependencies and run `build.py fonts`:
+If you want to build Cozette yourself, you'll need [Rust] (1.100 or newer), and nothing
+else. Clone this repo and run
 
 ```console
-$ pipenv install
-$ pipenv run python build.py fonts
+$ cargo run --release -- build --all
 ```
 
-Then install the generated fonts, and run
+and all the files of a release will be in `dist`. To build just one font the way you
+want it, see [Your own Cozette](#your-own-cozette).
+
+If you use Nix, `nix build` works too, and `nix develop` gets you a shell with everything
+you need to work on the font.
+
+Every glyph is a small text file in `glyphs`, so you can also fix one right here on
+GitHub, without installing anything. [CONTRIBUTING](./CONTRIBUTING.md) explains how, and
+what the other commands do.
+
+## The website
+
+The website in `site` needs [mise], which takes care of installing [bun], and Rust's
+WebAssembly target:
 
 ```console
-$ pipenv run python build.py images
+$ rustup target add wasm32-unknown-unknown
+$ mise install
+$ mise exec -- bun install --cwd site
+$ mise exec -- bun run --cwd site dev
 ```
-
-Running
-
-```console
-$ pipenv run python build.py changelog
-```
-
-will output the changelog between your local version and the last tag.
 
 # Contributors
 
@@ -305,7 +334,7 @@ Cozette includes contributions from:
 
 Cozette is licensed [MIT] 💜
 
-Cozette's builds use [bdfscale](https://github.com/philj56/bdfscale) by [philj56](https://github.com/philj56), [Bits'N'Picas](https://github.com/kreativekorp/bitsnpicas) by [Kreative Software](https://github.com/kreativekorp).
+Cozette was drawn in [FontForge] for its first six years, and its builds used [bdfscale](https://github.com/philj56/bdfscale) by [philj56](https://github.com/philj56) and [Bits'N'Picas](https://github.com/kreativekorp/bitsnpicas) by [Kreative Software](https://github.com/kreativekorp). Thank you!
 
 [dina]: https://www.dcmembers.com/jibsen/download/61/
 [proggy]: https://github.com/bluescan/proggyfonts
@@ -325,7 +354,9 @@ Cozette's builds use [bdfscale](https://github.com/philj56/bdfscale) by [philj56
 [starship]: https://starship.rs/
 [fontforge]: https://fontforge.org/en-US/
 [powerlevel10k]: https://github.com/romkatv/powerlevel10k/
-[pipenv]: https://github.com/pypa/pipenv
+[rust]: https://rustup.rs/
+[mise]: https://mise.jdx.dev/
+[bun]: https://bun.sh/
 [mit]: ./LICENSE
 [ym1234]: https://github.com/ym1234
 [autumn]: https://github.com/auctumnus

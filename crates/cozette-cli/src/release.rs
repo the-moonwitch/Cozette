@@ -2,149 +2,69 @@
 
 use std::{collections::BTreeSet, fs, path::Path};
 
-use cozette_core::{Font, Format, GlyphMap, PsfSubset, build, font::Weight};
+use cozette_core::{Format, GlyphSet, PsfSubset, Recipe, font::Weight};
 use cozette_verify::{Expected, Problem};
 
-struct Release {
-    file: &'static str,
-    format: Format,
-    family: &'static str,
-    style: Style,
+use crate::build::save;
+
+/// One recipe for each file.
+fn recipes() -> impl Iterator<Item = Recipe> {
+    const BITMAP: [Format; 3] = [Format::Otb, Format::Bdf, Format::Psf];
+    const VECTOR: [Format; 3] = [Format::Ttf, Format::Otf, Format::Woff2];
+
+    let doubled = BITMAP.map(|format| Recipe {
+        doubled: true,
+        ..Recipe::new(format)
+    });
+    let bold = VECTOR.map(|format| Recipe {
+        bold: true,
+        ..Recipe::new(format)
+    });
+    let plain = |formats: [Format; 3]| formats.map(Recipe::new);
+    (plain(BITMAP).into_iter().chain(doubled)).chain(plain(VECTOR).into_iter().chain(bold))
 }
 
-#[derive(Clone, Copy)]
-enum Style {
-    Plain,
-    Doubled,
-    Bold,
-}
-
-const fn release(
-    file: &'static str,
-    format: Format,
-    family: &'static str,
-    style: Style,
-) -> Release {
-    Release {
-        file,
-        format,
-        family,
-        style,
-    }
-}
-
-const RELEASES: [Release; 12] = [
-    release("cozette.otb", Format::Otb, "Cozette", Style::Plain),
-    release("cozette.bdf", Format::Bdf, "Cozette", Style::Plain),
-    release("cozette.psf", Format::Psf, "Cozette", Style::Plain),
-    release(
-        "cozette_hidpi.otb",
-        Format::Otb,
-        "CozetteHiDpi",
-        Style::Doubled,
-    ),
-    release(
-        "cozette_hidpi.bdf",
-        Format::Bdf,
-        "CozetteHiDpi",
-        Style::Doubled,
-    ),
-    release(
-        "cozette_hidpi.psf",
-        Format::Psf,
-        "CozetteHiDpi",
-        Style::Doubled,
-    ),
-    release(
-        "CozetteVector.ttf",
-        Format::Ttf,
-        "CozetteVector",
-        Style::Plain,
-    ),
-    release(
-        "CozetteVector.otf",
-        Format::Otf,
-        "CozetteVector",
-        Style::Plain,
-    ),
-    release(
-        "CozetteVector.woff2",
-        Format::Woff2,
-        "CozetteVector",
-        Style::Plain,
-    ),
-    release(
-        "CozetteVectorBold.ttf",
-        Format::Ttf,
-        "CozetteVector",
-        Style::Bold,
-    ),
-    release(
-        "CozetteVectorBold.otf",
-        Format::Otf,
-        "CozetteVector",
-        Style::Bold,
-    ),
-    release(
-        "CozetteVectorBold.woff2",
-        Format::Woff2,
-        "CozetteVector",
-        Style::Bold,
-    ),
-];
-
-impl Release {
-    fn font(&self, glyphs: &GlyphMap) -> Font {
-        let font = Font::new(self.family, glyphs.clone());
-        match self.style {
-            Style::Plain => font,
-            Style::Doubled => font.doubled(),
-            Style::Bold => font.emboldened(),
-        }
-    }
-}
-
-pub fn build_all(glyphs: &GlyphMap, subset: &PsfSubset, out: &Path) -> Result<(), String> {
+pub fn build_all(glyphs: &GlyphSet, subset: &PsfSubset, out: &Path) -> Result<(), String> {
     fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    for release in &RELEASES {
-        let path = out.join(release.file);
-        let bytes = build(&release.font(glyphs), release.format, subset)
-            .map_err(|e| format!("{}: {e}", release.file))?;
-        fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-        println!("{} ({} KB)", path.display(), bytes.len().div_ceil(1024));
+    for recipe in recipes() {
+        let file = recipe.file_name();
+        let bytes = (recipe.build(glyphs, subset)).map_err(|e| format!("{file}: {e}"))?;
+        save(&out.join(file), &bytes)?;
     }
     Ok(())
 }
 
 /// Checks that `dir` holds exactly the release files and that each one matches `glyphs`.
-pub fn verify_all(glyphs: &GlyphMap, subset: &PsfSubset, dir: &Path) -> Result<(), String> {
+pub fn verify_all(glyphs: &GlyphSet, subset: &PsfSubset, dir: &Path) -> Result<(), String> {
     const SHOWN: usize = 20;
 
     let mut failures = 0;
+    let releases: Vec<_> = recipes()
+        .map(|recipe| (recipe.file_name(), recipe))
+        .collect();
     let entries = fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     for entry in entries {
         let name = entry.map_err(|e| e.to_string())?.file_name();
-        if !RELEASES.iter().any(|release| name == release.file) {
+        if !releases.iter().any(|(file, _)| name == **file) {
             println!("{}: not part of a release", name.display());
             failures += 1;
         }
     }
-    for release in &RELEASES {
-        let path = dir.join(release.file);
-        let problems = match fs::read(&path) {
-            Ok(bytes) => verify(release, &bytes, glyphs, subset),
+    for (file, recipe) in &releases {
+        let problems = match fs::read(dir.join(file)) {
+            Ok(bytes) => verify(recipe, &bytes, glyphs, subset)?,
             Err(error) => {
-                println!("{}: {error}", release.file);
+                println!("{file}: {error}");
                 failures += 1;
                 continue;
             }
         };
         if problems.is_empty() {
-            println!("{}: ok", release.file);
+            println!("{file}: ok");
             continue;
         }
         failures += 1;
-        println!("{}: {} problems", release.file, problems.len());
+        println!("{file}: {} problems", problems.len());
         for problem in problems.iter().take(SHOWN) {
             println!("  {problem}");
         }
@@ -158,15 +78,20 @@ pub fn verify_all(glyphs: &GlyphMap, subset: &PsfSubset, dir: &Path) -> Result<(
     Ok(())
 }
 
-fn verify(release: &Release, bytes: &[u8], glyphs: &GlyphMap, subset: &PsfSubset) -> Vec<Problem> {
-    let font = release.font(glyphs);
+fn verify(
+    recipe: &Recipe,
+    bytes: &[u8],
+    glyphs: &GlyphSet,
+    subset: &PsfSubset,
+) -> Result<Vec<Problem>, String> {
+    let font = recipe.font(glyphs)?;
     let expected = Expected {
         bold: font.weight == Weight::Bold,
         family: font.family,
         scale: font.scale,
         glyphs: font.glyphs,
     };
-    match release.format {
+    Ok(match recipe.format {
         Format::Bdf => cozette_verify::verify_bdf(bytes, &expected),
         Format::Otb => cozette_verify::verify_otb(bytes, &expected),
         Format::Ttf => cozette_verify::verify_ttf(bytes, &expected),
@@ -177,9 +102,9 @@ fn verify(release: &Release, bytes: &[u8], glyphs: &GlyphMap, subset: &PsfSubset
                 .codepoints()
                 .iter()
                 .copied()
-                .filter(|codepoint| glyphs.contains_key(codepoint))
+                .filter(|codepoint| expected.glyphs.contains_key(codepoint))
                 .collect();
             cozette_verify::verify_psf(bytes, &expected, &codepoints, subset.clipped())
         }
-    }
+    })
 }

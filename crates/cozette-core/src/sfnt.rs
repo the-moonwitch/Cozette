@@ -108,19 +108,12 @@ impl<'a> Face<'a> {
         u16::from(glyph.advance()) * self.unit.cast_unsigned()
     }
 
-    pub fn style(&self) -> &'static str {
-        match self.font.weight {
-            Weight::Regular => "Regular",
-            Weight::Bold => "Bold",
-        }
-    }
-
-    pub fn full_name(&self) -> String {
-        format!("{} {}", self.font.family, self.style())
-    }
-
     pub fn postscript_name(&self) -> String {
-        format!("{}-{}", self.font.family.replace(' ', ""), self.style())
+        format!(
+            "{}-{}",
+            self.font.family.replace(' ', ""),
+            self.font.style()
+        )
     }
 
     /// The `maxp` of a TrueType font without instructions or composite glyphs.
@@ -307,9 +300,9 @@ impl<'a> Face<'a> {
         let names = [
             (NameId::COPYRIGHT_NOTICE, COPYRIGHT.into()),
             (NameId::FAMILY_NAME, self.font.family.clone()),
-            (NameId::SUBFAMILY_NAME, self.style().into()),
+            (NameId::SUBFAMILY_NAME, self.font.style().into()),
             (NameId::UNIQUE_ID, unique),
-            (NameId::FULL_NAME, self.full_name()),
+            (NameId::FULL_NAME, self.font.full_name()),
             (NameId::VERSION_STRING, format!("Version {VERSION}")),
             (NameId::POSTSCRIPT_NAME, self.postscript_name()),
             (NameId::MANUFACTURER, FOUNDRY.into()),

@@ -1,0 +1,65 @@
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  font:
+    name: Font
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Look for mistakes
+        run: cargo clippy --release --locked --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --release --locked --workspace
+      - name: Build the fonts
+        run: cargo run --release --locked -p cozette-cli -- build --all --out dist
+      - name: Compare the fonts with the drawings
+        run: cargo run --release --locked -p cozette-cli -- verify dist
+      # Turn this on once every glyph in review/glyphs.tsv is decided and
+      # `cozette review apply` has run. Until then it always fails.
+      # - name: Check that every glyph change was approved
+      #   run: cargo run --release --locked -p cozette-cli -- review check
+
+  site:
+    name: Website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install rust
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      # Installs the bun version from mise.toml.
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - name: Install dependencies
+        working-directory: site
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+      - name: Check types
+        run: bun run --cwd site check
+      - name: Build
+        run: bun run --cwd site build
+      - name: Test
+        run: bun run --cwd site test

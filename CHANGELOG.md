@@ -7,6 +7,35 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased]
 
+### Important:
+
+- Every glyph is now its own small text file, so you can fix or add one right on GitHub, without installing anything. [CONTRIBUTING](./CONTRIBUTING.md) explains how.
+- Cozette is no longer made with FontForge. Building it only takes Rust: `cargo run --release -- build --all`.
+- There are no more separate files for the crossed seven variant. You can build it yourself with `--alternate crossed-seven`. The build command can also leave out emoji and icons, only keep the characters you want, make bold or double size fonts, and change the font's name.
+
+Thank you to the contributors:
+- [PhMajerus](https://www.github.com/PhMajerus)
+- [supersurviveur](https://www.github.com/supersurviveur)
+
+### Added
+
+- More than 1200 glyphs: hundreds of emoji, small capitals, chess and xiangqi pieces, enclosed letters and words, more symbols for legacy computing, and more icons used by eza
+- Variation selectors and tags, which are invisible
+
+### Changed
+
+- Block elements like █ and ▒ are now exactly as wide as a cell
+- Some symbols that used to be small are now full emoji, like ☃ ☕ ⚡ ⭐
+- `.psf`: the cells are 6x13 now instead of 13x13, and the 512 glyphs that fit were picked by hand
+
+### Fixed
+
+- `cozette_hidpi.bdf` had broken bitmaps for about 1700 glyphs
+
+### Removed
+
+- `.fnt`, `.dfont` and `.woff` files. Use `.otb` on Linux and `.ttf` or `.otf` everywhere else.
+
 ## [2.0.0]
 
 ### Important:

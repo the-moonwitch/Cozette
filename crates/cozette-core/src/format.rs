@@ -1,6 +1,9 @@
+use serde::Deserialize;
+
 use crate::{Font, bdf, otb, psf, psf::PsfSubset, vector, woff2};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Format {
     Otb,
     Bdf,
@@ -30,21 +33,18 @@ impl Format {
             Self::Woff2 => "woff2",
         }
     }
+
+    /// Whether the glyphs are outlines rather than bitmaps.
+    pub fn is_vector(self) -> bool {
+        matches!(self, Self::Ttf | Self::Otf | Self::Woff2)
+    }
 }
 
 /// Writes `font` as a complete font file. The same input always gives the same bytes.
 ///
 /// `psf_subset` only matters for [`Format::Psf`], which can't hold the whole font.
 pub fn build(font: &Font, format: Format, psf_subset: &PsfSubset) -> Result<Vec<u8>, String> {
-    // The family ends up in XLFD fields, PostScript names and BDF strings, which between them
-    // allow little else.
-    let plain = |c: char| c.is_ascii_alphanumeric() || c == ' ';
-    if font.family.trim().is_empty() || !font.family.chars().all(plain) {
-        return Err(format!(
-            "family name {:?} must be made of ASCII letters, digits and spaces",
-            font.family
-        ));
-    }
+    check_family(font)?;
     if font.glyphs.is_empty() {
         return Err("the font has no glyphs".into());
     }
@@ -59,6 +59,32 @@ pub fn build(font: &Font, format: Format, psf_subset: &PsfSubset) -> Result<Vec<
         Format::Otf => vector::write_otf(font),
         Format::Woff2 => woff2::write(font),
     }
+}
+
+fn check_family(font: &Font) -> Result<(), String> {
+    // Windows cuts off family names after this, and has trouble with full names beyond it.
+    const LONGEST: usize = 31;
+
+    if font.family.trim().is_empty() {
+        return Err("the font needs a name".into());
+    }
+    // The family ends up in XLFD fields, PostScript names and BDF strings, which between them
+    // allow little else.
+    let plain = |c: &char| c.is_ascii_alphanumeric() || *c == ' ';
+    if let Some(odd) = font.family.chars().find(|c| !plain(c)) {
+        return Err(format!(
+            "{odd:?} can't be in a font's name; use plain letters (a to z), digits and spaces"
+        ));
+    }
+    let full_name = font.full_name();
+    if let Some(extra @ 1..) = full_name.len().checked_sub(LONGEST) {
+        return Err(format!(
+            "the name is too long: windows takes up to {LONGEST} characters, and {full_name:?} \
+             has {}; make it {extra} shorter",
+            full_name.len()
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -116,5 +142,17 @@ mod tests {
             let font = Font::new(family, [(0x41, dot.clone())].into());
             assert!(build(&font, Format::Bdf, &PsfSubset::default()).is_err());
         }
+    }
+
+    #[test]
+    fn the_style_counts_towards_the_longest_name() {
+        let dot = Glyph::from_pixels(6, &[(0, 0)]).unwrap();
+        let builds = |length: usize, bold: bool| {
+            let font = Font::new("a".repeat(length), [(0x41, dot.clone())].into());
+            let font = if bold { font.emboldened() } else { font };
+            build(&font, Format::Ttf, &PsfSubset::default()).is_ok()
+        };
+        assert!(builds(23, false) && !builds(24, false));
+        assert!(builds(26, true) && !builds(27, true));
     }
 }

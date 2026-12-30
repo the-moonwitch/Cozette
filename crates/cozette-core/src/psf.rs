@@ -80,7 +80,8 @@ pub fn write(font: &Font, subset: &PsfSubset) -> Result<Vec<u8>, String> {
     }
     if !unmarked.is_empty() {
         return Err(format!(
-            "these glyphs don't fit the {}x{} console cell and aren't marked clip in the psf subset: {}",
+            "these glyphs have pixels outside the {}x{} cell of a console font: {}. redraw them, or \
+             mark them clip in psf-subset.txt to cut those off",
             font.cell_width(),
             font.line_height(),
             unmarked.join(" ")

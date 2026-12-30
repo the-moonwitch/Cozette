@@ -1,5 +1,8 @@
+mod build;
+mod changelog;
+mod images;
 mod release;
-mod sfd;
+mod scan;
 mod sources;
 
 use std::{
@@ -9,7 +12,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use cozette_core::{GlyphMap, GlyphSet, PsfSubset, source};
+use cozette_core::{GlyphMap, GlyphSet, PsfSubset, pack, source};
 use cozette_review::{Entries, Review, State};
 use sha2::{Digest, Sha256};
 use sources::Sources;
@@ -30,11 +33,10 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Build the font files.
-    Build {
-        /// Build every file of a release.
-        #[arg(long, required = true)]
-        all: bool,
-        #[arg(long, default_value = "dist")]
+    Build(build::Args),
+    /// Pack every glyph into one file for the website.
+    Pack {
+        #[arg(long)]
         out: PathBuf,
     },
     /// Check that built release files match the source, pixel for pixel.
@@ -44,17 +46,16 @@ enum Command {
         #[command(subcommand)]
         command: ReviewCommand,
     },
-    /// Freeze the glyphs of a FontForge source as the review baseline.
-    ImportSfd {
-        sfd: PathBuf,
-        /// A variant's source, as `name=path`. Can be repeated.
-        #[arg(long = "variant", value_parser = parse_variant)]
-        variants: Vec<(String, PathBuf)>,
-        /// The commit the sources were taken from, recorded in the output.
-        #[arg(long)]
-        commit: String,
-        #[arg(long)]
-        out: PathBuf,
+    /// Redraw the pictures and character lists in `img`.
+    Images,
+    /// List the glyphs that were added, changed and removed since a tag, branch or commit.
+    Changelog { since: String },
+    /// List characters in a file or folder that Cozette doesn't have.
+    Scan {
+        path: PathBuf,
+        /// Also say which files each character is in.
+        #[arg(short = 's', long)]
+        print_source_files: bool,
     },
 }
 
@@ -71,16 +72,12 @@ enum ReviewCommand {
     },
 }
 
-fn parse_variant(arg: &str) -> Result<(String, PathBuf), String> {
-    let (name, path) = arg.split_once('=').ok_or("expected name=path")?;
-    Ok((name.to_owned(), path.into()))
-}
-
 fn main() -> ExitCode {
     let result = match Cli::parse().command {
-        Command::Build { all: _, out } => {
-            inputs().and_then(|(glyphs, subset)| release::build_all(&glyphs, &subset, &out))
+        Command::Build(args) => {
+            inputs().and_then(|(glyphs, subset)| build::run(args, &glyphs, &subset))
         }
+        Command::Pack { out } => pack_sources(&out),
         Command::Verify { dir } => {
             inputs().and_then(|(glyphs, subset)| release::verify_all(&glyphs, &subset, &dir))
         }
@@ -90,12 +87,14 @@ fn main() -> ExitCode {
             ReviewCommand::Serve { port } => read_baseline()
                 .and_then(|baseline| cozette_review::serve(&baseline, Path::new(REVIEW), port)),
         },
-        Command::ImportSfd {
-            sfd,
-            variants,
-            commit,
-            out,
-        } => import_sfd(sfd, variants, &commit, out),
+        Command::Images => glyphs().and_then(|glyphs| images::save(&glyphs.base, Path::new("img"))),
+        Command::Changelog { since } => {
+            glyphs().and_then(|glyphs| changelog::print(&glyphs, &since))
+        }
+        Command::Scan {
+            path,
+            print_source_files,
+        } => glyphs().and_then(|glyphs| scan::print(&glyphs.base, &path, print_source_files)),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -125,9 +124,17 @@ fn read_baseline() -> Result<GlyphSet, String> {
     GlyphSet::parse(&text)
 }
 
-fn inputs() -> Result<(GlyphMap, PsfSubset), String> {
-    let glyphs = Sources::read()?.glyphs()?.base;
-    Ok((glyphs, PsfSubset::parse(&read(PSF_SUBSET)?)?))
+fn inputs() -> Result<(GlyphSet, PsfSubset), String> {
+    Ok((glyphs()?, PsfSubset::parse(&read(PSF_SUBSET)?)?))
+}
+
+fn pack_sources(out: &Path) -> Result<(), String> {
+    let packed = pack::write(Sources::read()?.files(), &read(PSF_SUBSET)?)?;
+    build::save(out, &packed)
+}
+
+fn glyphs() -> Result<GlyphSet, String> {
+    Sources::read()?.glyphs()
 }
 
 fn apply_review() -> Result<(), String> {
@@ -175,35 +182,4 @@ fn check_review() -> Result<(), String> {
         }
         count => Err(format!("{count} glyphs still need attention")),
     }
-}
-
-fn import_sfd(
-    sfd: PathBuf,
-    variants: Vec<(String, PathBuf)>,
-    commit: &str,
-    out: PathBuf,
-) -> Result<(), String> {
-    let mut provenance = vec![format!("Cozette glyph baseline, commit {commit}")];
-    let mut read = |path: &PathBuf| {
-        let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        provenance.push(format!("sha256 {}  {}", sha256(&text), path.display()));
-        sfd::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
-    };
-    let mut baseline = GlyphSet {
-        base: read(&sfd)?,
-        ..GlyphSet::default()
-    };
-    for (name, path) in &variants {
-        baseline.variants.insert(name.clone(), read(path)?);
-    }
-    if let Some(parent) = out.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-    }
-    fs::write(&out, baseline.to_text(&provenance))
-        .map_err(|e| format!("{}: {e}", out.display()))?;
-    println!("{}: {} glyphs", out.display(), baseline.base.len());
-    for (name, glyphs) in &baseline.variants {
-        println!("  {name}: {} glyphs", glyphs.len());
-    }
-    Ok(())
 }

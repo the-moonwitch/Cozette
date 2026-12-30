@@ -13,9 +13,27 @@ publish = false
 cozette-core = { path = "crates/cozette-core" }
 cozette-review = { path = "crates/cozette-review" }
 cozette-verify = { path = "crates/cozette-verify" }
-brotli = "9.1"
+# portable-float: without it, woff2 files depend on the platform's log2 and differ between machines.
+brotli = { version = "9.1", features = ["portable-float"] }
 clap = { version = "4.6", features = ["derive"] }
 fontoxide-unicodedata = "0.2.1"
+png = "0.18"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 sha2 = "0.11"
+unicode-properties = { version = "0.1.5", default-features = false, features = ["emoji"] }
 unicode-width = "0.2.3"
 write-fonts = { version = "0.56", features = ["read"] }
+
+# For the website, where the download is worth a slower build.
+[profile.site]
+inherits = "release"
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "abort"
+strip = true
+
+# Compressing woff2 is the one slow thing the page does.
+[profile.site.package.brotli]
+opt-level = 3

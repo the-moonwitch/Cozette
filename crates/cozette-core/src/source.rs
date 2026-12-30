@@ -167,13 +167,16 @@ pub fn path(variant: Option<&str>, codepoint: u32, name: Option<&str>) -> String
         .last()
         .unwrap_or(codepoint);
     let folder = format!("{start:04X}-{}", slug(block));
-    let name = name
-        .map(slug)
-        .or_else(|| fontoxide_unicodedata::name(codepoint).map(|name| slug(&name)))
-        .filter(|name| !name.is_empty())
-        .map(|name| format!("-{name}"))
-        .unwrap_or_default();
-    format!("{root}/{folder}/{codepoint:04X}{name}.txt")
+    let name = match name {
+        Some(name) => name.into(),
+        None => fontoxide_unicodedata::name(codepoint).unwrap_or_default(),
+    };
+    format!("{root}/{folder}/{}", file_name(codepoint, &name))
+}
+
+pub(crate) fn file_name(codepoint: u32, name: &str) -> String {
+    let dash = if name.is_empty() { "" } else { "-" };
+    format!("{codepoint:04X}{dash}{}.txt", slug(name))
 }
 
 fn slug(name: &str) -> String {

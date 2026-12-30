@@ -11,7 +11,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const FOUNDRY: &str = "samhain";
 pub const COPYRIGHT: &str = "(c) 2020-2026 Samhain <samhain@moonwit.ch> & contributors <https://github.com/the-moonwitch/Cozette/contributors>";
 pub const URL: &str = "https://github.com/the-moonwitch/Cozette";
-pub const LICENSE_URL: &str = "https://github.com/the-moonwitch/Cozette/blob/master/LICENSE";
+pub const LICENSE_URL: &str = "https://github.com/the-moonwitch/Cozette/blob/main/LICENSE";
 pub const LICENSE: &str = include_str!("../../../LICENSE");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +58,17 @@ impl Font {
                 .collect(),
             ..self.clone()
         }
+    }
+
+    pub fn style(&self) -> &'static str {
+        match self.weight {
+            Weight::Regular => "Regular",
+            Weight::Bold => "Bold",
+        }
+    }
+
+    pub fn full_name(&self) -> String {
+        format!("{} {}", self.family, self.style())
     }
 
     pub fn ascent(&self) -> u8 {

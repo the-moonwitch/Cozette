@@ -4,7 +4,9 @@ pub mod font;
 pub mod format;
 pub mod glyph;
 pub mod glyph_set;
+pub mod pack;
 pub mod psf;
+pub mod recipe;
 pub mod source;
 pub mod width;
 
@@ -23,3 +25,4 @@ pub use format::{Format, build};
 pub use glyph::{Glyph, GlyphMap};
 pub use glyph_set::GlyphSet;
 pub use psf::PsfSubset;
+pub use recipe::Recipe;

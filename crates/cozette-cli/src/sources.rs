@@ -20,7 +20,12 @@ impl Sources {
     }
 
     pub fn glyphs(&self) -> Result<GlyphSet, String> {
-        source::assemble(self.files.iter().map(|(path, text)| (&**path, &**text)))
+        source::assemble(self.files())
+    }
+
+    /// Paths and contents.
+    pub fn files(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.files.iter().map(|(path, text)| (&**path, &**text))
     }
 
     /// The file a glyph is drawn in.
