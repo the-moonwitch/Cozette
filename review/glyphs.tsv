@@ -8,10 +8,10 @@
 0007	-	ok	-	0	-	-
 0008	-	ok	-	0	-	-
 0009	-	approved	6 0 0 0 -	0	7px wide, which keeps the whole font from being recognised as monospace	-
-000A	-	ok	-	0	-	-
-000B	-	ok	-	0	-	-
-000C	-	ok	-	0	-	-
-000D	-	ok	-	0	-	-
+000A	-	approved	6 0 0 0 -	0	a line break, which some old applications would show as a box	yes in chat on 2026-12-30
+000B	-	approved	6 0 0 0 -	0	a line break, which some old applications would show as a box	yes in chat on 2026-12-30
+000C	-	approved	6 0 0 0 -	0	a line break, which some old applications would show as a box	yes in chat on 2026-12-30
+000D	-	approved	6 0 0 0 -	0	a line break, which some old applications would show as a box	yes in chat on 2026-12-30
 000E	-	ok	-	0	-	-
 000F	-	ok	-	0	-	-
 0010	-	ok	-	0	-	-
