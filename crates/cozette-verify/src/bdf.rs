@@ -87,6 +87,18 @@ fn check_header(font: &Bdf, expected: &Expected, report: &mut Report) {
     report.check("XLFD family", fields[2], &expected.family);
     report.check("XLFD boldness", is_bold(fields[3]), expected.bold);
     report.check("XLFD pixel size", fields[7], &pixel_size.to_string());
+    // Claiming one width when there are two makes Xft space everything like the widest glyph.
+    let mut advances = expected.glyphs.values().map(|glyph| glyph.advance());
+    let first = advances.next();
+    let spacing = if advances.all(|advance| Some(advance) == first) {
+        "M"
+    } else {
+        "P"
+    };
+    report.check("XLFD spacing", fields[11], spacing);
+    if let Some(property) = font.text("SPACING") {
+        report.check("SPACING", property.as_ref(), spacing);
+    }
     let charset = format!("{}-{}", fields[13], fields[14]).to_uppercase();
     report.check("XLFD charset", charset.as_str(), "ISO10646-1");
 }

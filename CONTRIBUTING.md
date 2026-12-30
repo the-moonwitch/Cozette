@@ -167,7 +167,8 @@ edit either file by hand.
 
 This one is for whoever makes releases:
 
-1. Change `version` in `Cargo.toml`, and run `cargo run --release -- build --all`. That
+1. Change `version` in `Cargo.toml` and the `RELEASED` date in
+   `crates/cozette-core/src/font.rs`, and run `cargo run --release -- build --all`. That
    also updates `Cargo.lock`.
 2. Run `cargo run --release -- images`.
 3. Move everything under _Unreleased_ in `CHANGELOG.md` to the new version.

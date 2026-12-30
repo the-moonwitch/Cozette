@@ -55,12 +55,14 @@ fn strike(face: &Face) -> Result<(Vec<u8>, Vec<u8>), String> {
     let horizontal = [
         font.ascent().cast_signed(),
         -font.descent().cast_signed(),
-        bounds.max_width.cast_signed(),
+        bounds.max_advance.cast_signed(),
         1, // caret slope numerator: upright
         0, // caret slope denominator
         0, // caret offset
-        narrow(bounds.left),
-        narrow(bounds.min_right_bearing),
+        // The smallest left and right bearings. FreeType adds these to the width above to get the
+        // font's widest advance, and xterm makes its cells from that, so overhang can't go here.
+        0,
+        0,
         narrow(bounds.top),
         narrow(bounds.bottom),
         0,

@@ -234,7 +234,7 @@ dependencies = [
 
 [[package]]
 name = "cozette-cli"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "clap",
  "cozette-core",
@@ -248,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "cozette-core"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "brotli",
  "fontoxide-unicodedata",
@@ -260,7 +260,7 @@ dependencies = [
 
 [[package]]
 name = "cozette-review"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "cozette-core",
  "fontoxide-unicodedata",
@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "cozette-verify"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "cozette-core",
  "rustybuzz",
@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "cozette-wasm"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "cozette-core",
  "serde",

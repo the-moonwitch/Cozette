@@ -10,6 +10,11 @@ pub const DESCENT: u8 = 3;
 pub const CELL_WIDTH: u8 = 6;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// When Cozette was first published, as year, month and day.
+pub const CREATED: (i64, i64, i64) = (2020, 2, 1);
+/// When this version is released. It's written down rather than taken from the clock so that
+/// builds are reproducible.
+pub const RELEASED: (i64, i64, i64) = (2026, 12, 30);
 pub const FOUNDRY: &str = "samhain";
 pub const COPYRIGHT: &str = "(c) 2020-2026 Samhain <samhain@moonwit.ch> & contributors <https://github.com/the-moonwitch/Cozette/contributors>";
 pub const URL: &str = "https://github.com/the-moonwitch/Cozette";

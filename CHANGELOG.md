@@ -7,9 +7,13 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased]
 
+## [3.0.0]
+
 ### Important:
 
 - Every glyph is now its own small text file, so you can fix or add one right on GitHub, without installing anything. [CONTRIBUTING](./CONTRIBUTING.md) explains how.
+- The regular style is now called Regular instead of Medium, and `CozetteVectorBold` is the Bold style of `CozetteVector`. If your settings name the font by its style or its full name, you may have to pick it again.
+- The `.bdf` no longer says it's strictly monospace, because it has double-width characters. In X11 font names, `-m-60-` is now `-p-60-`.
 - Cozette is no longer made with FontForge. Building it only takes Rust: `cargo run --release -- build --all`.
 - There are no more separate files for the crossed seven variant. You can build it yourself with `--alternate crossed-seven`. The build command can also leave out emoji and icons, only keep the characters you want, make bold or double size fonts, and change the font's name.
 
@@ -40,6 +44,9 @@ Thank you to the contributors:
 - ΰ and ϋ were swapped, and so were Ὸ and Ό
 - Ð was as small as a lowercase letter, and Ɠ was just a G
 - The bold fonts said they were regular
+- `dmenu` and other applications that use Xft put the letters too far apart, and squeezed double-width characters into 7 pixels
+- CozetteVector is exactly 6 pixels wide at size 13, instead of 5.9985. If you set `terminal.integrated.letterSpacing` in VSCode because of that, you can remove it
+- The fonts had the wrong version, creation date, x-height, line gap, strikeout and descender in various places
 
 ### Removed
 
@@ -6144,8 +6151,9 @@ Still broken on Windows.
 
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
-[unreleased]: https://github.com/the-moonwitch/Cozette/compare/v.2.0.0...HEAD
-[1.30.0]: https://github.com/the-moonwitch/Cozette/compare/v.1.30.0...v.2.0.0
+[unreleased]: https://github.com/the-moonwitch/Cozette/compare/v.3.0.0...HEAD
+[3.0.0]: https://github.com/the-moonwitch/Cozette/compare/v.2.0.0...v.3.0.0
+[2.0.0]: https://github.com/the-moonwitch/Cozette/compare/v.1.30.0...v.2.0.0
 [1.30.0]: https://github.com/the-moonwitch/Cozette/compare/v.1.29.0...v.1.30.0
 [1.29.0]: https://github.com/the-moonwitch/Cozette/compare/v.1.28.0...v.1.29.0
 [1.28.0]: https://github.com/the-moonwitch/Cozette/compare/v.1.27.0...v.1.28.0

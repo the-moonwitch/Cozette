@@ -5,7 +5,7 @@ use cozette_verify::{Expected, Problem, verify_bdf};
 
 const FONT: &str = r#"STARTFONT 2.1
 COMMENT written by hand
-FONT -samhain-Cozette-Medium-R-Normal--13-120-75-75-M-60-ISO10646-1
+FONT -samhain-Cozette-Medium-R-Normal--13-120-75-75-P-60-ISO10646-1
 SIZE 12 75 75
 FONTBOUNDINGBOX 13 13 -1 -3
 STARTPROPERTIES 5
@@ -121,6 +121,7 @@ fn header_mistakes_are_noticed() {
         ),
         ("-Cozette-Medium", "-Cozette-Bold", "XLFD boldness"),
         ("FONT_DESCENT 3", "FONT_DESCENT 4", "FONT_DESCENT"),
+        ("-75-P-", "-75-M-", "XLFD spacing"),
         ("ENDFONT\n", "", "ends early"),
     ] {
         assert_mentions(&verify_with(from, to), about);

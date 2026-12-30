@@ -31,6 +31,12 @@ pub struct Bitmap {
 const BITMAP_SIZES: usize = 8;
 
 impl<'a> Strike<'a> {
+    /// What FreeType takes for the widest advance, which some terminals make their cells from.
+    pub fn max_advance(&self) -> i16 {
+        let record = &self.eblc[BITMAP_SIZES..];
+        i16::from(record[18]) + i16::from(record[22] as i8) + i16::from(record[23] as i8)
+    }
+
     pub fn parse(eblc: &'a [u8], ebdt: &'a [u8]) -> Result<Self, String> {
         let strikes = u32_at(eblc, 4).ok_or("EBLC is truncated")?;
         if strikes != 1 {

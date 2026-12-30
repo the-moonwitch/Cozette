@@ -190,8 +190,8 @@ fn common_tables(glyphs: &GlyphMap, bold: bool) -> Tables {
         0x5F0F_3CF5u32,
         0u16,
         EM,
-        0u64,
-        0u64
+        3_700_000_000u64, // created in 2021
+        3_800_000_000u64  // modified in 2024
     );
     be!(
         head,
@@ -660,6 +660,26 @@ fn strike_advances_are_checked_apart_from_hmtx() {
     let mut tables = good;
     table(&mut tables, b"EBLC")[8 + 44] = 14;
     assert_mentions(&verify_otb(&ttf(&tables), &expected), "strike size");
+}
+
+#[test]
+fn overhang_in_the_line_metrics_would_shrink_terminal_cells() {
+    let expected = expected(glyphs());
+    let mut tables = strike_tables(&expected.glyphs, PLAIN);
+    // The smallest left bearing, after the ascender, the width and the caret.
+    table(&mut tables, b"EBLC")[8 + 16 + 6] = -5i8 as u8;
+    assert_mentions(&verify_otb(&ttf(&tables), &expected), "widest advance");
+}
+
+#[test]
+fn placeholder_dates_are_noticed() {
+    let expected = expected(glyphs());
+    let mut tables = truetype_tables(&expected.glyphs, false);
+    table(&mut tables, b"head")[20..28].fill(0);
+    assert_mentions(
+        &verify_ttf(&ttf(&tables), &expected),
+        "created and modified",
+    );
 }
 
 #[test]

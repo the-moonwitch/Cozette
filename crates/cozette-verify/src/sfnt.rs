@@ -70,6 +70,7 @@ fn open<'a>(bytes: &'a [u8], expected: &Expected, report: &mut Report) -> Option
         }
     };
     check_directory(&face, report);
+    check_dates(&face, report);
     check_names(&face, expected, report);
     check_style(&face, expected.bold, report);
     Some(face)
@@ -106,6 +107,24 @@ fn check_directory(face: &Face, report: &mut Report) {
     }
 }
 
+/// Placeholder dates like 1970 show up in font managers.
+fn check_dates(face: &Face, report: &mut Report) {
+    // 2020, the year Cozette was made, in seconds since 1904.
+    const EARLIEST: u64 = 3_660_681_600;
+
+    let head = face.raw_face().table(Tag::from_bytes(b"head"));
+    let date = |at| {
+        let field = head?.get(at..)?.first_chunk()?;
+        Some(u64::from_be_bytes(*field))
+    };
+    let (created, modified) = (date(20), date(28));
+    if created < Some(EARLIEST) || modified < created {
+        report.file(format!(
+            "created and modified are {created:?} and {modified:?} seconds after 1904, which can't be right"
+        ));
+    }
+}
+
 fn checksum(data: &[u8]) -> u32 {
     data.chunks(4).fold(0, |sum, chunk| {
         let mut word = [0; 4];
@@ -125,6 +144,9 @@ fn check_names(face: &Face, expected: &Expected, report: &mut Report) {
             && let Some(seen) = on_windows.get_mut(usize::from(id))
         {
             *seen = true;
+        }
+        if text.trim() != text {
+            report.file(format!("name {id} starts or ends with blank space"));
         }
         match id {
             name_id::FAMILY | name_id::TYPOGRAPHIC_FAMILY => {
@@ -410,6 +432,13 @@ fn check_strike(face: &Face, expected: &Expected, report: &mut Report) {
         "strike descender",
         i16::from(strike.descender).abs(),
         i16::from(DESCENT) * scale,
+    );
+
+    let widest = expected.glyphs.values().map(|glyph| glyph.advance()).max();
+    report.check(
+        "strike's widest advance",
+        strike.max_advance(),
+        widest.unwrap_or_default().into(),
     );
 
     let glyphs = mapping(face, report);

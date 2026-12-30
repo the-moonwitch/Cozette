@@ -23,7 +23,8 @@ use crate::{
     common::{UNDERLINE_GAP, UNDERLINE_THICKNESS, ink_height},
     coverage,
     font::{
-        ASCENT, CELL_WIDTH, COPYRIGHT, DESCENT, FOUNDRY, LICENSE, LICENSE_URL, URL, VERSION, Weight,
+        ASCENT, CELL_WIDTH, COPYRIGHT, CREATED, DESCENT, FOUNDRY, LICENSE, LICENSE_URL, RELEASED,
+        URL, VERSION, Weight,
     },
     ligature,
 };
@@ -41,7 +42,7 @@ pub struct Bounds {
     pub right: i16,
     pub bottom: i16,
     pub top: i16,
-    pub max_width: u8,
+    pub max_advance: u8,
     pub min_right_bearing: i16,
 }
 
@@ -81,7 +82,7 @@ impl<'a> Face<'a> {
                     right,
                     bottom: top - glyph.height() as i16,
                     top,
-                    max_width: glyph.width(),
+                    max_advance: glyph.advance(),
                     min_right_bearing: i16::from(glyph.advance()) - right,
                 }
             })
@@ -90,7 +91,7 @@ impl<'a> Face<'a> {
                 right: a.right.max(b.right),
                 bottom: a.bottom.min(b.bottom),
                 top: a.top.max(b.top),
-                max_width: a.max_width.max(b.max_width),
+                max_advance: a.max_advance.max(b.max_advance),
                 min_right_bearing: a.min_right_bearing.min(b.min_right_bearing),
             })
             .unwrap_or_default();
@@ -178,9 +179,6 @@ impl<'a> Face<'a> {
     }
 
     fn head(&self, extra_flags: Flags, loca_format: LocaFormat) -> Head {
-        // Builds have to be reproducible, so this is the Unix epoch (counted from 1904) rather
-        // than the time. Tools complain about anything earlier.
-        let epoch = LongDateTime::new(2_082_844_800);
         Head {
             font_revision: revision(),
             checksum_adjustment: 0, // the builder fills this in
@@ -189,8 +187,8 @@ impl<'a> Face<'a> {
                 | Flags::FORCE_INTEGER_PPEM
                 | extra_flags,
             units_per_em: UNITS_PER_EM,
-            created: epoch,
-            modified: epoch,
+            created: midnight(CREATED),
+            modified: midnight(RELEASED),
             x_min: self.bounds.left * self.unit,
             y_min: self.bounds.bottom * self.unit,
             x_max: self.bounds.right * self.unit,
@@ -320,7 +318,7 @@ impl<'a> Face<'a> {
             (NameId::MANUFACTURER, FOUNDRY.into()),
             (NameId::DESIGNER, FOUNDRY.into()),
             (NameId::VENDOR_URL, URL.into()),
-            (NameId::LICENSE_DESCRIPTION, LICENSE.into()),
+            (NameId::LICENSE_DESCRIPTION, LICENSE.trim_end().into()),
             (NameId::LICENSE_URL, LICENSE_URL.into()),
         ];
         Name::new(names.map(record).into())
@@ -357,6 +355,21 @@ fn notdef(font: &Font) -> Glyph {
         }
     }
     Glyph::from_pixels(font.cell_width(), &pixels).expect("the box is smaller than a cell")
+}
+
+/// The start of a day in seconds since 1904, which is how `head` counts.
+fn midnight((year, month, day): (i64, i64, i64)) -> LongDateTime {
+    // Counting years from March puts the leap day at the end of one.
+    let (year, month) = if month > 2 {
+        (year, month - 3)
+    } else {
+        (year - 1, month + 9)
+    };
+    let days = |year: i64, month: i64, day: i64| {
+        year * 365 + year / 4 - year / 100 + year / 400 + (month * 153 + 2) / 5 + day
+    };
+    // January 1st, 1904 is in the March-based year 1903.
+    LongDateTime::new((days(year, month, day) - days(1903, 10, 1)) * 86_400)
 }
 
 /// The version as major.minor-patch, two digits each. fontconfig picks the highest revision among

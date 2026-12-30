@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use crate::{
-    Font,
+    Font, Glyph,
     common::{UNDERLINE_GAP, UNDERLINE_THICKNESS, glyph_name, ink_height},
     font::{COPYRIGHT, FOUNDRY, LICENSE, URL, VERSION, Weight},
 };
@@ -18,9 +18,12 @@ pub fn write(font: &Font) -> String {
         Weight::Regular => "Medium",
         Weight::Bold => "Bold",
     };
-    // Strictly, M promises that every advance is the same. Cozette has always claimed it, though,
-    // and people's X11 font patterns depend on it.
-    let spacing = "M";
+    // Only honest about one width: Xft believes M, and then spaces every character as far apart as
+    // the widest one.
+    let mut advances = font.glyphs.values().map(Glyph::advance);
+    let first = advances.next();
+    let one_width = advances.all(|advance| Some(advance) == first);
+    let spacing = if one_width { "M" } else { "P" };
     // The cell rather than the mean, which would mostly measure how many emoji there are.
     let average_width = u32::from(font.cell_width()) * 10;
 

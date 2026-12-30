@@ -169,14 +169,10 @@ You know what you're doing.
 
 #### Dmenu
 
-`dmenu` (and reportedly some other applications, like `urxvt`) seems slightly
-fucky when it comes to dealing with font spacing. I cannot tell if this is an
-issue with Cozette specifically or with the font rendering in those
-applications, but they seem to pull the font spacing from your system's default
-monospace font for whatever reason. If setting Cozette as your system default
-is not an option (I don't recommend it, a lot of applications have problems
-with bitmap fonts), try using `Cozette-<size>` as the font name, ie.
-`Cozette-8`.
+If `dmenu` (or `urxvt`, or some other application) puts the letters too far apart, get
+Cozette 3.0.0 or newer. That was Cozette's fault: its `.otb` said that every character is
+7 pixels wide, so applications that believed it spaced everything like that. If it still
+looks off, try using `Cozette-<size>` as the font name, ie. `Cozette-8`.
 
 #### VSCode, general GUI applications
 
@@ -187,20 +183,15 @@ small for you, in which case, CozetteVector scales better).
 
 #### VSCode Letter Spacing
 
-Sometimes the font might render without proper space betweening the characters (font size set to 13):
+Before 3.0.0, the letters in VSCode's terminal could end up squeezed together at font size
+13, like this:
 
 ![vscode-before-letterspacing](https://github.com/user-attachments/assets/a26eab50-a92e-4a9d-b72f-bbdfcd8b7be7)
 
-To fix this you need to set (in your settings):
-- terminal.integrated.letterSpacing to 1
-
-![vscode-settings-fix-incorrect-letterspacing](https://github.com/user-attachments/assets/1936c07a-f45b-4476-8d49-bd489ff9b9ae)
-
-After that your terminal should look like this (font size set to 13):
-
-![vscode-after-letterspacing](https://github.com/user-attachments/assets/dbd9e722-8503-45cd-aac3-c8fcc9fc2c1e)
-
-_Note: VSCode also provides the option editor.letterSpacing which adjusts the spacing for the file editor._
+CozetteVector was a tiny bit narrower than 6 pixels, and that got rounded down to 5. It's
+exactly 6 now, so this should be fixed. If you had set `terminal.integrated.letterSpacing`
+to 1 because of it, you can set it back to 0. If you're stuck with an older version, that
+setting is still the way to go.
 
 #### Kitty
 
