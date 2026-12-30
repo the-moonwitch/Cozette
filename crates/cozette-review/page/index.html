@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>cozette review</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <p id="notice" class="banner" hidden></p>
+  <header id="bar">
+    <h1>cozette review</h1>
+    <div id="states" role="group" aria-label="show glyphs by state"></div>
+    <select id="group" aria-label="show one block"></select>
+    <span id="progress"></span>
+    <div class="buttons">
+      <button id="undo" type="button" disabled>undo</button>
+      <button id="help-open" type="button">keys</button>
+    </div>
+    <p id="problem" class="banner bad" role="alert" hidden></p>
+  </header>
+  <main id="list" aria-label="glyphs"></main>
+  <p id="toast" role="status"></p>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p>each one is approved exactly the way it's drawn right now. if you change your mind, undo takes all of them back at once.</p>
+    <form method="dialog">
+      <button value="no" autofocus>not yet</button>
+      <button id="confirm-yes" class="approve" value="yes"></button>
+    </form>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">keys</h2>
+    <dl>
+      <div><dt><kbd>j</kbd> <kbd>↓</kbd></dt><dd>next glyph</dd></div>
+      <div><dt><kbd>k</kbd> <kbd>↑</kbd></dt><dd>previous glyph</dd></div>
+      <div><dt><kbd>]</kbd></dt><dd>next block</dd></div>
+      <div><dt><kbd>[</kbd></dt><dd>previous block</dd></div>
+      <div><dt><kbd>a</kbd></dt><dd>approve, then move on</dd></div>
+      <div><dt><kbd>x</kbd></dt><dd>reject, then move on</dd></div>
+      <div><dt><kbd>n</kbd></dt><dd>write a note, <kbd>esc</kbd> when done</dd></div>
+      <div><dt><kbd>shift</kbd> <kbd>a</kbd></dt><dd>approve the whole block</dd></div>
+      <div><dt><kbd>u</kbd></dt><dd>undo</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>this list</dd></div>
+    </dl>
+    <h2>colors</h2>
+    <ul class="legend">
+      <li><i class="gone"></i> pixels that go away</li>
+      <li><i class="new"></i> pixels that are new</li>
+      <li><i class="baseline"></i> baseline</li>
+      <li><i class="edge"></i> cell edges</li>
+      <li><i class="off"></i> advance, when it misses the cell edge</li>
+    </ul>
+    <form method="dialog"><button>close</button></form>
+  </dialog>
+</body>
+</html>

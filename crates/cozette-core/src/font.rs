@@ -1,0 +1,78 @@
+use crate::GlyphMap;
+
+/// Rows above the baseline, at 1x.
+pub const ASCENT: u8 = 10;
+/// Rows below the baseline, at 1x.
+pub const DESCENT: u8 = 3;
+/// Width of one terminal cell, at 1x.
+pub const CELL_WIDTH: u8 = 6;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const FOUNDRY: &str = "samhain";
+pub const COPYRIGHT: &str = "(c) 2020-2026 Samhain <samhain@moonwit.ch> & contributors <https://github.com/the-moonwitch/Cozette/contributors>";
+pub const URL: &str = "https://github.com/the-moonwitch/Cozette";
+pub const LICENSE_URL: &str = "https://github.com/the-moonwitch/Cozette/blob/master/LICENSE";
+pub const LICENSE: &str = include_str!("../../../LICENSE");
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Weight {
+    Regular,
+    Bold,
+}
+
+/// A font ready to be written: every option has already been applied to the glyphs.
+#[derive(Clone, Debug)]
+pub struct Font {
+    pub family: String,
+    pub weight: Weight,
+    /// Pixels per source pixel. Metrics scale with it; `glyphs` are already scaled.
+    pub scale: u8,
+    pub glyphs: GlyphMap,
+}
+
+impl Font {
+    pub fn new(family: impl Into<String>, glyphs: GlyphMap) -> Self {
+        Self {
+            family: family.into(),
+            weight: Weight::Regular,
+            scale: 1,
+            glyphs,
+        }
+    }
+
+    pub fn doubled(&self) -> Self {
+        Self {
+            scale: self.scale * 2,
+            glyphs: self.glyphs.iter().map(|(&c, g)| (c, g.doubled())).collect(),
+            ..self.clone()
+        }
+    }
+
+    pub fn emboldened(&self) -> Self {
+        Self {
+            weight: Weight::Bold,
+            glyphs: self
+                .glyphs
+                .iter()
+                .map(|(&c, g)| (c, g.emboldened()))
+                .collect(),
+            ..self.clone()
+        }
+    }
+
+    pub fn ascent(&self) -> u8 {
+        ASCENT * self.scale
+    }
+
+    pub fn descent(&self) -> u8 {
+        DESCENT * self.scale
+    }
+
+    pub fn cell_width(&self) -> u8 {
+        CELL_WIDTH * self.scale
+    }
+
+    pub fn line_height(&self) -> u8 {
+        self.ascent() + self.descent()
+    }
+}

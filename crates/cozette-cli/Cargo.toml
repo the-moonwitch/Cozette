@@ -12,5 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 cozette-core.workspace = true
+cozette-review.workspace = true
+cozette-verify.workspace = true
 clap.workspace = true
 sha2.workspace = true

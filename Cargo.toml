@@ -11,5 +11,11 @@ publish = false
 
 [workspace.dependencies]
 cozette-core = { path = "crates/cozette-core" }
+cozette-review = { path = "crates/cozette-review" }
+cozette-verify = { path = "crates/cozette-verify" }
+brotli = "9.1"
 clap = { version = "4.6", features = ["derive"] }
+fontoxide-unicodedata = "0.2.1"
 sha2 = "0.11"
+unicode-width = "0.2.3"
+write-fonts = { version = "0.56", features = ["read"] }

@@ -9,12 +9,12 @@ use std::{collections::BTreeMap, fmt::Write as _};
 use crate::{Glyph, GlyphMap};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Baseline {
+pub struct GlyphSet {
     pub base: GlyphMap,
     pub variants: BTreeMap<String, GlyphMap>,
 }
 
-impl Baseline {
+impl GlyphSet {
     /// Serializes the baseline, with `provenance` lines as leading comments.
     pub fn to_text(&self, provenance: &[String]) -> String {
         let mut out = String::new();
@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn text_round_trips_overhangs_blanks_and_variants() {
         let glyph = |advance, ink: &[(i32, i32)]| Glyph::from_pixels(advance, ink).unwrap();
-        let mut baseline = Baseline::default();
+        let mut baseline = GlyphSet::default();
         baseline.base.insert(0x20, glyph(6, &[]));
         baseline.base.insert(0x191, glyph(6, &[(-1, -3), (5, 7)]));
         baseline.base.insert(0x1F600, glyph(12, &[(0, 0), (11, 9)]));
@@ -147,14 +147,14 @@ mod tests {
             .variants
             .insert("crossed-seven".into(), [(0x37, glyph(6, &[(1, 3)]))].into());
         let text = baseline.to_text(&["provenance".into()]);
-        assert_eq!(Baseline::parse(&text).unwrap(), baseline);
+        assert_eq!(GlyphSet::parse(&text).unwrap(), baseline);
     }
 
     #[test]
     fn hand_edits_that_break_the_crop_are_rejected() {
-        assert!(Baseline::parse("0041 6 1 0 5 F8\n").is_ok());
-        assert!(Baseline::parse("0041 6 1 0 5 78\n").is_err());
-        assert!(Baseline::parse("0041 6 1 0 5 F8,00\n").is_err());
-        assert!(Baseline::parse("0041 6 0 0 0 -\n0041 6 0 0 0 -\n").is_err());
+        assert!(GlyphSet::parse("0041 6 1 0 5 F8\n").is_ok());
+        assert!(GlyphSet::parse("0041 6 1 0 5 78\n").is_err());
+        assert!(GlyphSet::parse("0041 6 1 0 5 F8,00\n").is_err());
+        assert!(GlyphSet::parse("0041 6 0 0 0 -\n0041 6 0 0 0 -\n").is_err());
     }
 }

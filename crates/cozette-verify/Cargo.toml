@@ -1,0 +1,12 @@
+[package]
+name = "cozette-verify"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+cozette-core.workspace = true
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
+wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }

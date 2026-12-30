@@ -1,0 +1,246 @@
+//! The text files Cozette is drawn in, one per glyph.
+//!
+//! ```text
+//! .|......|
+//! .|.#####|
+//! .|.#....|
+//! .|.####.|
+//! .|.#....|
+//! .+.#....+
+//! .|.#....|
+//! #|#.....|
+//! ```
+//!
+//! `#` is ink and `.` is blank. The two bars mark the origin and the advance, so the gap between
+//! them is the glyph's width, and ink outside them overhangs into the neighbouring cells. The row
+//! sitting on the baseline has `+` for bars.
+
+use crate::{
+    Glyph, GlyphSet,
+    font::{ASCENT, DESCENT},
+};
+
+/// Draws a glyph, padded to the full line height.
+pub fn draw(glyph: &Glyph) -> String {
+    let advance = i32::from(glyph.advance());
+    let (left, top) = (i32::from(glyph.left()), i32::from(glyph.top()));
+    let right = left + i32::from(glyph.width());
+    let bottom = top + 1 - glyph.height() as i32;
+    let (mut columns, mut rows) = (0..advance, -i32::from(DESCENT)..i32::from(ASCENT));
+    if !glyph.is_blank() {
+        columns = left.min(0)..right.max(advance);
+        rows = rows.start.min(bottom)..rows.end.max(top + 1);
+    }
+
+    let mut out = String::with_capacity(rows.len() * (columns.len() + 3));
+    for y in rows.rev() {
+        let bar = if y == 0 { '+' } else { '|' };
+        let bits = usize::try_from(top - y)
+            .ok()
+            .and_then(|row| glyph.rows().get(row))
+            .copied()
+            .unwrap_or(0);
+        for x in columns.clone() {
+            if x == 0 {
+                out.push(bar);
+            }
+            if x == advance {
+                out.push(bar);
+            }
+            let ink = (left..right).contains(&x) && bits & (1 << (31 - (x - left))) != 0;
+            out.push(if ink { '#' } else { '.' });
+        }
+        // Without overhang the closing bar comes after the last column, and a glyph with no
+        // columns at or past the origin still needs both.
+        if columns.end <= 0 {
+            out.push(bar);
+        }
+        if columns.end <= advance {
+            out.push(bar);
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// Reads a drawing. Blank rows and blanks after the second bar are optional.
+pub fn read(text: &str) -> Result<Glyph, String> {
+    let rows: Vec<&str> = text.lines().map(str::trim_end).collect();
+    let mut baseline = None;
+    let mut bars = None;
+    for (index, row) in rows.iter().enumerate() {
+        let fail = |what: String| format!("line {}: {what}", index + 1);
+        if let Some(odd) = row.chars().find(|c| !".#|+".contains(*c)) {
+            return Err(fail(format!(
+                "`{odd}` doesn't belong here; use `#` for ink and `.` for blank"
+            )));
+        }
+        let bar = if row.contains('+') { b'+' } else { b'|' };
+        let found: Vec<usize> = (0..row.len())
+            .filter(|&at| matches!(row.as_bytes()[at], b'|' | b'+'))
+            .collect();
+        let [first, second] = found[..] else {
+            return Err(fail(format!("expected 2 bars, found {}", found.len())));
+        };
+        if row.as_bytes()[first] != row.as_bytes()[second] {
+            return Err(fail("the baseline row needs `+` for both bars".into()));
+        }
+        if bar == b'+' && baseline.replace(index).is_some() {
+            return Err(fail("there can only be one baseline row".into()));
+        }
+        if *bars.get_or_insert((first, second)) != (first, second) {
+            return Err(fail("the bars don't line up with the first line".into()));
+        }
+    }
+    let (Some(baseline), Some((origin, end))) = (baseline, bars) else {
+        return Err("the row on the baseline needs `+` for its bars".into());
+    };
+
+    let mut pixels = Vec::new();
+    for (index, row) in rows.iter().enumerate() {
+        let y = baseline as i32 - index as i32;
+        for (at, _) in row.match_indices('#') {
+            let bars_before = usize::from(at > origin) + usize::from(at > end);
+            pixels.push(((at - bars_before) as i32 - origin as i32, y));
+        }
+    }
+    u8::try_from(end - origin - 1)
+        .ok()
+        .and_then(|advance| Glyph::from_pixels(advance, &pixels))
+        .ok_or_else(|| "the drawing is too big".into())
+}
+
+/// Which variant (`None` for the base font) and codepoint a `/`-separated path is for.
+///
+/// Only the codepoint at the start of a file name matters. The rest of the name, and the block
+/// folders, are for people.
+pub fn locate(path: &str) -> Result<(Option<&str>, u32), String> {
+    let mut parts = path.split('/');
+    let variant = match (parts.next(), parts.next()) {
+        (Some("glyphs"), Some(_)) => None,
+        (Some("variants"), Some(name)) => Some(name),
+        _ => return Err(format!("{path}: not in glyphs/ or a variant")),
+    };
+    let name = path.rsplit('/').next().unwrap_or_default();
+    let digits = name.split(['-', '.']).next().unwrap_or_default();
+    let codepoint = u32::from_str_radix(digits, 16)
+        .ok()
+        .filter(|&codepoint| digits.len() >= 4 && char::from_u32(codepoint).is_some())
+        .ok_or_else(|| format!("{path}: the file name has to start with a codepoint"))?;
+    Ok((variant, codepoint))
+}
+
+/// Assembles a font from its files, given as `/`-separated paths relative to the repo root.
+pub fn assemble<'a>(
+    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Result<GlyphSet, String> {
+    let mut set = GlyphSet::default();
+    for (path, text) in files {
+        let (variant, codepoint) = locate(path)?;
+        let glyphs = match variant {
+            Some(name) => set.variants.entry(name.to_owned()).or_default(),
+            None => &mut set.base,
+        };
+        let glyph = read(text).map_err(|e| format!("{path}: {e}"))?;
+        if glyphs.insert(codepoint, glyph).is_some() {
+            return Err(format!(
+                "{path}: U+{codepoint:04X} is drawn in another file too"
+            ));
+        }
+    }
+    Ok(set)
+}
+
+/// Where a glyph's file goes. `variant` is `None` for the base font. `name` overrides the Unicode
+/// name, which private use characters don't have.
+pub fn path(variant: Option<&str>, codepoint: u32, name: Option<&str>) -> String {
+    let root = match variant {
+        Some(variant) => format!("variants/{variant}"),
+        None => "glyphs".into(),
+    };
+    let block = fontoxide_unicodedata::block(codepoint);
+    // Blocks start at multiples of 16.
+    let start = (0..=codepoint >> 4)
+        .rev()
+        .map(|column| column << 4)
+        .take_while(|&first| fontoxide_unicodedata::block(first) == block)
+        .last()
+        .unwrap_or(codepoint);
+    let folder = format!("{start:04X}-{}", slug(block));
+    let name = name
+        .map(slug)
+        .or_else(|| fontoxide_unicodedata::name(codepoint).map(|name| slug(&name)))
+        .filter(|name| !name.is_empty())
+        .map(|name| format!("-{name}"))
+        .unwrap_or_default();
+    format!("{root}/{folder}/{codepoint:04X}{name}.txt")
+}
+
+fn slug(name: &str) -> String {
+    let words: Vec<String> = name
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    words.join("-")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_baseline_glyph_survives_being_drawn_and_read_back() {
+        let set = GlyphSet::parse(include_str!("../../../review/baseline.txt")).unwrap();
+        let variants = set.variants.values().flatten();
+        for (codepoint, glyph) in set.base.iter().chain(variants) {
+            let text = draw(glyph);
+            assert_eq!(read(&text).as_ref(), Ok(glyph), "U+{codepoint:04X}\n{text}");
+        }
+    }
+
+    #[test]
+    fn ink_entirely_left_of_a_zero_width_origin_round_trips() {
+        for ink in [[(-4, 7), (-2, 8)], [(-3, 0), (2, 0)], [(3, 0), (4, 0)]] {
+            for advance in [0, 6] {
+                let glyph = Glyph::from_pixels(advance, &ink).unwrap();
+                let text = draw(&glyph);
+                assert_eq!(read(&text), Ok(glyph), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn padding_is_optional_but_misaligned_bars_are_not() {
+        let tidy = read("|......|.\n+.####.+#\n|......|.\n").unwrap();
+        assert_eq!(read("+.####.+#").unwrap(), tidy);
+        assert_eq!(read("|......|\r\n+.####.+#\r\n").unwrap(), tidy);
+        for broken in [
+            "",
+            "|......|\n",
+            "|......|\n+.....+\n",
+            "+......+\n+......+\n",
+            "+......|\n",
+            "+..x...+\n",
+            "+......\n",
+        ] {
+            assert!(read(broken).is_err(), "{broken:?}");
+        }
+    }
+
+    #[test]
+    fn files_sort_into_the_base_font_and_variants() {
+        let dot = "+#.....+\n";
+        let set = assemble([
+            ("glyphs/0000-basic-latin/0041-a.txt", dot),
+            ("variants/crossed-seven/0000-basic-latin/0037.txt", dot),
+        ])
+        .unwrap();
+        assert!(set.base.contains_key(&0x41));
+        assert!(set.variants["crossed-seven"].contains_key(&0x37));
+        for path in ["glyphs/x/zz.txt", "glyphs/x/41.txt", "other/0041.txt"] {
+            assert!(assemble([(path, dot)]).is_err(), "{path}");
+        }
+        assert!(assemble([("glyphs/a/0041.txt", dot), ("glyphs/b/0041-a.txt", dot)]).is_err());
+    }
+}
