@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/the-moonwitch/Cozette"
+publish = false
+
+[workspace.dependencies]
+cozette-core = { path = "crates/cozette-core" }
+clap = { version = "4.6", features = ["derive"] }
+sha2 = "0.11"

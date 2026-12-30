@@ -1,0 +1,181 @@
+use std::collections::BTreeMap;
+
+/// Glyphs by codepoint. Codepoints are plain `u32`s because fonts may map values that aren't
+/// `char`s.
+pub type GlyphMap = BTreeMap<u32, Glyph>;
+
+/// A bitmap glyph, cropped to its ink.
+///
+/// Coordinates are pixels relative to the origin: `x` grows to the right, `y` grows upwards, and
+/// `y == 0` is the row sitting directly on the baseline. The crop is canonical, so two glyphs
+/// compare equal exactly when they have the same advance and the same pixels.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Glyph {
+    advance: u8,
+    left: i8,
+    top: i8,
+    width: u8,
+    /// Top to bottom; the leftmost pixel is the most significant bit.
+    rows: Vec<u32>,
+}
+
+impl Glyph {
+    pub const MAX_WIDTH: usize = u32::BITS as usize;
+
+    /// Builds a glyph from ink pixels in any order. Returns `None` if the ink is wider than
+    /// [`Self::MAX_WIDTH`] or a coordinate doesn't fit the model.
+    pub fn from_pixels(advance: u8, pixels: &[(i32, i32)]) -> Option<Self> {
+        let Some(&(x0, y0)) = pixels.first() else {
+            return Some(Self {
+                advance,
+                left: 0,
+                top: 0,
+                width: 0,
+                rows: Vec::new(),
+            });
+        };
+        let (mut left, mut right, mut bottom, mut top) = (x0, x0, y0, y0);
+        for &(x, y) in pixels {
+            left = left.min(x);
+            right = right.max(x);
+            bottom = bottom.min(y);
+            top = top.max(y);
+        }
+        i8::try_from(bottom).ok()?;
+        let width = usize::try_from(right.checked_sub(left)?).ok()? + 1;
+        if width > Self::MAX_WIDTH {
+            return None;
+        }
+        let mut rows = vec![0u32; (top - bottom) as usize + 1];
+        for &(x, y) in pixels {
+            rows[(top - y) as usize] |= 1 << (31 - (x - left));
+        }
+        Some(Self {
+            advance,
+            left: left.try_into().ok()?,
+            top: top.try_into().ok()?,
+            width: width as u8,
+            rows,
+        })
+    }
+
+    pub fn advance(&self) -> u8 {
+        self.advance
+    }
+
+    /// Leftmost ink column.
+    pub fn left(&self) -> i8 {
+        self.left
+    }
+
+    /// Topmost ink row.
+    pub fn top(&self) -> i8 {
+        self.top
+    }
+
+    pub fn width(&self) -> u8 {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// Ink rows, top to bottom, with the leftmost pixel in the most significant bit.
+    pub fn rows(&self) -> &[u32] {
+        &self.rows
+    }
+
+    pub fn is_blank(&self) -> bool {
+        self.rows.is_empty()
+    }
+
+    /// Every pixel becomes a 2x2 block. Ink must be at most 16 pixels wide.
+    pub fn doubled(&self) -> Self {
+        let spread = |bits: u32| {
+            (0..16)
+                .filter(|x| bits & (1 << (31 - x)) != 0)
+                .fold(0, |out, x| out | 0b11 << (30 - 2 * x))
+        };
+        assert!(self.width <= 16, "ink too wide to double");
+        Self {
+            advance: self.advance * 2,
+            left: self.left * 2,
+            // The top source row covers two rows, the upper of which is the new top.
+            top: if self.is_blank() { 0 } else { self.top * 2 + 1 },
+            width: self.width * 2,
+            rows: self
+                .rows
+                .iter()
+                .flat_map(|&bits| [spread(bits); 2])
+                .collect(),
+        }
+    }
+
+    /// Smears the ink one pixel to the right. The advance stays, so bold keeps to the same grid.
+    pub fn emboldened(&self) -> Self {
+        if self.is_blank() {
+            return self.clone();
+        }
+        assert!(self.width < 32, "ink too wide to embolden");
+        Self {
+            width: self.width + 1,
+            rows: self.rows.iter().map(|&bits| bits | bits >> 1).collect(),
+            ..self.clone()
+        }
+    }
+
+    /// Ink pixels, top to bottom and left to right.
+    pub fn pixels(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
+        self.rows.iter().enumerate().flat_map(move |(r, &bits)| {
+            (0..i32::from(self.width))
+                .filter(move |x| bits & (1 << (31 - x)) != 0)
+                .map(move |x| (i32::from(self.left) + x, i32::from(self.top) - r as i32))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crop_is_canonical_and_keeps_negative_offsets() {
+        let ink = [(-1, -3), (5, 9), (0, 0)];
+        let mut reversed = ink;
+        reversed.reverse();
+        let glyph = Glyph::from_pixels(6, &ink).unwrap();
+        assert_eq!(glyph, Glyph::from_pixels(6, &reversed).unwrap());
+        assert_eq!((glyph.left(), glyph.top()), (-1, 9));
+        assert_eq!((glyph.width(), glyph.height()), (7, 13));
+        let mut pixels: Vec<_> = glyph.pixels().collect();
+        pixels.sort();
+        assert_eq!(pixels, [(-1, -3), (0, 0), (5, 9)]);
+    }
+
+    #[test]
+    fn transforms_match_their_pixel_definitions() {
+        let ink = [(-1, -3), (0, 0), (5, 9)];
+        let glyph = Glyph::from_pixels(6, &ink).unwrap();
+        let doubled: Vec<_> = ink
+            .iter()
+            .flat_map(|&(x, y)| {
+                [(0, 0), (0, 1), (1, 0), (1, 1)].map(|(i, j)| (2 * x + i, 2 * y + j))
+            })
+            .collect();
+        assert_eq!(glyph.doubled(), Glyph::from_pixels(12, &doubled).unwrap());
+        let bold: Vec<_> = ink
+            .iter()
+            .flat_map(|&(x, y)| [(x, y), (x + 1, y)])
+            .collect();
+        assert_eq!(glyph.emboldened(), Glyph::from_pixels(6, &bold).unwrap());
+        let blank = Glyph::from_pixels(6, &[]).unwrap();
+        assert_eq!(blank.doubled(), Glyph::from_pixels(12, &[]).unwrap());
+    }
+
+    #[test]
+    fn ink_wider_than_a_row_is_rejected() {
+        assert!(Glyph::from_pixels(6, &[(0, 0), (31, 0)]).is_some());
+        assert!(Glyph::from_pixels(6, &[(0, 0), (32, 0)]).is_none());
+    }
+}
