@@ -1808,7 +1808,7 @@
 211E	℞	ok	-	0	-	-
 211F	℟	ok	-	0	-	-
 2120	℠	ok	-	0	-	-
-2121	℡	proposed	6 0 7 7 E2,42,5A,52,5A,52,52,5A	1	reads as Tel inside one cell instead of running into the number after it	-
+2121	℡	approved	6 0 7 7 E2,42,5A,52,5A,52,52,5A	1	reads as Tel inside one cell instead of running into the number after it	-
 2122	™	ok	-	0	-	-
 2123	℣	ok	-	0	-	-
 2124	ℤ	ok	-	0	-	-
@@ -1829,7 +1829,7 @@
 2133	ℳ	ok	-	0	-	-
 2134	ℴ	ok	-	0	-	-
 2139	ℹ	ok	-	0	-	-
-213B	℻	proposed	6 0 7 7 E0,80,D0,A8,B8,AA,84,8A	1	big f with a small a and x tucked beside it, same height as the new tel. x and a share a pixel, seven pixels is tight for three letters	-
+213B	℻	approved	6 0 7 7 E0,80,D0,A8,B8,AA,84,8A	1	big f with a small a and x tucked beside it, same height as the new tel. x and a share a pixel, seven pixels is tight for three letters	-
 2141	⅁	ok	-	0	-	-
 2142	⅂	ok	-	0	-	-
 2143	⅃	ok	-	0	-	-
@@ -2230,7 +2230,7 @@
 230E	⌎	ok	-	0	-	-
 230F	⌏	ok	-	0	-	-
 2310	⌐	ok	-	0	-	-
-2312	⌒	proposed	6 0 9 7 38,C6	1	same flat arc, now as wide as one cell	-
+2312	⌒	approved	6 0 9 7 38,C6	1	same flat arc, now as wide as one cell	-
 2315	⌕	ok	-	0	-	-
 2318	⌘	ok	-	0	-	-
 231A	⌚	ok	-	0	-	-
@@ -2241,9 +2241,9 @@
 231F	⌟	ok	-	0	-	-
 2320	⌠	ok	-	0	-	-
 2321	⌡	ok	-	0	-	-
-2328	⌨	proposed	6 0 6 7 FE,AA,FE,AA,FE,82,FE	1	seven pixels only fit two rows of keys and a space bar, so the keys are cut out of a solid board	-
-2329	〈	proposed	12 7 9 3 20,20,40,40,80,80,80,40,40,20,20	1	same drawing as the wide bracket at 3008, unicode treats them as one character	-
-232A	〉	proposed	12 2 9 3 80,80,40,40,20,20,20,40,40,80,80	1	same drawing as the wide bracket at 3009, unicode treats them as one character	-
+2328	⌨	approved	6 0 6 7 FE,AA,FE,AA,FE,82,FE	1	seven pixels only fit two rows of keys and a space bar, so the keys are cut out of a solid board	-
+2329	〈	proposed	12 3 8 6 04,08,10,20,40,80,40,20,10,08,04	2	a wide chevron that crosses both cells	-
+232A	〉	proposed	12 3 8 6 80,40,20,10,08,04,08,10,20,40,80	2	a wide chevron that crosses both cells	-
 2335	⌵	ok	-	0	-	-
 2336	⌶	ok	-	0	-	-
 2337	⌷	ok	-	0	-	-
@@ -2347,12 +2347,12 @@
 23EA	⏪	ok	-	0	-	-
 23EB	⏫	ok	-	0	-	-
 23EC	⏬	ok	-	0	-	-
-23ED	⏭	proposed	6 0 6 7 92,DA,FE,DA,92	1	same drawing, moved left so it fits one cell	-
-23EE	⏮	proposed	6 0 6 7 92,B6,FE,B6,92	1	same drawing, moved left so it fits one cell	-
-23EF	⏯	proposed	6 0 6 7 8A,CA,EA,CA,8A	1	triangle as before, pause bars now spaced like the ones in ⏸	-
+23ED	⏭	approved	6 0 6 7 92,DA,FE,DA,92	1	same drawing, moved left so it fits one cell	-
+23EE	⏮	approved	6 0 6 7 92,B6,FE,B6,92	1	same drawing, moved left so it fits one cell	-
+23EF	⏯	approved	6 0 6 7 8A,CA,EA,CA,8A	1	triangle as before, pause bars now spaced like the ones in ⏸	-
 23F0	⏰	ok	-	0	-	-
-23F1	⏱	proposed	6 0 8 7 38,10,3A,44,92,92,9A,82,44,38	1	round watch with a crown, a side button and two hands, narrow enough for one cell	-
-23F2	⏲	proposed	6 0 7 7 38,54,92,92,82,44,7C,82,FE	1	dial with one hand on a base, so it looks different from the stopwatch	-
+23F1	⏱	approved	6 0 8 7 38,10,3A,44,92,92,9A,82,44,38	1	round watch with a crown, a side button and two hands, narrow enough for one cell	-
+23F2	⏲	approved	6 0 7 7 38,54,92,92,82,44,7C,82,FE	1	dial with one hand on a base, so it looks different from the stopwatch	-
 23F3	⏳	ok	-	0	-	-
 23F4	⏴	ok	-	0	-	-
 23F5	⏵	ok	-	0	-	-
@@ -2436,17 +2436,17 @@
 247A	⑺	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 247B	⑻	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 247C	⑼	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-247D	⑽	proposed	12 1 8 11 2080,4040,4040,9120,B2A0,92A0,92A0,B920,4040,4040,2080	1	the two digits of 10 are fused into a block; spaced apart with the digits from the circled 10 they can be read; stays 12px wide this time	-
-247E	⑾	proposed	12 1 8 11 2080,4040,4040,9120,B320,9120,9120,BBA0,4040,4040,2080	1	the two digits of 11 are fused into a block; spaced apart with the digits from the circled 11 they can be read; stays 12px wide this time	-
-247F	⑿	proposed	12 1 8 11 2080,4040,4040,9320,B0A0,9120,9220,BBA0,4040,4040,2080	1	the two digits of 12 are fused into a block; spaced apart with the digits from the circled 12 they can be read; stays 12px wide this time	-
-2480	⒀	proposed	12 1 8 11 2080,4040,4040,9320,B0A0,9120,90A0,BB20,4040,4040,2080	1	the two digits of 13 are fused into a block; spaced apart with the digits from the circled 13 they can be read; stays 12px wide this time	-
-2481	⒁	proposed	12 1 8 11 2080,4040,4040,91A0,B2A0,93A0,90A0,B8A0,4040,4040,2080	1	the two digits of 14 are fused into a block; spaced apart with the digits from the circled 14 they can be read; stays 12px wide this time	-
-2482	⒂	proposed	12 1 8 11 2080,4040,4040,93A0,B220,9320,90A0,BB20,4040,4040,2080	1	the two digits of 15 are fused into a block; spaced apart with the digits from the circled 15 they can be read; stays 12px wide this time	-
-2483	⒃	proposed	12 1 8 11 2080,4040,4040,9120,B220,9320,92A0,B920,4040,4040,2080	1	the two digits of 16 are fused into a block; spaced apart with the digits from the circled 16 they can be read; stays 12px wide this time	-
-2484	⒄	proposed	12 1 8 11 2080,4040,4040,93A0,B0A0,90A0,9120,B920,4040,4040,2080	1	the two digits of 17 are fused into a block; spaced apart with the digits from the circled 17 they can be read; stays 12px wide this time	-
-2485	⒅	proposed	12 1 8 11 2080,4040,4040,9120,B2A0,9120,92A0,B920,4040,4040,2080	1	the two digits of 18 are fused into a block; spaced apart with the digits from the circled 18 they can be read; stays 12px wide this time	-
-2486	⒆	proposed	12 1 8 11 2080,4040,4040,9120,B2A0,91A0,90A0,B920,4040,4040,2080	1	the two digits of 19 are fused into a block; spaced apart with the digits from the circled 19 they can be read; stays 12px wide this time	-
-2487	⒇	proposed	12 1 8 11 2080,4040,4040,B120,8AA0,92A0,A2A0,B920,4040,4040,2080	1	the two digits of 20 are fused into a block; spaced apart with the digits from the circled 20 they can be read; stays 12px wide this time	-
+247D	⑽	approved	12 1 8 11 2080,4040,4040,9120,B2A0,92A0,92A0,B920,4040,4040,2080	1	the two digits of 10 are fused into a block; spaced apart with the digits from the circled 10 they can be read; stays 12px wide this time	-
+247E	⑾	approved	12 1 8 11 2080,4040,4040,9120,B320,9120,9120,BBA0,4040,4040,2080	1	the two digits of 11 are fused into a block; spaced apart with the digits from the circled 11 they can be read; stays 12px wide this time	-
+247F	⑿	approved	12 1 8 11 2080,4040,4040,9320,B0A0,9120,9220,BBA0,4040,4040,2080	1	the two digits of 12 are fused into a block; spaced apart with the digits from the circled 12 they can be read; stays 12px wide this time	-
+2480	⒀	approved	12 1 8 11 2080,4040,4040,9320,B0A0,9120,90A0,BB20,4040,4040,2080	1	the two digits of 13 are fused into a block; spaced apart with the digits from the circled 13 they can be read; stays 12px wide this time	-
+2481	⒁	approved	12 1 8 11 2080,4040,4040,91A0,B2A0,93A0,90A0,B8A0,4040,4040,2080	1	the two digits of 14 are fused into a block; spaced apart with the digits from the circled 14 they can be read; stays 12px wide this time	-
+2482	⒂	approved	12 1 8 11 2080,4040,4040,93A0,B220,9320,90A0,BB20,4040,4040,2080	1	the two digits of 15 are fused into a block; spaced apart with the digits from the circled 15 they can be read; stays 12px wide this time	-
+2483	⒃	approved	12 1 8 11 2080,4040,4040,9120,B220,9320,92A0,B920,4040,4040,2080	1	the two digits of 16 are fused into a block; spaced apart with the digits from the circled 16 they can be read; stays 12px wide this time	-
+2484	⒄	approved	12 1 8 11 2080,4040,4040,93A0,B0A0,90A0,9120,B920,4040,4040,2080	1	the two digits of 17 are fused into a block; spaced apart with the digits from the circled 17 they can be read; stays 12px wide this time	-
+2485	⒅	approved	12 1 8 11 2080,4040,4040,9120,B2A0,9120,92A0,B920,4040,4040,2080	1	the two digits of 18 are fused into a block; spaced apart with the digits from the circled 18 they can be read; stays 12px wide this time	-
+2486	⒆	approved	12 1 8 11 2080,4040,4040,9120,B2A0,91A0,90A0,B920,4040,4040,2080	1	the two digits of 19 are fused into a block; spaced apart with the digits from the circled 19 they can be read; stays 12px wide this time	-
+2487	⒇	approved	12 1 8 11 2080,4040,4040,B120,8AA0,92A0,A2A0,B920,4040,4040,2080	1	the two digits of 20 are fused into a block; spaced apart with the digits from the circled 20 they can be read; stays 12px wide this time	-
 2488	⒈	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 2489	⒉	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 248A	⒊	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
@@ -2521,7 +2521,7 @@
 24CF	Ⓩ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24D0	ⓐ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24D1	ⓑ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-24D2	ⓒ	proposed	12 1 8 11 1F00,60C0,4040,8E20,9020,9020,9020,8E20,4040,60C0,1F00	1	same bitmap as the circled capital c; narrower like the other circled small letters it can be told apart; stays 12px wide this time	-
+24D2	ⓒ	approved	12 1 8 11 1F00,60C0,4040,8E20,9020,9020,9020,8E20,4040,60C0,1F00	1	same bitmap as the circled capital c; narrower like the other circled small letters it can be told apart; stays 12px wide this time	-
 24D3	ⓓ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24D4	ⓔ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24D5	ⓕ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
@@ -2533,7 +2533,7 @@
 24DB	ⓛ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24DC	ⓜ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24DD	ⓝ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-24DE	ⓞ	proposed	12 1 8 11 1F00,60C0,4040,8C20,9220,9220,9220,8C20,4040,60C0,1F00	1	same bitmap as the circled capital o; narrower like the other circled small letters it can be told apart; stays 12px wide this time	-
+24DE	ⓞ	approved	12 1 8 11 1F00,60C0,4040,8C20,9220,9220,9220,8C20,4040,60C0,1F00	1	same bitmap as the circled capital o; narrower like the other circled small letters it can be told apart; stays 12px wide this time	-
 24DF	ⓟ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24E0	ⓠ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24E1	ⓡ	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
@@ -2806,7 +2806,7 @@
 25EC	◬	ok	-	0	-	-
 25ED	◭	ok	-	0	-	-
 25EE	◮	ok	-	0	-	-
-25EF	◯	proposed	6 0 7 7 38,44,82,82,82,82,82,44,38	1	as wide as one cell allows and two rows taller than ○, so it is an oval but still the larger one	-
+25EF	◯	approved	6 0 7 7 38,44,82,82,82,82,82,44,38	1	as wide as one cell allows and two rows taller than ○, so it is an oval but still the larger one	-
 25F0	◰	ok	-	0	-	-
 25F1	◱	ok	-	0	-	-
 25F2	◲	ok	-	0	-	-
@@ -2866,14 +2866,14 @@
 262D	☭	ok	-	0	-	-
 262E	☮	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 262F	☯	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-2630	☰	proposed	12 2 6 8 FF,00,00,FF,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells	-
-2631	☱	proposed	12 2 6 8 E7,00,00,FF,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
-2632	☲	proposed	12 2 6 8 FF,00,00,E7,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
-2633	☳	proposed	12 2 6 8 E7,00,00,E7,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
-2634	☴	proposed	12 2 6 8 FF,00,00,FF,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
-2635	☵	proposed	12 2 6 8 E7,00,00,FF,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
-2636	☶	proposed	12 2 6 8 FF,00,00,E7,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
-2637	☷	proposed	12 2 6 8 E7,00,00,E7,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2630	☰	approved	12 2 6 8 FF,00,00,FF,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells	-
+2631	☱	approved	12 2 6 8 E7,00,00,FF,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2632	☲	approved	12 2 6 8 FF,00,00,E7,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2633	☳	approved	12 2 6 8 E7,00,00,E7,00,00,FF	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2634	☴	approved	12 2 6 8 FF,00,00,FF,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2635	☵	approved	12 2 6 8 E7,00,00,FF,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2636	☶	approved	12 2 6 8 FF,00,00,E7,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
+2637	☷	approved	12 2 6 8 E7,00,00,E7,00,00,E7	1	bars are 8px wide and 7px tall like the tetragrams, centred in both cells, with a 2px break in the broken lines	-
 2638	☸	ok	-	0	-	-
 2639	☹	ok	-	0	-	-
 263A	☺	ok	-	0	-	-
@@ -2948,7 +2948,7 @@
 2697	⚗	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 2698	⚘	ok	-	0	-	-
 2699	⚙	ok	-	0	-	-
-269B	⚛	proposed	12 1 8 11 60C0,9B20,8420,4A40,5140,2480,5140,4A40,8420,9B20,60C0	1	reads as a globe like 1F310, an atom needs crossing orbits around a nucleus; stays 12px wide this time	-
+269B	⚛	approved	12 1 8 11 60C0,9B20,8420,4A40,5140,2480,5140,4A40,8420,9B20,60C0	1	reads as a globe like 1F310, an atom needs crossing orbits around a nucleus; stays 12px wide this time	-
 269C	⚜	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 269D	⚝	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 269E	⚞	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
@@ -2990,7 +2990,7 @@
 26CF	⛏	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 26D0	⛐	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 26D1	⛑	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-26D2	⛒	proposed	12 1 8 11 1F00,60C0,60C0,9120,8A20,8420,8A20,9120,60C0,60C0,1F00	1	the x is missing two pixels, so only one diagonal reads and it looks like a no sign; stays 12px wide this time	-
+26D2	⛒	approved	12 1 8 11 1F00,60C0,60C0,9120,8A20,8420,8A20,9120,60C0,60C0,1F00	1	the x is missing two pixels, so only one diagonal reads and it looks like a no sign; stays 12px wide this time	-
 26D3	⛓	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 26D4	⛔	ok	-	0	-	-
 26D5	⛕	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
@@ -4627,29 +4627,29 @@ FE0C	-	ok	-	0	-	-
 FE0D	-	ok	-	0	-	-
 FE0E	-	ok	-	0	-	-
 FE0F	-	ok	-	0	-	-
-FE54	﹔	proposed	12 5 3 2 40,00,00,40,40,80	1	dots sit where the small colon has them and the tail drops below the baseline like the fullwidth one	-
-FE55	﹕	proposed	12 6 3 1 80,00,00,80	1	dots are closer together and stand on the baseline in the middle of both cells	-
-FE56	﹖	proposed	12 4 5 4 60,90,10,20,00,20	1	wider hook, stands on the baseline like the fullwidth one but two rows shorter	-
-FE57	﹗	proposed	12 6 5 1 80,80,80,80,00,80	1	stands on the baseline like the fullwidth one but two rows shorter	-
-FE58	﹘	proposed	12 2 3 8 FF	1	8px dash at the height of the other dashes, short of the cell edges so it stays a small form	-
-FE59	﹙	proposed	12 8 6 2 40,80,80,80,80,80,40	1	smaller version of the fullwidth parenthesis, on the same side of the cells	-
-FE5A	﹚	proposed	12 2 6 2 80,40,40,40,40,40,80	1	smaller version of the fullwidth parenthesis, on the same side of the cells	-
-FE5B	﹛	proposed	12 6 6 4 30,20,20,C0,20,20,30	1	smaller version of the fullwidth curly bracket with the same 2px point, on the same side of the cells	-
-FE5C	﹜	proposed	12 2 6 4 C0,40,40,30,40,40,C0	1	smaller version of the fullwidth curly bracket with the same 2px point, on the same side of the cells	-
-FE5D	﹝	proposed	12 7 6 3 60,C0,80,80,80,C0,60	1	smaller version of the fullwidth tortoise shell bracket with the same thick corners, on the same side of the cells	-
-FE5E	﹞	proposed	12 2 6 3 C0,60,20,20,20,60,C0	1	smaller version of the fullwidth tortoise shell bracket with the same thick corners, on the same side of the cells	-
-FE5F	﹟	proposed	12 4 5 5 50,F8,50,50,F8,50	1	one row taller so the middle opens up, centred and on the baseline	-
-FE60	﹠	proposed	12 4 6 5 20,50,50,20,68,90,68	1	smaller version of the fullwidth ampersand with the same upright loops	-
-FE61	﹡	proposed	12 4 5 5 20,A8,70,50	1	same five-armed star with one row less, raised to where the fullwidth one sits	-
-FE62	﹢	proposed	12 5 4 3 40,E0,40	1	3px plus on the same middle row as the fullwidth one, 5px would be just as big as that	-
-FE63	﹣	proposed	12 5 3 3 E0	1	3px hyphen on the same row as the fullwidth one, lines up with the small plus	-
-FE64	﹤	proposed	12 4 6 4 10,20,40,80,40,20,10	1	larger than before at 4 by 7, centred on the same row as the fullwidth one	-
-FE65	﹥	proposed	12 4 6 4 80,40,20,10,20,40,80	1	larger than before at 4 by 7, centred on the same row as the fullwidth one	-
-FE66	﹦	proposed	12 4 4 4 F0,00,F0	1	4px bars on the same rows as the fullwidth one	-
-FE68	﹨	proposed	12 3 6 7 80,40,20,10,08,04,02	1	real diagonal like the fullwidth one, 7px instead of 10px	-
-FE69	﹩	proposed	12 4 6 5 20,78,A0,70,28,F0,20	1	full s shape with a straight stem, like the fullwidth one but smaller	-
-FE6A	﹪	proposed	12 4 6 5 C8,C8,10,20,40,98,98	1	solid dots because rings this small ran into the slash	-
-FE6B	﹫	proposed	12 3 6 7 38,44,9A,AA,94,40,38	1	smaller version of the fullwidth at sign, now with room around the a	-
+FE54	﹔	approved	12 5 3 2 40,00,00,40,40,80	1	dots sit where the small colon has them and the tail drops below the baseline like the fullwidth one	-
+FE55	﹕	approved	12 6 3 1 80,00,00,80	1	dots are closer together and stand on the baseline in the middle of both cells	-
+FE56	﹖	approved	12 4 5 4 60,90,10,20,00,20	1	wider hook, stands on the baseline like the fullwidth one but two rows shorter	-
+FE57	﹗	approved	12 6 5 1 80,80,80,80,00,80	1	stands on the baseline like the fullwidth one but two rows shorter	-
+FE58	﹘	approved	12 2 3 8 FF	1	8px dash at the height of the other dashes, short of the cell edges so it stays a small form	-
+FE59	﹙	approved	12 8 6 2 40,80,80,80,80,80,40	1	smaller version of the fullwidth parenthesis, on the same side of the cells	-
+FE5A	﹚	approved	12 2 6 2 80,40,40,40,40,40,80	1	smaller version of the fullwidth parenthesis, on the same side of the cells	-
+FE5B	﹛	approved	12 6 6 4 30,20,20,C0,20,20,30	1	smaller version of the fullwidth curly bracket with the same 2px point, on the same side of the cells	-
+FE5C	﹜	approved	12 2 6 4 C0,40,40,30,40,40,C0	1	smaller version of the fullwidth curly bracket with the same 2px point, on the same side of the cells	-
+FE5D	﹝	approved	12 7 6 3 60,C0,80,80,80,C0,60	1	smaller version of the fullwidth tortoise shell bracket with the same thick corners, on the same side of the cells	-
+FE5E	﹞	approved	12 2 6 3 C0,60,20,20,20,60,C0	1	smaller version of the fullwidth tortoise shell bracket with the same thick corners, on the same side of the cells	-
+FE5F	﹟	approved	12 4 5 5 50,F8,50,50,F8,50	1	one row taller so the middle opens up, centred and on the baseline	-
+FE60	﹠	approved	12 4 6 5 20,50,50,20,68,90,68	1	smaller version of the fullwidth ampersand with the same upright loops	-
+FE61	﹡	approved	12 4 5 5 20,A8,70,50	1	same five-armed star with one row less, raised to where the fullwidth one sits	-
+FE62	﹢	approved	12 5 4 3 40,E0,40	1	3px plus on the same middle row as the fullwidth one, 5px would be just as big as that	-
+FE63	﹣	approved	12 5 3 3 E0	1	3px hyphen on the same row as the fullwidth one, lines up with the small plus	-
+FE64	﹤	approved	12 4 6 4 10,20,40,80,40,20,10	1	larger than before at 4 by 7, centred on the same row as the fullwidth one	-
+FE65	﹥	approved	12 4 6 4 80,40,20,10,20,40,80	1	larger than before at 4 by 7, centred on the same row as the fullwidth one	-
+FE66	﹦	approved	12 4 4 4 F0,00,F0	1	4px bars on the same rows as the fullwidth one	-
+FE68	﹨	approved	12 3 6 7 80,40,20,10,08,04,02	1	real diagonal like the fullwidth one, 7px instead of 10px	-
+FE69	﹩	approved	12 4 6 5 20,78,A0,70,28,F0,20	1	full s shape with a straight stem, like the fullwidth one but smaller	-
+FE6A	﹪	approved	12 4 6 5 C8,C8,10,20,40,98,98	1	solid dots because rings this small ran into the slash	-
+FE6B	﹫	approved	12 3 6 7 38,44,9A,AA,94,40,38	1	smaller version of the fullwidth at sign, now with room around the a	-
 FF01	！	ok	-	0	-	-
 FF02	＂	ok	-	0	-	-
 FF03	＃	ok	-	0	-	-
@@ -5705,7 +5705,7 @@ FFFD	�	ok	-	0	-	-
 1F100	🄀	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F101	🄁	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F102	🄂	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-1F103	🄃	proposed	12 2 7 8 70,88,08,10,20,40,83,FB,01,02	1	the 2 is nine rows tall and rises above the other digits, redrawn with the normal 2; stays 12px wide this time	-
+1F103	🄃	approved	12 2 7 8 70,88,08,10,20,40,83,FB,01,02	1	the 2 is nine rows tall and rises above the other digits, redrawn with the normal 2; stays 12px wide this time	-
 1F104	🄄	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F105	🄅	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F106	🄆	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
@@ -6157,7 +6157,7 @@ FFFD	�	ok	-	0	-	-
 1F3EE	🏮	ok	-	0	-	-
 1F3EF	🏯	ok	-	0	-	-
 1F3F0	🏰	ok	-	0	-	-
-1F3F1	🏱	proposed	12 1 8 11 C000,F800,C400,C700,C4C0,C420,FCC0,CF00,C000,C000,C000	1	mirrored, the pennant should fly to the right from a pole on the left like 1F3F2; stays 12px wide this time	-
+1F3F1	🏱	approved	12 1 8 11 C000,F800,C400,C700,C4C0,C420,FCC0,CF00,C000,C000,C000	1	mirrored, the pennant should fly to the right from a pole on the left like 1F3F2; stays 12px wide this time	-
 1F3F2	🏲	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F3F3	🏳	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F3F4	🏴	ok	-	0	-	-
@@ -6574,8 +6574,8 @@ FFFD	�	ok	-	0	-	-
 1F58F	🖏	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F590	🖐	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F591	🖑	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-1F592	🖒	proposed	12 2 9 9 3000,5000,4800,2600,2100,F080,8880,F080,8880,F080,8900,7E00	1	identical to the normal thumbs up 1F44D, it should be mirrored; stays 12px wide this time	-
-1F593	🖓	proposed	12 2 8 9 3F00,4880,8780,8880,8780,8880,8780,4200,3200,0900,0500,0600	1	identical to the normal thumbs down 1F44E, it should be mirrored; stays 12px wide this time	-
+1F592	🖒	approved	12 2 9 9 3000,5000,4800,2600,2100,F080,8880,F080,8880,F080,8900,7E00	1	identical to the normal thumbs up 1F44D, it should be mirrored; stays 12px wide this time	-
+1F593	🖓	approved	12 2 8 9 3F00,4880,8780,8880,8780,8880,8780,4200,3200,0900,0500,0600	1	identical to the normal thumbs down 1F44E, it should be mirrored; stays 12px wide this time	-
 1F594	🖔	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 1F595	🖕	ok	-	0	-	-
 1F596	🖖	ok	-	0	-	-
@@ -6908,14 +6908,14 @@ FFFD	�	ok	-	0	-	-
 1F8B9	🢹	ok	-	0	-	-
 1F8BA	🢺	ok	-	0	-	-
 1F8BB	🢻	ok	-	0	-	-
-1F900	🤀	proposed	6 0 8 7 38,44,AA,82,D6,FE,D6,82,AA,44,38	1	fits one cell. arms stop short so the four dots stay separate	-
-1F901	🤁	proposed	6 0 8 7 38,44,AA,82,D6,FE,D6,92,92,6C,38	1	fits one cell. dots above, full flared arm below	-
-1F902	🤂	proposed	6 0 8 7 38,6C,92,92,D6,FE,D6,92,92,6C,38	1	fits one cell, arms still widen towards the rim	-
-1F903	🤃	proposed	6 0 8 7 18,60,80,B6,B6,80,B6,B6,80,60,18	1	same arc and two pixel dots, moved closer together to fit one cell	-
-1F904	🤄	proposed	6 0 8 7 18,60,80,B0,B0,86,86,B0,B0,60,18	1	same arc and two pixel dots, moved closer together to fit one cell	-
-1F905	🤅	proposed	6 0 8 5 18,60,80,B0,B0,80,B0,B0,80,60,18	1	same arc and two pixel dots, a bit narrower	-
-1F906	🤆	proposed	6 0 8 6 18,60,80,80,8C,8C,80,80,60,18	1	same arc and dot, a bit narrower	-
-1F907	🤇	proposed	6 0 8 5 18,60,80,80,80,80,80,80,60,18	1	same arc, a bit narrower	-
+1F900	🤀	approved	6 0 8 7 38,44,AA,82,D6,FE,D6,82,AA,44,38	1	fits one cell. arms stop short so the four dots stay separate	-
+1F901	🤁	approved	6 0 8 7 38,44,AA,82,D6,FE,D6,92,92,6C,38	1	fits one cell. dots above, full flared arm below	-
+1F902	🤂	approved	6 0 8 7 38,6C,92,92,D6,FE,D6,92,92,6C,38	1	fits one cell, arms still widen towards the rim	-
+1F903	🤃	approved	6 0 8 7 18,60,80,B6,B6,80,B6,B6,80,60,18	1	same arc and two pixel dots, moved closer together to fit one cell	-
+1F904	🤄	approved	6 0 8 7 18,60,80,B0,B0,86,86,B0,B0,60,18	1	same arc and two pixel dots, moved closer together to fit one cell	-
+1F905	🤅	approved	6 0 8 5 18,60,80,B0,B0,80,B0,B0,80,60,18	1	same arc and two pixel dots, a bit narrower	-
+1F906	🤆	approved	6 0 8 6 18,60,80,80,8C,8C,80,80,60,18	1	same arc and dot, a bit narrower	-
+1F907	🤇	approved	6 0 8 5 18,60,80,80,80,80,80,80,60,18	1	same arc, a bit narrower	-
 1F908	🤈	ok	-	0	-	-
 1F909	🤉	ok	-	0	-	-
 1F90A	🤊	ok	-	0	-	-
@@ -6935,8 +6935,8 @@ FFFD	�	ok	-	0	-	-
 1F918	🤘	ok	-	0	-	-
 1F919	🤙	ok	-	0	-	-
 1F91A	🤚	ok	-	0	-	-
-1F91B	🤛	proposed	12 1 8 11 3E00,4100,7880,88E0,7020,8820,7020,88E0,7080,8900,7E00	1	four curled fingers with knuckles on the left, thumb on top and a narrower wrist on the right	-
-1F91C	🤜	proposed	12 0 8 11 0F80,1040,23C0,E220,81C0,8220,81C0,E220,21C0,1220,0FC0	1	mirror image of the left-facing fist, knuckles on the right and wrist on the left	-
+1F91B	🤛	ok	-	2	the original drawing stays	the original design is good
+1F91C	🤜	ok	-	2	the original drawing stays	the original design is good
 1F91D	🤝	ok	-	0	-	-
 1F91E	🤞	ok	-	0	-	-
 1F91F	🤟	ok	-	0	-	-
@@ -6967,7 +6967,7 @@ FFFD	�	ok	-	0	-	-
 1F938	🤸	ok	-	0	-	-
 1F939	🤹	ok	-	0	-	-
 1F93A	🤺	ok	-	0	-	-
-1F93B	🤻	proposed	6 0 9 6 10,44,00,28,00,60,68,38,60,B0,28,48	1	runner with the five dots now above instead of beside, so it fits one cell	-
+1F93B	🤻	approved	6 0 9 6 10,44,00,28,00,60,68,38,60,B0,28,48	1	runner with the five dots now above instead of beside, so it fits one cell	-
 1F93C	🤼	ok	-	0	-	-
 1F93D	🤽	ok	-	0	-	-
 1F93E	🤾	ok	-	0	-	-
@@ -6978,7 +6978,7 @@ FFFD	�	ok	-	0	-	-
 1F943	🥃	ok	-	0	-	-
 1F944	🥄	ok	-	0	-	-
 1F945	🥅	ok	-	0	-	-
-1F946	🥆	proposed	6 0 9 7 02,04,04,08,58,38,30,68,60,E0,C0	1	same slant from stock to barrel, steeper and thinner to fit one cell	-
+1F946	🥆	approved	6 0 9 7 02,04,04,08,58,38,30,68,60,E0,C0	1	same slant from stock to barrel, steeper and thinner to fit one cell	-
 1F947	🥇	ok	-	0	-	-
 1F948	🥈	ok	-	0	-	-
 1F949	🥉	ok	-	0	-	-
@@ -7164,108 +7164,108 @@ FFFD	�	ok	-	0	-	-
 1F9FD	🧽	ok	-	0	-	-
 1F9FE	🧾	ok	-	0	-	-
 1F9FF	🧿	ok	-	0	-	-
-1FA00	🨀	proposed	6 0 6 7 10,38,10,6C,F2,74,7C	1	half filled king: cross on top of two lobes, seven pixels so it can be turned	-
-1FA01	🨁	proposed	6 0 6 7 10,FE,64,38,38,64,FE	1	half filled queen: knob, wide collar and narrow waist, seven pixels so it can be turned	-
-1FA02	🨂	proposed	6 0 6 7 D6,FA,F2,74,74,F2,FE	1	half filled rook: battlements and a wide body, seven pixels so it can be turned	-
-1FA03	🨃	proposed	6 0 6 7 10,38,64,54,38,64,FE	1	half filled bishop: pointed hat with a slit, seven pixels so it can be turned	-
-1FA04	🨄	proposed	6 0 6 7 14,3C,62,F2,D2,32,7E	1	half filled knight: horse head facing left with ears, seven pixels so it can be turned	-
-1FA05	🨅	proposed	6 1 6 5 70,50,30,70,E8,E8,F8	1	half filled pawn: small ball on a narrow skirt, seven pixels so it can be turned	-
-1FA06	🨆	proposed	6 0 6 7 64,5C,22,C2,44,28,10	1	hollow knight leaning on a corner, drawn by hand for 45 degrees. the horse is hard to see this small	-
-1FA07	🨇	proposed	6 0 6 7 64,7C,36,FE,7C,38,10	1	solid knight leaning on a corner, drawn by hand for 45 degrees. the horse is hard to see this small	-
-1FA08	🨈	proposed	6 0 6 7 64,7C,32,F2,64,28,10	1	half filled knight leaning on a corner, drawn by hand for 45 degrees. the horse is hard to see this small	-
-1FA09	🨉	proposed	6 0 6 7 20,D0,94,AE,94,D0,20	1	hollow king: cross on top of two lobes, the upright one turned exactly	-
-1FA0A	🨊	proposed	6 0 6 7 84,CC,B4,86,B4,CC,84	1	hollow queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA0B	🨋	proposed	6 0 6 7 CE,B2,84,82,84,B2,CE	1	hollow rook: battlements and a wide body, the upright one turned exactly	-
-1FA0C	🨌	proposed	6 0 6 7 80,D8,B4,8A,A4,D8,80	1	hollow bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA0D	🨍	proposed	6 0 6 7 30,A8,C4,AA,84,86,F8	1	hollow knight: horse head with ears, the upright one turned exactly	-
-1FA0E	🨎	proposed	6 0 5 7 E0,9E,8A,9E,E0	1	hollow pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA0F	🨏	proposed	6 0 6 7 20,F0,F4,EE,F4,F0,20	1	solid king: cross on top of two lobes, the upright one turned exactly	-
-1FA10	🨐	proposed	6 0 6 7 84,CC,FC,FE,FC,CC,84	1	solid queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA11	🨑	proposed	6 0 6 7 CE,FE,FC,FE,FC,FE,CE	1	solid rook: battlements and a wide body, the upright one turned exactly	-
-1FA12	🨒	proposed	6 0 6 7 80,D8,EC,F6,FC,D8,80	1	solid bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA13	🨓	proposed	6 0 6 7 30,B8,DC,F6,FC,FE,F8	1	solid knight: horse head with ears, the upright one turned exactly	-
-1FA14	🨔	proposed	6 0 5 7 E0,F6,FE,F6,E0	1	solid pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA15	🨕	proposed	6 0 6 7 20,F0,F4,EE,94,D0,20	1	half filled king: cross on top of two lobes, the upright one turned exactly	-
-1FA16	🨖	proposed	6 0 6 7 84,CC,FC,B6,B4,CC,84	1	half filled queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA17	🨗	proposed	6 0 6 7 CE,FE,FC,FE,84,B2,CE	1	half filled rook: battlements and a wide body, the upright one turned exactly	-
-1FA18	🨘	proposed	6 0 6 7 80,D8,EC,B6,A4,D8,80	1	half filled bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA19	🨙	proposed	6 0 6 7 30,B8,DC,F6,84,86,F8	1	half filled knight: horse head with ears, the upright one turned exactly	-
-1FA1A	🨚	proposed	6 0 5 7 E0,F6,FA,9E,E0	1	half filled pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA1B	🨛	proposed	6 0 6 7 10,36,4A,84,44,26,18	1	hollow knight leaning on a corner, the 45 degree one turned to 135. the horse is hard to see this small	-
-1FA1C	🨜	proposed	6 0 6 7 10,36,7E,FC,74,3E,18	1	solid knight leaning on a corner, the 45 degree one turned to 135. the horse is hard to see this small	-
-1FA1D	🨝	proposed	6 0 6 7 10,36,7E,9C,44,26,18	1	half filled knight leaning on a corner, the 45 degree one turned to 135. the horse is hard to see this small	-
-1FA1E	🨞	proposed	6 0 6 7 7C,44,92,6C,10,38,10	1	hollow king: cross on top of two lobes, the upright one turned exactly	-
-1FA1F	🨟	proposed	6 0 6 7 FE,44,28,28,44,FE,10	1	hollow queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA20	🨠	proposed	6 0 6 7 FE,82,44,44,82,AA,D6	1	hollow rook: battlements and a wide body, the upright one turned exactly	-
-1FA21	🨡	proposed	6 0 6 7 FE,44,28,4C,54,28,10	1	hollow bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA22	🨢	proposed	6 0 6 7 FC,88,96,82,94,68,50	1	hollow knight: horse head with ears, the upright one turned exactly	-
-1FA23	🨣	proposed	6 1 6 5 F8,88,88,50,70,50,70	1	hollow pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA24	🨤	proposed	6 0 6 7 7C,7C,FE,6C,10,38,10	1	solid king: cross on top of two lobes, the upright one turned exactly	-
-1FA25	🨥	proposed	6 0 6 7 FE,7C,38,38,7C,FE,10	1	solid queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA26	🨦	proposed	6 0 6 7 FE,FE,7C,7C,FE,FE,D6	1	solid rook: battlements and a wide body, the upright one turned exactly	-
-1FA27	🨧	proposed	6 0 6 7 FE,7C,38,74,6C,38,10	1	solid bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA28	🨨	proposed	6 0 6 7 FC,F8,F6,FE,EC,78,50	1	solid knight: horse head with ears, the upright one turned exactly	-
-1FA29	🨩	proposed	6 1 6 5 F8,F8,F8,70,20,70,70	1	solid pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA2A	🨪	proposed	6 0 6 7 7C,5C,9E,6C,10,38,10	1	half filled king: cross on top of two lobes, the upright one turned exactly	-
-1FA2B	🨫	proposed	6 0 6 7 FE,4C,38,38,4C,FE,10	1	half filled queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA2C	🨬	proposed	6 0 6 7 FE,9E,5C,5C,9E,BE,D6	1	half filled rook: battlements and a wide body, the upright one turned exactly	-
-1FA2D	🨭	proposed	6 0 6 7 FE,4C,38,54,4C,38,10	1	half filled bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA2E	🨮	proposed	6 0 6 7 FC,98,96,9E,8C,78,50	1	half filled knight: horse head with ears, the upright one turned exactly	-
-1FA2F	🨯	proposed	6 1 6 5 F8,B8,B8,70,60,50,70	1	half filled pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA30	🨰	proposed	6 0 6 7 10,28,44,86,88,74,4C	1	hollow knight leaning on a corner, the 45 degree one turned to 225. the horse is hard to see this small	-
-1FA31	🨱	proposed	6 0 6 7 10,38,7C,FE,D8,7C,4C	1	solid knight leaning on a corner, the 45 degree one turned to 225. the horse is hard to see this small	-
-1FA32	🨲	proposed	6 0 6 7 10,28,4C,9E,98,7C,4C	1	half filled knight leaning on a corner, the 45 degree one turned to 225. the horse is hard to see this small	-
-1FA33	🨳	proposed	6 0 6 7 08,16,52,EA,52,16,08	1	hollow king: cross on top of two lobes, the upright one turned exactly	-
-1FA34	🨴	proposed	6 0 6 7 42,66,5A,C2,5A,66,42	1	hollow queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA35	🨵	proposed	6 0 6 7 E6,9A,42,82,42,9A,E6	1	hollow rook: battlements and a wide body, the upright one turned exactly	-
-1FA36	🨶	proposed	6 0 6 7 02,36,4A,A2,5A,36,02	1	hollow bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA37	🨷	proposed	6 0 6 7 3E,C2,42,AA,46,2A,18	1	hollow knight: horse head with ears, the upright one turned exactly	-
-1FA38	🨸	proposed	6 0 5 7 0E,F2,A2,F2,0E	1	hollow pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA39	🨹	proposed	6 0 6 7 08,1E,5E,EE,5E,1E,08	1	solid king: cross on top of two lobes, the upright one turned exactly	-
-1FA3A	🨺	proposed	6 0 6 7 42,66,7E,FE,7E,66,42	1	solid queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA3B	🨻	proposed	6 0 6 7 E6,FE,7E,FE,7E,FE,E6	1	solid rook: battlements and a wide body, the upright one turned exactly	-
-1FA3C	🨼	proposed	6 0 6 7 02,36,7E,DE,6E,36,02	1	solid bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA3D	🨽	proposed	6 0 6 7 3E,FE,7E,DE,76,3A,18	1	solid knight: horse head with ears, the upright one turned exactly	-
-1FA3E	🨾	proposed	6 0 5 7 0E,DE,FE,DE,0E	1	solid pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA3F	🨿	proposed	6 0 6 7 08,16,52,EE,5E,1E,08	1	half filled king: cross on top of two lobes, the upright one turned exactly	-
-1FA40	🩀	proposed	6 0 6 7 42,66,5A,DA,7E,66,42	1	half filled queen: knob, wide collar and narrow waist, the upright one turned exactly	-
-1FA41	🩁	proposed	6 0 6 7 E6,9A,42,FE,7E,FE,E6	1	half filled rook: battlements and a wide body, the upright one turned exactly	-
-1FA42	🩂	proposed	6 0 6 7 02,36,4A,DA,6E,36,02	1	half filled bishop: pointed hat with a slit, the upright one turned exactly	-
-1FA43	🩃	proposed	6 0 6 7 3E,C2,42,DE,76,3A,18	1	half filled knight: horse head with ears, the upright one turned exactly	-
-1FA44	🩄	proposed	6 0 5 7 0E,F2,BE,DE,0E	1	half filled pawn: small ball on a narrow skirt, the upright one turned exactly	-
-1FA45	🩅	proposed	6 0 6 7 30,C8,44,42,A4,D8,10	1	hollow knight leaning on a corner, the 45 degree one turned to 315. the horse is hard to see this small	-
-1FA46	🩆	proposed	6 0 6 7 30,F8,5C,7E,FC,D8,10	1	solid knight leaning on a corner, the 45 degree one turned to 315. the horse is hard to see this small	-
-1FA47	🩇	proposed	6 0 6 7 30,C8,44,72,FC,D8,10	1	half filled knight leaning on a corner, the 45 degree one turned to 315. the horse is hard to see this small	-
-1FA48	🩈	proposed	6 0 6 7 82,C6,AA,92,AA,C6,82	1	seven pixel hollow bow tie	-
-1FA49	🩉	proposed	6 0 6 7 82,C6,EE,FE,EE,C6,82	1	seven pixel solid bow tie	-
-1FA4A	🩊	proposed	6 0 6 7 82,C6,EA,F2,EA,C6,82	1	seven pixel bow tie, left half filled	-
-1FA4B	🩋	proposed	6 0 6 7 FE,44,28,10,28,44,FE	1	seven pixel hollow bow tie turned upright	-
-1FA4C	🩌	proposed	6 0 6 7 FE,7C,38,10,38,7C,FE	1	seven pixel solid bow tie turned upright	-
-1FA4D	🩍	proposed	6 0 6 7 FE,7C,38,10,28,44,FE	1	seven pixel bow tie turned upright, top half filled	-
-1FA4E	🩎	proposed	6 0 8 7 92,54,7C,42,92,D2,22,42,FE,82,FE	1	hollow knight with a queen crown and base, fits one cell	-
-1FA4F	🩏	proposed	6 0 8 7 14,2C,52,82,D2,22,FE,82,AA,D6	1	hollow knight standing on upside down rook battlements, fits one cell	-
-1FA50	🩐	proposed	6 0 8 7 14,2C,52,82,D2,22,7E,10,6C,82	1	hollow knight on the split bishop foot, fits one cell	-
-1FA51	🩑	proposed	6 0 8 7 92,54,7E,7E,EE,FE,3E,7E,FE,82,FE	1	solid knight with a queen crown and base, fits one cell	-
-1FA52	🩒	proposed	6 0 8 7 14,3C,6E,FE,DE,3E,7E,82,FE,D6	1	solid knight standing on upside down rook battlements, fits one cell	-
-1FA53	🩓	proposed	6 0 8 7 14,3C,6E,FE,DE,3E,7E,10,6C,82	1	solid knight on the split bishop foot, fits one cell	-
-1FA54	🩔	proposed	6 0 7 7 38,44,AA,92,AA,44,38,44,FE	1	hollow ball with a cross in it on a foot, fits one cell	-
-1FA55	🩕	proposed	6 0 8 7 3C,42,AA,8A,8C,C8,B8,A4,A2,FE	1	hollow elephant with trunk, eye and ear, fits one cell	-
-1FA56	🩖	proposed	6 0 7 7 38,7C,D6,EE,D6,7C,38,7C,FE	1	solid ball with the cross cut out on a foot, fits one cell	-
-1FA57	🩗	proposed	6 0 8 7 3C,7E,D6,F6,F2,FC,B8,BC,BE,FE	1	solid elephant with trunk, eye and ear cut out, fits one cell	-
-1FA60	🩠	proposed	6 0 8 7 7C,82,48,7C,5C,74,5C,74,08,82,7C	1	帥, squeezed to five pixels. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA61	🩡	proposed	6 0 8 7 7C,82,28,28,5C,48,48,48,5C,82,7C	1	仕. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA62	🩢	proposed	6 0 8 7 7C,82,5C,74,5C,74,5C,54,5C,82,7C	1	相, squeezed to five pixels. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA63	🩣	proposed	6 0 8 7 7C,82,78,50,78,50,7C,04,54,82,7C	1	馬. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA64	🩤	proposed	6 0 8 7 7C,82,10,7C,54,7C,10,7C,10,82,7C	1	車. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA65	🩥	proposed	6 0 8 7 7C,82,28,3C,54,3C,30,54,4C,82,7C	1	炮, squeezed to five pixels. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA66	🩦	proposed	6 0 8 7 7C,82,38,20,38,28,7C,28,44,82,7C	1	兵. a full ring would touch the strokes at this width, so only its top and bottom are left	-
-1FA67	🩧	proposed	6 0 8 7 38,7C,D6,92,CA,96,C2,DA,D2,7C,38	1	solid piece one cell wide with 將 cut out, only a hint of it fits in five pixels	-
-1FA68	🩨	proposed	6 0 8 7 38,7C,EE,EE,82,EE,EE,EE,C6,7C,38	1	solid piece one cell wide with 士 cut out	-
-1FA69	🩩	proposed	6 0 8 7 38,7C,CE,B6,82,AA,8A,D6,AA,7C,38	1	solid piece one cell wide with 象 cut out, squeezed to five pixels	-
-1FA6A	🩪	proposed	6 0 8 7 38,7C,86,AE,86,AE,82,FA,AA,7C,38	1	solid piece one cell wide with 馬 cut out	-
-1FA6B	🩫	proposed	6 0 8 7 38,7C,EE,82,AA,82,EE,82,EE,7C,38	1	solid piece one cell wide with 車 cut out	-
-1FA6C	🩬	proposed	6 0 8 7 38,7C,8E,D2,CA,82,A6,8A,E2,7C,38	1	solid piece one cell wide with 砲 cut out, only a hint of it fits in five pixels	-
-1FA6D	🩭	proposed	6 0 8 7 38,7C,EE,82,D6,AA,EE,82,EE,7C,38	1	solid piece one cell wide with 卒 cut out	-
+1FA00	🨀	approved	6 0 6 7 10,38,10,6C,F2,74,7C	1	half filled king: cross on top of two lobes, seven pixels so it can be turned	-
+1FA01	🨁	approved	6 0 6 7 10,FE,64,38,38,64,FE	1	half filled queen: knob, wide collar and narrow waist, seven pixels so it can be turned	-
+1FA02	🨂	approved	6 0 6 7 D6,FA,F2,74,74,F2,FE	1	half filled rook: battlements and a wide body, seven pixels so it can be turned	-
+1FA03	🨃	approved	6 0 6 7 10,38,64,54,38,64,FE	1	half filled bishop: pointed hat with a slit, seven pixels so it can be turned	-
+1FA04	🨄	approved	6 0 6 7 14,3C,62,F2,D2,32,7E	1	half filled knight: horse head facing left with ears, seven pixels so it can be turned	-
+1FA05	🨅	approved	6 1 6 5 70,50,30,70,E8,E8,F8	1	half filled pawn: small ball on a narrow skirt, seven pixels so it can be turned	-
+1FA06	🨆	approved	6 0 6 7 64,5C,22,C2,44,28,10	1	hollow knight leaning on a corner, drawn by hand for 45 degrees. the horse is hard to see this small	-
+1FA07	🨇	approved	6 0 6 7 64,7C,36,FE,7C,38,10	1	solid knight leaning on a corner, drawn by hand for 45 degrees. the horse is hard to see this small	-
+1FA08	🨈	approved	6 0 6 7 64,7C,32,F2,64,28,10	1	half filled knight leaning on a corner, drawn by hand for 45 degrees. the horse is hard to see this small	-
+1FA09	🨉	approved	6 0 6 7 20,D0,94,AE,94,D0,20	1	hollow king: cross on top of two lobes, the upright one turned exactly	-
+1FA0A	🨊	approved	6 0 6 7 84,CC,B4,86,B4,CC,84	1	hollow queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA0B	🨋	approved	6 0 6 7 CE,B2,84,82,84,B2,CE	1	hollow rook: battlements and a wide body, the upright one turned exactly	-
+1FA0C	🨌	approved	6 0 6 7 80,D8,B4,8A,A4,D8,80	1	hollow bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA0D	🨍	approved	6 0 6 7 30,A8,C4,AA,84,86,F8	1	hollow knight: horse head with ears, the upright one turned exactly	-
+1FA0E	🨎	approved	6 0 5 7 E0,9E,8A,9E,E0	1	hollow pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA0F	🨏	approved	6 0 6 7 20,F0,F4,EE,F4,F0,20	1	solid king: cross on top of two lobes, the upright one turned exactly	-
+1FA10	🨐	approved	6 0 6 7 84,CC,FC,FE,FC,CC,84	1	solid queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA11	🨑	approved	6 0 6 7 CE,FE,FC,FE,FC,FE,CE	1	solid rook: battlements and a wide body, the upright one turned exactly	-
+1FA12	🨒	approved	6 0 6 7 80,D8,EC,F6,FC,D8,80	1	solid bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA13	🨓	approved	6 0 6 7 30,B8,DC,F6,FC,FE,F8	1	solid knight: horse head with ears, the upright one turned exactly	-
+1FA14	🨔	approved	6 0 5 7 E0,F6,FE,F6,E0	1	solid pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA15	🨕	approved	6 0 6 7 20,F0,F4,EE,94,D0,20	1	half filled king: cross on top of two lobes, the upright one turned exactly	-
+1FA16	🨖	approved	6 0 6 7 84,CC,FC,B6,B4,CC,84	1	half filled queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA17	🨗	approved	6 0 6 7 CE,FE,FC,FE,84,B2,CE	1	half filled rook: battlements and a wide body, the upright one turned exactly	-
+1FA18	🨘	approved	6 0 6 7 80,D8,EC,B6,A4,D8,80	1	half filled bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA19	🨙	approved	6 0 6 7 30,B8,DC,F6,84,86,F8	1	half filled knight: horse head with ears, the upright one turned exactly	-
+1FA1A	🨚	approved	6 0 5 7 E0,F6,FA,9E,E0	1	half filled pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA1B	🨛	approved	6 0 6 7 10,36,4A,84,44,26,18	1	hollow knight leaning on a corner, the 45 degree one turned to 135. the horse is hard to see this small	-
+1FA1C	🨜	approved	6 0 6 7 10,36,7E,FC,74,3E,18	1	solid knight leaning on a corner, the 45 degree one turned to 135. the horse is hard to see this small	-
+1FA1D	🨝	approved	6 0 6 7 10,36,7E,9C,44,26,18	1	half filled knight leaning on a corner, the 45 degree one turned to 135. the horse is hard to see this small	-
+1FA1E	🨞	approved	6 0 6 7 7C,44,92,6C,10,38,10	1	hollow king: cross on top of two lobes, the upright one turned exactly	-
+1FA1F	🨟	approved	6 0 6 7 FE,44,28,28,44,FE,10	1	hollow queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA20	🨠	approved	6 0 6 7 FE,82,44,44,82,AA,D6	1	hollow rook: battlements and a wide body, the upright one turned exactly	-
+1FA21	🨡	approved	6 0 6 7 FE,44,28,4C,54,28,10	1	hollow bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA22	🨢	approved	6 0 6 7 FC,88,96,82,94,68,50	1	hollow knight: horse head with ears, the upright one turned exactly	-
+1FA23	🨣	approved	6 1 6 5 F8,88,88,50,70,50,70	1	hollow pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA24	🨤	approved	6 0 6 7 7C,7C,FE,6C,10,38,10	1	solid king: cross on top of two lobes, the upright one turned exactly	-
+1FA25	🨥	approved	6 0 6 7 FE,7C,38,38,7C,FE,10	1	solid queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA26	🨦	approved	6 0 6 7 FE,FE,7C,7C,FE,FE,D6	1	solid rook: battlements and a wide body, the upright one turned exactly	-
+1FA27	🨧	approved	6 0 6 7 FE,7C,38,74,6C,38,10	1	solid bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA28	🨨	approved	6 0 6 7 FC,F8,F6,FE,EC,78,50	1	solid knight: horse head with ears, the upright one turned exactly	-
+1FA29	🨩	approved	6 1 6 5 F8,F8,F8,70,20,70,70	1	solid pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA2A	🨪	approved	6 0 6 7 7C,5C,9E,6C,10,38,10	1	half filled king: cross on top of two lobes, the upright one turned exactly	-
+1FA2B	🨫	approved	6 0 6 7 FE,4C,38,38,4C,FE,10	1	half filled queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA2C	🨬	approved	6 0 6 7 FE,9E,5C,5C,9E,BE,D6	1	half filled rook: battlements and a wide body, the upright one turned exactly	-
+1FA2D	🨭	approved	6 0 6 7 FE,4C,38,54,4C,38,10	1	half filled bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA2E	🨮	approved	6 0 6 7 FC,98,96,9E,8C,78,50	1	half filled knight: horse head with ears, the upright one turned exactly	-
+1FA2F	🨯	approved	6 1 6 5 F8,B8,B8,70,60,50,70	1	half filled pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA30	🨰	approved	6 0 6 7 10,28,44,86,88,74,4C	1	hollow knight leaning on a corner, the 45 degree one turned to 225. the horse is hard to see this small	-
+1FA31	🨱	approved	6 0 6 7 10,38,7C,FE,D8,7C,4C	1	solid knight leaning on a corner, the 45 degree one turned to 225. the horse is hard to see this small	-
+1FA32	🨲	approved	6 0 6 7 10,28,4C,9E,98,7C,4C	1	half filled knight leaning on a corner, the 45 degree one turned to 225. the horse is hard to see this small	-
+1FA33	🨳	approved	6 0 6 7 08,16,52,EA,52,16,08	1	hollow king: cross on top of two lobes, the upright one turned exactly	-
+1FA34	🨴	approved	6 0 6 7 42,66,5A,C2,5A,66,42	1	hollow queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA35	🨵	approved	6 0 6 7 E6,9A,42,82,42,9A,E6	1	hollow rook: battlements and a wide body, the upright one turned exactly	-
+1FA36	🨶	approved	6 0 6 7 02,36,4A,A2,5A,36,02	1	hollow bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA37	🨷	approved	6 0 6 7 3E,C2,42,AA,46,2A,18	1	hollow knight: horse head with ears, the upright one turned exactly	-
+1FA38	🨸	approved	6 0 5 7 0E,F2,A2,F2,0E	1	hollow pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA39	🨹	approved	6 0 6 7 08,1E,5E,EE,5E,1E,08	1	solid king: cross on top of two lobes, the upright one turned exactly	-
+1FA3A	🨺	approved	6 0 6 7 42,66,7E,FE,7E,66,42	1	solid queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA3B	🨻	approved	6 0 6 7 E6,FE,7E,FE,7E,FE,E6	1	solid rook: battlements and a wide body, the upright one turned exactly	-
+1FA3C	🨼	approved	6 0 6 7 02,36,7E,DE,6E,36,02	1	solid bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA3D	🨽	approved	6 0 6 7 3E,FE,7E,DE,76,3A,18	1	solid knight: horse head with ears, the upright one turned exactly	-
+1FA3E	🨾	approved	6 0 5 7 0E,DE,FE,DE,0E	1	solid pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA3F	🨿	approved	6 0 6 7 08,16,52,EE,5E,1E,08	1	half filled king: cross on top of two lobes, the upright one turned exactly	-
+1FA40	🩀	approved	6 0 6 7 42,66,5A,DA,7E,66,42	1	half filled queen: knob, wide collar and narrow waist, the upright one turned exactly	-
+1FA41	🩁	approved	6 0 6 7 E6,9A,42,FE,7E,FE,E6	1	half filled rook: battlements and a wide body, the upright one turned exactly	-
+1FA42	🩂	approved	6 0 6 7 02,36,4A,DA,6E,36,02	1	half filled bishop: pointed hat with a slit, the upright one turned exactly	-
+1FA43	🩃	approved	6 0 6 7 3E,C2,42,DE,76,3A,18	1	half filled knight: horse head with ears, the upright one turned exactly	-
+1FA44	🩄	approved	6 0 5 7 0E,F2,BE,DE,0E	1	half filled pawn: small ball on a narrow skirt, the upright one turned exactly	-
+1FA45	🩅	approved	6 0 6 7 30,C8,44,42,A4,D8,10	1	hollow knight leaning on a corner, the 45 degree one turned to 315. the horse is hard to see this small	-
+1FA46	🩆	approved	6 0 6 7 30,F8,5C,7E,FC,D8,10	1	solid knight leaning on a corner, the 45 degree one turned to 315. the horse is hard to see this small	-
+1FA47	🩇	approved	6 0 6 7 30,C8,44,72,FC,D8,10	1	half filled knight leaning on a corner, the 45 degree one turned to 315. the horse is hard to see this small	-
+1FA48	🩈	approved	6 0 6 7 82,C6,AA,92,AA,C6,82	1	seven pixel hollow bow tie	-
+1FA49	🩉	approved	6 0 6 7 82,C6,EE,FE,EE,C6,82	1	seven pixel solid bow tie	-
+1FA4A	🩊	approved	6 0 6 7 82,C6,EA,F2,EA,C6,82	1	seven pixel bow tie, left half filled	-
+1FA4B	🩋	approved	6 0 6 7 FE,44,28,10,28,44,FE	1	seven pixel hollow bow tie turned upright	-
+1FA4C	🩌	approved	6 0 6 7 FE,7C,38,10,38,7C,FE	1	seven pixel solid bow tie turned upright	-
+1FA4D	🩍	approved	6 0 6 7 FE,7C,38,10,28,44,FE	1	seven pixel bow tie turned upright, top half filled	-
+1FA4E	🩎	approved	6 0 8 7 92,54,7C,42,92,D2,22,42,FE,82,FE	1	hollow knight with a queen crown and base, fits one cell	-
+1FA4F	🩏	approved	6 0 8 7 14,2C,52,82,D2,22,FE,82,AA,D6	1	hollow knight standing on upside down rook battlements, fits one cell	-
+1FA50	🩐	approved	6 0 8 7 14,2C,52,82,D2,22,7E,10,6C,82	1	hollow knight on the split bishop foot, fits one cell	-
+1FA51	🩑	approved	6 0 8 7 92,54,7E,7E,EE,FE,3E,7E,FE,82,FE	1	solid knight with a queen crown and base, fits one cell	-
+1FA52	🩒	approved	6 0 8 7 14,3C,6E,FE,DE,3E,7E,82,FE,D6	1	solid knight standing on upside down rook battlements, fits one cell	-
+1FA53	🩓	approved	6 0 8 7 14,3C,6E,FE,DE,3E,7E,10,6C,82	1	solid knight on the split bishop foot, fits one cell	-
+1FA54	🩔	approved	6 0 7 7 38,44,AA,92,AA,44,38,44,FE	1	hollow ball with a cross in it on a foot, fits one cell	-
+1FA55	🩕	approved	6 0 8 7 3C,42,AA,8A,8C,C8,B8,A4,A2,FE	1	hollow elephant with trunk, eye and ear, fits one cell	-
+1FA56	🩖	approved	6 0 7 7 38,7C,D6,EE,D6,7C,38,7C,FE	1	solid ball with the cross cut out on a foot, fits one cell	-
+1FA57	🩗	approved	6 0 8 7 3C,7E,D6,F6,F2,FC,B8,BC,BE,FE	1	solid elephant with trunk, eye and ear cut out, fits one cell	-
+1FA60	🩠	approved	6 0 8 7 7C,82,48,7C,5C,74,5C,74,08,82,7C	1	帥, squeezed to five pixels. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA61	🩡	approved	6 0 8 7 7C,82,28,28,5C,48,48,48,5C,82,7C	1	仕. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA62	🩢	approved	6 0 8 7 7C,82,5C,74,5C,74,5C,54,5C,82,7C	1	相, squeezed to five pixels. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA63	🩣	approved	6 0 8 7 7C,82,78,50,78,50,7C,04,54,82,7C	1	馬. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA64	🩤	approved	6 0 8 7 7C,82,10,7C,54,7C,10,7C,10,82,7C	1	車. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA65	🩥	approved	6 0 8 7 7C,82,28,3C,54,3C,30,54,4C,82,7C	1	炮, squeezed to five pixels. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA66	🩦	approved	6 0 8 7 7C,82,38,20,38,28,7C,28,44,82,7C	1	兵. a full ring would touch the strokes at this width, so only its top and bottom are left	-
+1FA67	🩧	approved	6 0 8 7 38,7C,D6,92,CA,96,C2,DA,D2,7C,38	1	solid piece one cell wide with 將 cut out, only a hint of it fits in five pixels	-
+1FA68	🩨	approved	6 0 8 7 38,7C,EE,EE,82,EE,EE,EE,C6,7C,38	1	solid piece one cell wide with 士 cut out	-
+1FA69	🩩	approved	6 0 8 7 38,7C,CE,B6,82,AA,8A,D6,AA,7C,38	1	solid piece one cell wide with 象 cut out, squeezed to five pixels	-
+1FA6A	🩪	approved	6 0 8 7 38,7C,86,AE,86,AE,82,FA,AA,7C,38	1	solid piece one cell wide with 馬 cut out	-
+1FA6B	🩫	approved	6 0 8 7 38,7C,EE,82,AA,82,EE,82,EE,7C,38	1	solid piece one cell wide with 車 cut out	-
+1FA6C	🩬	approved	6 0 8 7 38,7C,8E,D2,CA,82,A6,8A,E2,7C,38	1	solid piece one cell wide with 砲 cut out, only a hint of it fits in five pixels	-
+1FA6D	🩭	approved	6 0 8 7 38,7C,EE,82,D6,AA,EE,82,EE,7C,38	1	solid piece one cell wide with 卒 cut out	-
 1FA70	🩰	ok	-	0	-	-
 1FA71	🩱	ok	-	0	-	-
 1FA72	🩲	ok	-	0	-	-
@@ -7735,17 +7735,17 @@ E007E	-	ok	-	0	-	-
 E007F	-	ok	-	0	-	-
 F0002	󰀂	ok	-	0	-	-
 F0026	󰀦	approved	6 0 6 7 10,38,28,6C,7C,EE,FE	0	md-alert: outlined and 9 pixels wide, but the icon is a solid triangle; reuses the F071 drawing	-
-F003C	󰀼	proposed	6 0 6 7 FE,00,FE,C6,FE,FE,FE	0	md-archive: same drawing as U+F53B, the codepoint this icon had before nerd fonts 3	-
-F0042	󰁂	proposed	6 1 5 5 08,90,A0,C0,F0	0	md-arrow_bottom_left: same drawing as U+F541, the codepoint this icon had before nerd fonts 3	-
-F0043	󰁃	proposed	6 1 5 5 80,48,28,18,78	0	md-arrow_bottom_right: same drawing as U+F542, the codepoint this icon had before nerd fonts 3	-
-F0044	󰁄	proposed	6 0 6 7 AA,6C,EE,00,EE,6C,AA	0	md-arrow_collapse_all: same drawing as U+F543, the codepoint this icon had before nerd fonts 3	-
-F0045	󰁅	proposed	6 1 5 5 20,20,A8,70,20	0	md-arrow_down: same drawing as U+F544, the codepoint this icon had before nerd fonts 3	-
+F003C	󰀼	approved	6 0 6 7 FE,00,FE,C6,FE,FE,FE	0	md-archive: same drawing as U+F53B, the codepoint this icon had before nerd fonts 3	-
+F0042	󰁂	approved	6 1 5 5 08,90,A0,C0,F0	0	md-arrow_bottom_left: same drawing as U+F541, the codepoint this icon had before nerd fonts 3	-
+F0043	󰁃	approved	6 1 5 5 80,48,28,18,78	0	md-arrow_bottom_right: same drawing as U+F542, the codepoint this icon had before nerd fonts 3	-
+F0044	󰁄	approved	6 0 6 7 AA,6C,EE,00,EE,6C,AA	0	md-arrow_collapse_all: same drawing as U+F543, the codepoint this icon had before nerd fonts 3	-
+F0045	󰁅	approved	6 1 5 5 20,20,A8,70,20	0	md-arrow_down: same drawing as U+F544, the codepoint this icon had before nerd fonts 3	-
 F004C	󰁌	ok	-	0	-	-
-F004D	󰁍	proposed	6 1 5 5 20,40,F8,40,20	0	md-arrow_left: same drawing as U+F54C, the codepoint this icon had before nerd fonts 3	-
-F0054	󰁔	proposed	6 1 5 5 20,10,F8,10,20	0	md-arrow_right: same drawing as U+F553, the codepoint this icon had before nerd fonts 3	-
-F005B	󰁛	proposed	6 1 5 5 F0,C0,A0,90,08	0	md-arrow_top_left: same drawing as U+F55A, the codepoint this icon had before nerd fonts 3	-
-F005C	󰁜	proposed	6 1 5 5 78,18,28,48,80	0	md-arrow_top_right: same drawing as U+F55B, the codepoint this icon had before nerd fonts 3	-
-F005D	󰁝	proposed	6 1 5 5 20,70,A8,20,20	0	md-arrow_up: same drawing as U+F55C, the codepoint this icon had before nerd fonts 3	-
+F004D	󰁍	approved	6 1 5 5 20,40,F8,40,20	0	md-arrow_left: same drawing as U+F54C, the codepoint this icon had before nerd fonts 3	-
+F0054	󰁔	approved	6 1 5 5 20,10,F8,10,20	0	md-arrow_right: same drawing as U+F553, the codepoint this icon had before nerd fonts 3	-
+F005B	󰁛	approved	6 1 5 5 F0,C0,A0,90,08	0	md-arrow_top_left: same drawing as U+F55A, the codepoint this icon had before nerd fonts 3	-
+F005C	󰁜	approved	6 1 5 5 78,18,28,48,80	0	md-arrow_top_right: same drawing as U+F55B, the codepoint this icon had before nerd fonts 3	-
+F005D	󰁝	approved	6 1 5 5 20,70,A8,20,20	0	md-arrow_up: same drawing as U+F55C, the codepoint this icon had before nerd fonts 3	-
 F006F	󰁯	ok	-	0	-	-
 F0079	󰁹	ok	-	0	-	-
 F007A	󰁺	ok	-	0	-	-
@@ -7783,7 +7783,7 @@ F00AF	󰂯	ok	-	0	-	-
 F00B0	󰂰	ok	-	0	-	-
 F00B1	󰂱	approved	6 0 6 7 10,58,34,9A,9A,34,58,10	0	md-bluetooth_connect: shows the three dots of bluetooth_settings, which belongs at F00B3; connect has a dot on each side	-
 F00B2	󰂲	ok	-	0	-	-
-F00B3	󰂳	proposed	6 0 8 5 20,B0,68,30,30,68,B0,20,00,A8	0	md-bluetooth_settings: same drawing as U+F5B2, the codepoint this icon had before nerd fonts 3	-
+F00B3	󰂳	approved	6 0 8 5 20,B0,68,30,30,68,B0,20,00,A8	0	md-bluetooth_settings: same drawing as U+F5B2, the codepoint this icon had before nerd fonts 3	-
 F00BA	󰂺	ok	-	0	-	-
 F00BD	󰂽	ok	-	0	-	-
 F00BE	󰂾	ok	-	0	-	-
@@ -7823,7 +7823,7 @@ F021F	󰈟	ok	-	0	-	-
 F0223	󰈣	ok	-	0	-	-
 F022B	󰈫	ok	-	0	-	-
 F022C	󰈬	ok	-	0	-	-
-F022E	󰈮	proposed	6 0 8 7 F0,88,84,92,A2,92,8A,82,FE	0	md-file_code: same drawing as U+F72D, the codepoint this icon had before nerd fonts 3, where it was called file_xml	-
+F022E	󰈮	approved	6 0 8 7 F0,88,84,92,A2,92,8A,82,FE	0	md-file_code: same drawing as U+F72D, the codepoint this icon had before nerd fonts 3, where it was called file_xml	-
 F0232	󰈲	ok	-	0	-	-
 F024B	󰉋	ok	-	0	-	-
 F024D	󰉍	ok	-	0	-	-
@@ -7921,31 +7921,31 @@ F1183	󱆃	ok	-	0	-	-
 F1211	󱈑	ok	-	0	-	-
 F1359	󱍙	ok	-	0	-	-
 F1417	󱐗	approved	6 0 6 7 FE,74,6C,5C,7C,38,38	0	md-pail: blank with a zero advance, it needs a pail drawing and also a 6 pixel advance; needs a cell of its own	-
-F14F7	󱓷	proposed	6 0 6 7 6C,E2,EE,E2,EE,E2,EE	0	md-book_open_variant: redrawn: this icon now has lines on the right page, and the old blank one is already at U+F00BE	-
-F17E4	󱟤	proposed	6 0 9 7 78,FC,FC,FC,FC,FC,F0,E0,CE,C0,E0,E0	0	md-battery_minus: redrawn: the plain minus icon now has the minus in the corner, and the old icon is already at U+F008C	-
-F17E6	󱟦	proposed	6 0 9 7 78,FC,FC,FC,FC,FC,F0,E4,CE,C4,E0,E0	0	md-battery_plus: redrawn: the plain plus icon now has the plus in the corner, and the old icon is already at U+F008F	-
+F14F7	󱓷	approved	6 0 6 7 6C,E2,EE,E2,EE,E2,EE	0	md-book_open_variant: redrawn: this icon now has lines on the right page, and the old blank one is already at U+F00BE	-
+F17E4	󱟤	approved	6 0 9 7 78,FC,FC,FC,FC,FC,F0,E0,CE,C0,E0,E0	0	md-battery_minus: redrawn: the plain minus icon now has the minus in the corner, and the old icon is already at U+F008C	-
+F17E6	󱟦	approved	6 0 9 7 78,FC,FC,FC,FC,FC,F0,E4,CE,C4,E0,E0	0	md-battery_plus: redrawn: the plain plus icon now has the plus in the corner, and the old icon is already at U+F008F	-
 F19FC	󱧼	ok	-	0	-	-
 [bold]
-0022	"	proposed	6 1 8 5 D8,D8,D8	0	the two strokes stay apart, doubled they ran into one block	-
-0023	#	proposed	6 0 7 7 6C,6C,FE,6C,6C,FE,6C,6C	0	the middle stays open, it used to fill up completely	-
-0024	$	proposed	6 0 8 7 10,7C,D6,D0,7C,16,16,D6,7C,10	0	the bar stays one pixel so the curves of the s keep their openings	-
-0025	%	proposed	6 0 8 7 E0,A0,E6,0C,38,60,CE,0A,0E	0	both rings keep their hole and stay clear of the slash	-
-0026	&	proposed	6 0 8 7 70,D8,D8,70,76,CC,CC,CC,76	0	both loops stay open and the leg stays separate	-
-002A	*	proposed	6 1 5 5 D8,70,F8,70,D8	0	the arms stay apart, it used to be a blob	-
-0030	0	proposed	6 0 7 7 7C,C6,C6,D6,D6,C6,C6,7C	0	the dot no longer touches the sides	-
-0031	1	proposed	6 1 7 6 30,70,B0,30,30,30,30,FC	0	the flag stays apart from the stem	-
-0040	@	proposed	6 0 7 7 7C,C6,C6,DE,D6,DE,C0,7E	0	the inner letter no longer sticks to the outer ring	-
-004D	M	proposed	6 0 7 7 C6,EE,D6,D6,C6,C6,C6,C6	0	the middle stroke stays clear of both stems	-
-004E	N	proposed	6 0 7 7 C6,E6,E6,D6,D6,CE,CE,C6	0	the diagonal stays clear of both stems, the middle was solid	-
-0051	Q	proposed	6 1 7 6 78,CC,CC,CC,CC,CC,D8,6C,0C	0	the gap at the tail stays open	-
-0056	V	proposed	6 0 7 7 C6,C6,C6,6C,6C,6C,38,38	0	both strokes stay apart until they meet, the lower half was solid	-
-0057	W	proposed	6 0 7 7 C6,C6,C6,D6,D6,7C,6C,6C	0	the middle stroke and the two feet stay apart	-
-0061	a	proposed	6 1 5 6 7C,CC,CC,CC,DC,6C	0	the bowl stays apart from the stem at the bottom	-
-006A	j	proposed	6 1 7 5 18,00,38,18,18,18,18,18,D8,70	0	the hook stays open	-
-006D	m	proposed	6 0 5 7 EC,D6,D6,D6,D6,D6	0	three separate legs instead of a brick	-
-0076	v	proposed	6 0 5 7 C6,C6,6C,6C,38,38	0	both strokes stay apart until they meet, the lower half was solid	-
-0077	w	proposed	6 0 5 7 C6,C6,D6,D6,6C,6C	0	the middle stroke and the two feet stay apart	-
-007E	~	proposed	6 0 4 7 66,D6,CC	0	the wave stays visible, the middle row was solid	-
+0022	"	approved	6 1 8 5 D8,D8,D8	0	the two strokes stay apart, doubled they ran into one block	-
+0023	#	approved	6 0 7 7 6C,6C,FE,6C,6C,FE,6C,6C	0	the middle stays open, it used to fill up completely	-
+0024	$	approved	6 0 8 7 10,7C,D6,D0,7C,16,16,D6,7C,10	0	the bar stays one pixel so the curves of the s keep their openings	-
+0025	%	approved	6 0 8 7 E0,A0,E6,0C,38,60,CE,0A,0E	0	both rings keep their hole and stay clear of the slash	-
+0026	&	approved	6 0 8 7 70,D8,D8,70,76,CC,CC,CC,76	0	both loops stay open and the leg stays separate	-
+002A	*	approved	6 1 5 5 D8,70,F8,70,D8	0	the arms stay apart, it used to be a blob	-
+0030	0	approved	6 0 7 7 7C,C6,C6,D6,D6,C6,C6,7C	0	the dot no longer touches the sides	-
+0031	1	approved	6 1 7 6 30,70,B0,30,30,30,30,FC	0	the flag stays apart from the stem	-
+0040	@	approved	6 0 7 7 7C,C6,C6,DE,D6,DE,C0,7E	0	the inner letter no longer sticks to the outer ring	-
+004D	M	approved	6 0 7 7 C6,EE,D6,D6,C6,C6,C6,C6	0	the middle stroke stays clear of both stems	-
+004E	N	approved	6 0 7 7 C6,E6,E6,D6,D6,CE,CE,C6	0	the diagonal stays clear of both stems, the middle was solid	-
+0051	Q	approved	6 1 7 6 78,CC,CC,CC,CC,CC,D8,6C,0C	0	the gap at the tail stays open	-
+0056	V	approved	6 0 7 7 C6,C6,C6,6C,6C,6C,38,38	0	both strokes stay apart until they meet, the lower half was solid	-
+0057	W	approved	6 0 7 7 C6,C6,C6,D6,D6,7C,6C,6C	0	the middle stroke and the two feet stay apart	-
+0061	a	approved	6 1 5 6 7C,CC,CC,CC,DC,6C	0	the bowl stays apart from the stem at the bottom	-
+006A	j	approved	6 1 7 5 18,00,38,18,18,18,18,18,D8,70	0	the hook stays open	-
+006D	m	approved	6 0 5 7 EC,D6,D6,D6,D6,D6	0	three separate legs instead of a brick	-
+0076	v	approved	6 0 5 7 C6,C6,6C,6C,38,38	0	both strokes stay apart until they meet, the lower half was solid	-
+0077	w	approved	6 0 5 7 C6,C6,D6,D6,6C,6C	0	the middle stroke and the two feet stay apart	-
+007E	~	approved	6 0 4 7 66,D6,CC	0	the wave stays visible, the middle row was solid	-
 [crossed-seven]
 0037	7	ok	-	0	gains a bar, and one stem pixel moves to meet it	-
 2077	⁷	ok	-	0	gains a bar and drops the serif at the top left, which keeps it from reading as p or 9	-
@@ -7955,7 +7955,7 @@ F19FC	󱧼	ok	-	0	-	-
 2466	⑦	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 2470	⑰	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 247A	⑺	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
-2484	⒄	proposed	12 1 8 11 2080,4040,4040,93A0,B0A0,90A0,93A0,B920,4040,4040,2080	1	follows the redrawn base glyph, with a bar through the seven; stays 12px wide this time	-
+2484	⒄	approved	12 1 8 11 2080,4040,4040,93A0,B0A0,90A0,93A0,B920,4040,4040,2080	1	follows the redrawn base glyph, with a bar through the seven; stays 12px wide this time	-
 248E	⒎	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 2498	⒘	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-
 24F1	⓱	ok	-	1	stays 12px wide: ghostty lets symbols cover two cells when a space comes after them	-

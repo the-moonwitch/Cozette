@@ -28,10 +28,18 @@ Thank you to the contributors:
 - Block elements like █ and ▒ are now exactly as wide as a cell
 - Some symbols that used to be small are now full emoji, like ☃ ☕ ⚡ ⭐
 - `.psf`: the cells are 6x13 now instead of 13x13, and the 512 glyphs that fit were picked by hand
+- Every glyph was reviewed, and about 500 of them were redrawn or got a new width. ほ and キ look better, ⑽ to ⒇ can be read, and so can a bold `m`
+- Widths follow what terminals do, going by Ghostty. Programs can now tell that Cozette is a monospace font with double-width characters
+- Combining marks sit on the letter before them instead of taking up a cell of their own
+- Bold is 6 pixels wide like the regular font, instead of 7, so it stays on the grid
+- Icons follow Nerd Fonts 3. The old ones that sat on kanji and Arabic letters moved to their new codepoints
 
 ### Fixed
 
 - `cozette_hidpi.bdf` had broken bitmaps for about 1700 glyphs
+- ΰ and ϋ were swapped, and so were Ὸ and Ό
+- Ð was as small as a lowercase letter, and Ɠ was just a G
+- The bold fonts said they were regular
 
 ### Removed
 
