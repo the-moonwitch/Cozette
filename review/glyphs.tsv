@@ -4209,6 +4209,7 @@ E74E		ok	-	0	-	-
 E755		ok	-	0	-	-
 E756		proposed	6 0 6 7 18,3E,C6,86,86,F6,2C	0	dev-azuredevops: still shows symfony, nerd fonts 3 uses this codepoint for azure devops; the redraw is a rough fit	-
 E757		ok	-	0	-	-
+E758		proposed	6 0 5 8 52,52,91,52,5A	0	dev-less: showed a hash, now an l in braces like the less logo	-
 E759		ok	-	0	-	-
 E764		ok	-	0	-	-
 E768		ok	-	0	-	-
@@ -4224,6 +4225,7 @@ E781		ok	-	0	-	-
 E786		ok	-	0	-	-
 E791		ok	-	0	-	-
 E795		ok	-	0	-	-
+E796		proposed	remove	0	dev-codeac: this is the old code icon, but nerd fonts 3 has a bear head here that does not fit in 7 pixels. without it, terminals can borrow the right one from another font	-
 E798		ok	-	0	-	-
 E79B		proposed	6 0 6 7 FE,C6,DE,DE,DE,C6,FE	0	dev-contao: still shows the netbeans cube, nerd fonts 3 uses this codepoint for contao, a c in a square	-
 E7A2		proposed	6 0 6 7 7C,7C,00,BA,82,FE,44	0	dev-couchdb: still shows the old terminal prompt, nerd fonts 3 uses this codepoint for couchdb, a couch	-
@@ -4576,31 +4578,39 @@ F89F		ok	-	0	-	-
 F8D6		ok	-	0	-	-
 F8D7		ok	-	0	-	-
 F8FE		ok	-	0	-	-
+FA7D	墳	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F057E	yes in chat on 2026-12-30
+FA7E	奄	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F057F	yes in chat on 2026-12-30
+FA7F	奔	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0580	yes in chat on 2026-12-30
+FA80	婢	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0581	yes in chat on 2026-12-30
+FAA8	直	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F05A9	yes in chat on 2026-12-30
+FAA9	睊	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F05AA	yes in chat on 2026-12-30
+FAB6	襁	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F05B7	yes in chat on 2026-12-30
+FABF	謹	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F05C0	yes in chat on 2026-12-30
 FB01	ﬁ	ok	-	0	-	-
 FB02	ﬂ	ok	-	0	-	-
-FB68	ﭨ	ok	-	0	shape is fine as the old nerd fonts 2 icon text shadow, but the codepoint is an arabic ligature or letter	-
-FBF1	ﯱ	ok	-	0	shape is fine as the old nerd fonts 2 icon network, but the codepoint is an arabic ligature or letter	-
-FC2E	ﰮ	ok	-	0	shape is fine as the old nerd fonts 2 icon arrow down bold box outline, but the codepoint is an arabic ligature or letter	-
-FC5B	ﱛ	ok	-	0	shape is fine as the old nerd fonts 2 icon volume plus, but the codepoint is an arabic ligature or letter	-
-FC5C	ﱜ	ok	-	0	shape is fine as the old nerd fonts 2 icon volume minus, but the codepoint is an arabic ligature or letter	-
-FC5D	ﱝ	ok	-	0	shape is fine as the old nerd fonts 2 icon volume mute, but the codepoint is an arabic ligature or letter	-
-FCCC	ﳌ	ok	-	0	shape is fine as the old nerd fonts 2 icon headphones off, but the codepoint is an arabic ligature or letter	-
-FCE4	ﳤ	ok	-	0	shape is fine as the old nerd fonts 2 icon pipe disconnected, but the codepoint is an arabic ligature or letter	-
-FD03	ﴃ	ok	-	0	shape is fine as the old nerd fonts 2 icon azure, but the codepoint is an arabic ligature or letter	-
-FD05	ﴅ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless, but the codepoint is an arabic ligature or letter	-
-FD06	ﴆ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 10, but the codepoint is an arabic ligature or letter	-
-FD07	ﴇ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 20, but the codepoint is an arabic ligature or letter	-
-FD08	ﴈ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 30, but the codepoint is an arabic ligature or letter	-
-FD09	ﴉ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 40, but the codepoint is an arabic ligature or letter	-
-FD0A	ﴊ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 50, but the codepoint is an arabic ligature or letter	-
-FD0B	ﴋ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 60, but the codepoint is an arabic ligature or letter	-
-FD0C	ﴌ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 70, but the codepoint is an arabic ligature or letter	-
-FD0D	ﴍ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 80, but the codepoint is an arabic ligature or letter	-
-FD0E	ﴎ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless 90, but the codepoint is an arabic ligature or letter	-
-FD0F	ﴏ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless alert, but the codepoint is an arabic ligature or letter	-
-FD10	ﴐ	ok	-	0	shape is fine as the old nerd fonts 2 icon battery charging wireless outline, but the codepoint is an arabic ligature or letter	-
-FD32	ﴲ	ok	-	0	shape is fine as the old nerd fonts 2 icon soccer field, but the codepoint is an arabic ligature or letter	-
-FD42	﵂	ok	-	0	shape is fine as the old nerd fonts 2 icon vuejs, but the codepoint is an arabic ligature or letter	-
+FB68	ﭨ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0669	yes in chat on 2026-12-30
+FBF1	ﯱ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F06F3	yes in chat on 2026-12-30
+FC2E	ﰮ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0730	yes in chat on 2026-12-30
+FC5B	ﱛ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F075D	yes in chat on 2026-12-30
+FC5C	ﱜ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F075E	yes in chat on 2026-12-30
+FC5D	ﱝ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F075F	yes in chat on 2026-12-30
+FCCC	ﳌ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F07CE	yes in chat on 2026-12-30
+FCE4	ﳤ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F07E6	yes in chat on 2026-12-30
+FD03	ﴃ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0805	yes in chat on 2026-12-30
+FD05	ﴅ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0807	yes in chat on 2026-12-30
+FD06	ﴆ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0808	yes in chat on 2026-12-30
+FD07	ﴇ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0809	yes in chat on 2026-12-30
+FD08	ﴈ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F080A	yes in chat on 2026-12-30
+FD09	ﴉ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F080B	yes in chat on 2026-12-30
+FD0A	ﴊ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F080C	yes in chat on 2026-12-30
+FD0B	ﴋ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F080D	yes in chat on 2026-12-30
+FD0C	ﴌ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F080E	yes in chat on 2026-12-30
+FD0D	ﴍ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F080F	yes in chat on 2026-12-30
+FD0E	ﴎ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0810	yes in chat on 2026-12-30
+FD0F	ﴏ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0811	yes in chat on 2026-12-30
+FD10	ﴐ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0812	yes in chat on 2026-12-30
+FD32	ﴲ	approved	remove	0	an old nerd fonts 2 icon on a real letter, now at U+F0834	yes in chat on 2026-12-30
+FD42	﵂	approved	remove	0	an old nerd fonts 2 icon on a real letter, and U+F0844 already has it	yes in chat on 2026-12-30
 FE00	-	ok	-	0	-	-
 FE01	-	ok	-	0	-	-
 FE02	-	ok	-	0	-	-
@@ -7843,16 +7853,46 @@ F04B2	󰒲	ok	-	0	-	-
 F051F	󰔟	ok	-	0	-	-
 F0559	󰕙	ok	-	0	-	-
 F0565	󰕥	ok	-	0	-	-
+F057E	󰕾	approved	6 0 6 7 04,22,EA,EA,EA,22,04	0	md-volume_high, moved here from U+FA7D	yes in chat on 2026-12-30
+F057F	󰕿	approved	6 0 5 3 20,E0,E0,E0,20	0	md-volume_low, moved here from U+FA7E	yes in chat on 2026-12-30
+F0580	󰖀	approved	6 0 5 5 20,E8,E8,E8,20	0	md-volume_medium, moved here from U+FA7F	yes in chat on 2026-12-30
+F0581	󰖁	approved	6 0 8 7 80,80,44,62,EA,EA,FA,32,0C,08,04,04	0	md-volume_off, moved here from U+FA80	yes in chat on 2026-12-30
+F05A9	󰖩	approved	6 1 7 6 78,84,30,48,00,30,30	0	md-wifi, moved here from U+FAA8	yes in chat on 2026-12-30
+F05AA	󰖪	approved	6 1 8 6 80,78,C4,30,68,10,30,38,08,04	0	md-wifi_off, moved here from U+FAA9	yes in chat on 2026-12-30
 F05AF	󰖯	ok	-	0	-	-
 F05B0	󰖰	ok	-	0	-	-
+F05B7	󰖷	approved	6 2 7 4 90,90,F0,60,60,60,60,60,60	0	md-wrench, moved here from U+FAB6	yes in chat on 2026-12-30
+F05C0	󰗀	approved	6 0 5 8 24,4A,89,52,34	0	md-xml, moved here from U+FABF	yes in chat on 2026-12-30
 F05C6	󰗆	ok	-	0	-	-
 F05CA	󰗊	ok	-	0	-	-
 F0645	󰙅	ok	-	0	-	-
+F0669	󰙩	approved	6 0 6 7 F8,20,2A,20,28,20,08	0	md-text_shadow, moved here from U+FB68	yes in chat on 2026-12-30
 F06A5	󰚥	ok	-	0	-	-
 F06A9	󰚩	ok	-	0	-	-
+F06F3	󰛳	approved	6 0 8 7 7C,FE,FE,FE,FE,FE,7C,10,38,FE,38	0	md-network, moved here from U+FBF1	yes in chat on 2026-12-30
 F072B	󰜫	ok	-	0	-	-
+F0730	󰜰	approved	6 0 7 7 FE,82,92,92,BA,92,82,FE	0	md-arrow_down_bold_box_outline, moved here from U+FC2E	yes in chat on 2026-12-30
 F073A	󰜺	ok	-	0	-	-
+F075D	󰝝	approved	6 0 5 7 20,E4,EE,E4,20	0	md-volume_plus, moved here from U+FC5B	yes in chat on 2026-12-30
+F075E	󰝞	approved	6 0 5 7 20,E0,EE,E0,20	0	md-volume_minus, moved here from U+FC5C	yes in chat on 2026-12-30
+F075F	󰝟	approved	6 1 6 6 80,50,70,70,78,14	0	md-volume_mute, moved here from U+FC5D	yes in chat on 2026-12-30
+F07CE	󰟎	approved	6 0 6 7 02,3C,4C,54,6C,6C,80	0	md-headphones_off, moved here from U+FCCC	yes in chat on 2026-12-30
 F07D4	󰟔	ok	-	0	-	-
+F07E6	󰟦	approved	6 0 6 7 80,F0,B8,00,3A,1E,02	0	md-pipe_disconnected, moved here from U+FCE4	yes in chat on 2026-12-30
+F0805	󰠅	approved	6 0 6 7 30,68,6C,EC,CE,C6,1E	0	md-microsoft_azure, moved here from U+FD03	yes in chat on 2026-12-30
+F0807	󰠇	approved	6 0 7 7 40,E4,E2,EA,EA,EA,E2,E4	0	md-battery_charging_wireless, moved here from U+FD05	yes in chat on 2026-12-30
+F0808	󰠈	approved	6 0 7 7 40,A4,A2,AA,AA,AA,A2,E4	0	md-battery_charging_wireless_10, moved here from U+FD06	yes in chat on 2026-12-30
+F0809	󰠉	approved	6 0 7 7 40,A4,A2,AA,AA,AA,E2,E4	0	md-battery_charging_wireless_20, moved here from U+FD07	yes in chat on 2026-12-30
+F080A	󰠊	approved	6 0 7 7 40,A4,A2,AA,AA,EA,E2,E4	0	md-battery_charging_wireless_30, moved here from U+FD08	yes in chat on 2026-12-30
+F080B	󰠋	approved	6 0 7 7 40,A4,A2,AA,AA,EA,E2,E4	0	md-battery_charging_wireless_40, moved here from U+FD09	yes in chat on 2026-12-30
+F080C	󰠌	approved	6 0 7 7 40,A4,A2,AA,EA,EA,E2,E4	0	md-battery_charging_wireless_50, moved here from U+FD0A	yes in chat on 2026-12-30
+F080D	󰠍	approved	6 0 7 7 40,A4,A2,EA,EA,EA,E2,E4	0	md-battery_charging_wireless_60, moved here from U+FD0B	yes in chat on 2026-12-30
+F080E	󰠎	approved	6 0 7 7 40,A4,A2,EA,EA,EA,E2,E4	0	md-battery_charging_wireless_70, moved here from U+FD0C	yes in chat on 2026-12-30
+F080F	󰠏	approved	6 0 7 7 40,A4,E2,EA,EA,EA,E2,E4	0	md-battery_charging_wireless_80, moved here from U+FD0D	yes in chat on 2026-12-30
+F0810	󰠐	approved	6 0 7 7 40,A4,E2,EA,EA,EA,E2,E4	0	md-battery_charging_wireless_90, moved here from U+FD0E	yes in chat on 2026-12-30
+F0811	󰠑	approved	6 0 7 7 40,E4,A2,AA,AA,EA,A2,E4	0	md-battery_charging_wireless_alert, moved here from U+FD0F	yes in chat on 2026-12-30
+F0812	󰠒	approved	6 0 7 7 40,A4,A2,AA,AA,AA,A2,E4	0	md-battery_charging_wireless_outline, moved here from U+FD10	yes in chat on 2026-12-30
+F0834	󰠴	approved	6 0 5 7 FE,92,D6,92,FE	0	md-soccer_field, moved here from U+FD32	yes in chat on 2026-12-30
 F0844	󰡄	ok	-	0	-	-
 F086F	󰡯	ok	-	0	-	-
 F08AC	󰢬	ok	-	0	-	-
@@ -7898,6 +7938,7 @@ F19FC	󱧼	ok	-	0	-	-
 33FA	㏺	ok	-	0	gains a bar, and one stem pixel moves to meet it	-
 FF17	７	ok	-	0	gains a bar, and one stem pixel moves to meet it	-
 1CCF7	𜳷	ok	-	0	only the seven gains a bar	-
+1E0A7	𞂧	approved	remove	0	blank and unassigned in unicode, probably a typo for U+1F0A7, which is already here	yes in chat on 2026-12-30
 1F0A7	🂧	ok	-	0	only the seven gains a bar	-
 1F0B7	🂷	ok	-	0	only the seven gains a bar	-
 1F0C7	🃇	ok	-	0	only the seven gains a bar	-
