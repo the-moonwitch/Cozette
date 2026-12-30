@@ -2242,8 +2242,8 @@
 2320	⌠	ok	-	0	-	-
 2321	⌡	ok	-	0	-	-
 2328	⌨	approved	6 0 6 7 FE,AA,FE,AA,FE,82,FE	1	seven pixels only fit two rows of keys and a space bar, so the keys are cut out of a solid board	-
-2329	〈	proposed	12 3 8 6 04,08,10,20,40,80,40,20,10,08,04	2	a wide chevron that crosses both cells	-
-232A	〉	proposed	12 3 8 6 80,40,20,10,08,04,08,10,20,40,80	2	a wide chevron that crosses both cells	-
+2329	〈	approved	12 3 8 6 04,08,10,20,40,80,40,20,10,08,04	2	a wide chevron that crosses both cells	yes in chat on 2026-12-30
+232A	〉	approved	12 3 8 6 80,40,20,10,08,04,08,10,20,40,80	2	a wide chevron that crosses both cells	yes in chat on 2026-12-30
 2335	⌵	ok	-	0	-	-
 2336	⌶	ok	-	0	-	-
 2337	⌷	ok	-	0	-	-
