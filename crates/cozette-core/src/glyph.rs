@@ -7,6 +7,15 @@ pub type GlyphMap = BTreeMap<u32, Glyph>;
 /// Drawings for several characters in a row, by those characters.
 pub type LigatureMap = BTreeMap<Vec<u32>, Glyph>;
 
+/// Everything Cozette is drawn as.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GlyphSet {
+    pub base: GlyphMap,
+    /// By name. A variant only has the glyphs that are different from the base font.
+    pub variants: BTreeMap<String, GlyphMap>,
+    pub ligatures: LigatureMap,
+}
+
 /// A bitmap glyph, cropped to its ink.
 ///
 /// Coordinates are pixels relative to the origin: `x` grows to the right, `y` grows upwards, and

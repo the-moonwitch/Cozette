@@ -95,13 +95,12 @@ fn check_family(font: &Font) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Glyph, font::Weight, glyph_set::GlyphSet};
+    use crate::{Glyph, drawings, font::Weight};
 
     #[test]
     fn building_twice_gives_the_same_bytes() {
-        let baseline = GlyphSet::parse(include_str!("../../../review/baseline.txt")).unwrap();
         let subset = PsfSubset::parse(include_str!("../../../psf-subset.txt")).unwrap();
-        let font = Font::new("Cozette", baseline.base);
+        let font = Font::new("Cozette", drawings::all().base);
         // Brotli takes most of a minute on the whole font without optimizations.
         let small = Font {
             glyphs: font

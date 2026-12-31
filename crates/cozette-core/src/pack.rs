@@ -2,15 +2,17 @@
 //!
 //! Underneath the compression it's text. `= folder` and the name of a Unicode block start a
 //! folder, and each of its files has a line with the codepoint, its name and the glyph. Files that
-//! aren't called what [`source::path`] would call them have that at the end. In the folder with the
-//! ligatures, the lines are just the file name and the glyph. After a line with `---` comes the list
-//! of characters for console fonts.
+//! aren't called what [`source::file_name`] would call them have that at the end. In the folder with
+//! the ligatures, the lines are just the file name and the glyph. After a line with `---` comes the
+//! list of characters for console fonts.
+//!
+//! A glyph is `advance left top width rows`, with rows as comma-separated hex, left-aligned to whole
+//! bytes. Blank glyphs have `-` for rows.
 
 use std::{collections::BTreeMap, fmt::Write as _};
 
 use crate::{
     Glyph, GlyphSet, PsfSubset,
-    glyph_set::{parse_glyph, write_glyph},
     source::{self, Place},
 };
 
@@ -117,6 +119,56 @@ pub fn write<'a>(
     Ok(compressed)
 }
 
+fn write_glyph(out: &mut String, glyph: &Glyph) {
+    write!(
+        out,
+        "{} {} {} {} ",
+        glyph.advance(),
+        glyph.left(),
+        glyph.top(),
+        glyph.width()
+    )
+    .unwrap();
+    if glyph.is_blank() {
+        out.push('-');
+    }
+    let digits = usize::from(glyph.width()).div_ceil(8) * 2;
+    for (index, bits) in glyph.rows().iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!("{bits:08X}")[..digits]);
+    }
+}
+
+/// Reads what [`write_glyph`] writes. Returns `None` if it's malformed or not cropped to its ink.
+fn parse_glyph(text: &str) -> Option<Glyph> {
+    let mut fields = text.split(' ');
+    let advance = fields.next()?.parse().ok()?;
+    let left: i32 = fields.next()?.parse().ok()?;
+    let top: i32 = fields.next()?.parse().ok()?;
+    let width: u8 = fields.next()?.parse().ok()?;
+    let rows = fields.next()?;
+    if fields.next().is_some() {
+        return None;
+    }
+    let rows: Vec<&str> = rows.split(',').filter(|&row| row != "-").collect();
+    let mut pixels = Vec::new();
+    for (y, row) in (0i32..).zip(&rows) {
+        let bits = u32::from_str_radix(row, 16)
+            .ok()?
+            .checked_shl(32u32.checked_sub(row.len() as u32 * 4)?)?;
+        pixels.extend(
+            (0..32)
+                .filter(|x| bits & (1 << (31 - x)) != 0)
+                .map(|x| (left + x, top - y)),
+        );
+    }
+    let glyph = Glyph::from_pixels(advance, &pixels)?;
+    let crop = (glyph.left().into(), glyph.top().into(), glyph.width());
+    (crop == (left, top, width) && glyph.height() == rows.len()).then_some(glyph)
+}
+
 /// What comes after the codepoint in a file name.
 fn own_name(file: &str) -> &str {
     let stem = file.strip_suffix(".txt").unwrap_or(file);
@@ -190,6 +242,27 @@ fn read_entry(folder: &str, block: &str, line: &str) -> Option<Entry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn glyphs_round_trip_with_overhangs_blanks_and_two_cells() {
+        for (advance, ink) in [
+            (6, &[][..]),
+            (6, &[(-1, -3), (5, 7)]),
+            (12, &[(0, 0), (11, 9)]),
+        ] {
+            let glyph = Glyph::from_pixels(advance, ink).unwrap();
+            let mut text = String::new();
+            write_glyph(&mut text, &glyph);
+            assert_eq!(parse_glyph(&text), Some(glyph), "{text}");
+        }
+    }
+
+    #[test]
+    fn glyphs_that_are_not_cropped_to_their_ink_are_rejected() {
+        assert!(parse_glyph("6 1 0 5 F8").is_some());
+        assert!(parse_glyph("6 1 0 5 78").is_none());
+        assert!(parse_glyph("6 1 0 5 F8,00").is_none());
+    }
 
     #[test]
     fn files_come_back_with_their_paths_and_names() {

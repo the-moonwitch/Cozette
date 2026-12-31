@@ -146,23 +146,9 @@ If you change the code too, please run `cargo fmt --all`,
 
 ## How review works
 
-Every glyph gets looked at before it goes into the font. For a pull request with a few
-glyphs that happens right there in the comments, and there's nothing else you need to do. The
-_Checks_ of your pull request also have a summary that shows every glyph you changed, before
-and after.
-
-For big batches of changes there's a review page, which shows each glyph before and
-after, alone and next to other text:
-
-```console
-$ cargo run --release -- review serve
-```
-
-It keeps track in the `review` folder. `baseline.txt` is how the font looked when it moved
-from FontForge to text files, and `glyphs.tsv` has a decision for every glyph in it.
-`review apply` puts the approved changes into `glyphs` and `variants`, and `review check` complains
-about everything that's undecided or was changed without being approved. Please don't
-edit either file by hand.
+Someone looks at every glyph before it goes into the font, and leaves comments on your pull
+request if anything should change. The _Checks_ of the pull request have a summary that shows
+every glyph you changed, before and after.
 
 ## Making a release
 

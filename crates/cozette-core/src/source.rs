@@ -222,29 +222,7 @@ fn check_ligature(text: &[u32], glyph: &Glyph) -> Result<(), String> {
     Ok(())
 }
 
-/// Where a glyph's file goes. `variant` is `None` for the base font. `name` overrides the Unicode
-/// name, which private use characters don't have.
-pub fn path(variant: Option<&str>, codepoint: u32, name: Option<&str>) -> String {
-    let root = match variant {
-        Some(variant) => format!("variants/{variant}"),
-        None => "glyphs".into(),
-    };
-    let block = fontoxide_unicodedata::block(codepoint);
-    // Blocks start at multiples of 16.
-    let start = (0..=codepoint >> 4)
-        .rev()
-        .map(|column| column << 4)
-        .take_while(|&first| fontoxide_unicodedata::block(first) == block)
-        .last()
-        .unwrap_or(codepoint);
-    let folder = format!("{start:04X}-{}", slug(block));
-    let name = match name {
-        Some(name) => name.into(),
-        None => fontoxide_unicodedata::name(codepoint).unwrap_or_default(),
-    };
-    format!("{root}/{folder}/{}", file_name(codepoint, &name))
-}
-
+/// What a glyph's file is usually called.
 pub(crate) fn file_name(codepoint: u32, name: &str) -> String {
     let dash = if name.is_empty() { "" } else { "-" };
     format!("{codepoint:04X}{dash}{}.txt", slug(name))
@@ -262,10 +240,11 @@ fn slug(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::drawings;
 
     #[test]
-    fn every_baseline_glyph_survives_being_drawn_and_read_back() {
-        let set = GlyphSet::parse(include_str!("../../../review/baseline.txt")).unwrap();
+    fn every_glyph_survives_being_drawn_and_read_back() {
+        let set = drawings::all();
         let variants = set.variants.values().flatten();
         for (codepoint, glyph) in set.base.iter().chain(variants) {
             let text = draw(glyph);

@@ -3,7 +3,6 @@
 pub mod font;
 pub mod format;
 pub mod glyph;
-pub mod glyph_set;
 pub mod pack;
 pub mod psf;
 pub mod recipe;
@@ -12,12 +11,13 @@ pub mod width;
 
 mod bdf;
 mod common;
+#[cfg(test)]
+mod drawings;
 mod opentype;
 
 pub use font::Font;
 pub use format::{Format, build};
-pub use glyph::{Glyph, GlyphMap};
-pub use glyph_set::GlyphSet;
+pub use glyph::{Glyph, GlyphMap, GlyphSet};
 pub use opentype::ligature;
 pub use psf::PsfSubset;
 pub use recipe::Recipe;
