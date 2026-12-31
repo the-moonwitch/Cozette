@@ -200,7 +200,7 @@ mod tests {
 
     #[test]
     fn every_baseline_glyph_traces_back_to_its_pixels() {
-        let baseline = GlyphSet::parse(include_str!("../../../review/baseline.txt")).unwrap();
+        let baseline = GlyphSet::parse(include_str!("../../../../review/baseline.txt")).unwrap();
         for glyph in baseline.base.values() {
             check(glyph, &trace(glyph));
             let bold = glyph.emboldened();

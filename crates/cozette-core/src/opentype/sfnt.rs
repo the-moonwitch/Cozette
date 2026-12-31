@@ -18,15 +18,14 @@ use write_fonts::{
     types::{Fixed, GlyphId, LongDateTime, NameId, Tag, Version16Dot16},
 };
 
+use super::{coverage, ligature};
 use crate::{
     Font, Glyph,
-    common::{UNDERLINE_GAP, UNDERLINE_THICKNESS, ink_height},
-    coverage,
+    common::{UNDERLINE_GAP, UNDERLINE_THICKNESS, glyph_name, ink_height},
     font::{
         ASCENT, CELL_WIDTH, COPYRIGHT, CREATED, DESCENT, FOUNDRY, LICENSE, LICENSE_URL, RELEASED,
         URL, VERSION, Weight,
     },
-    ligature,
 };
 
 /// Font units per 1x pixel. Pixel edges are whole units at 1x and at 2x.
@@ -37,22 +36,21 @@ pub const UNDERLINE_POSITION: i16 = -(UNDERLINE_GAP as i16) * PIXEL;
 
 /// Extremes over all inked glyphs, in the font's own pixels. `right` and `top` are the far edges.
 #[derive(Default)]
-pub struct Bounds {
-    pub left: i16,
-    pub right: i16,
-    pub bottom: i16,
-    pub top: i16,
-    pub max_advance: u8,
-    pub min_right_bearing: i16,
+struct Bounds {
+    left: i16,
+    right: i16,
+    bottom: i16,
+    top: i16,
+    min_right_bearing: i16,
 }
 
 /// A font together with its glyph order: `.notdef`, then every codepoint in ascending order, then
 /// the parts of each ligature.
 pub struct Face<'a> {
-    pub font: &'a Font,
+    font: &'a Font,
     /// Font units per pixel of `font`, which may be a doubled one.
     pub unit: i16,
-    pub bounds: Bounds,
+    bounds: Bounds,
     notdef: Glyph,
 }
 
@@ -82,7 +80,6 @@ impl<'a> Face<'a> {
                     right,
                     bottom: top - glyph.height() as i16,
                     top,
-                    max_advance: glyph.advance(),
                     min_right_bearing: i16::from(glyph.advance()) - right,
                 }
             })
@@ -91,7 +88,6 @@ impl<'a> Face<'a> {
                 right: a.right.max(b.right),
                 bottom: a.bottom.min(b.bottom),
                 top: a.top.max(b.top),
-                max_advance: a.max_advance.max(b.max_advance),
                 min_right_bearing: a.min_right_bearing.min(b.min_right_bearing),
             })
             .unwrap_or_default();
@@ -105,17 +101,54 @@ impl<'a> Face<'a> {
             .chain(self.font.ligatures.values().flatten())
     }
 
+    /// PostScript names in glyph order, except for `.notdef`.
+    pub fn glyph_names(&self) -> impl Iterator<Item = String> {
+        let parts = self.font.ligatures.keys().flat_map(|text| {
+            let all: Vec<_> = text.iter().map(|&c| glyph_name(c)).collect();
+            let joined = all.join("_");
+            // Readers ignore what comes after the first dot, so copying text out of a PDF still
+            // gives the characters.
+            (0..)
+                .zip(all)
+                .map(move |(index, name): (usize, _)| format!("{name}.{joined}.{index}"))
+        });
+        let characters = self.font.glyphs.keys().map(|&c| glyph_name(c));
+        characters.chain(parts)
+    }
+
+    /// Index of a character's glyph.
+    fn glyph_id(&self, codepoint: u32) -> u16 {
+        1 + self.font.glyphs.range(..codepoint).count() as u16
+    }
+
     pub fn glyph_count(&self) -> usize {
         self.first_ligature_part() + self.font.ligatures.values().map(Vec::len).sum::<usize>()
     }
 
     /// Index of the first glyph that belongs to a ligature.
-    pub fn first_ligature_part(&self) -> usize {
+    fn first_ligature_part(&self) -> usize {
         1 + self.font.glyphs.len()
     }
 
     pub fn advance(&self, glyph: &Glyph) -> u16 {
         u16::from(glyph.advance()) * self.unit.cast_unsigned()
+    }
+
+    pub fn max_advance(&self) -> u16 {
+        let advances = self.glyphs().map(|glyph| self.advance(glyph));
+        advances.max().unwrap_or_default()
+    }
+
+    /// Left, bottom, right and top of the box around all the ink, in font units.
+    pub fn ink_box(&self) -> [i16; 4] {
+        let Bounds {
+            left,
+            bottom,
+            right,
+            top,
+            ..
+        } = self.bounds;
+        [left, bottom, right, top].map(|edge| edge * self.unit)
     }
 
     pub fn postscript_name(&self) -> String {
@@ -170,7 +203,11 @@ impl<'a> Face<'a> {
                 .add_table(&self.name())?
                 .add_table(&self.post())?;
             if !self.font.ligatures.is_empty() {
-                builder.add_table(&ligature::substitutions(self))?;
+                builder.add_table(&ligature::substitutions(
+                    self.font,
+                    |codepoint| self.glyph_id(codepoint),
+                    self.first_ligature_part() as u16,
+                ))?;
             }
             Ok(())
         };
@@ -179,6 +216,7 @@ impl<'a> Face<'a> {
     }
 
     fn head(&self, extra_flags: Flags, loca_format: LocaFormat) -> Head {
+        let [x_min, y_min, x_max, y_max] = self.ink_box();
         Head {
             font_revision: revision(),
             checksum_adjustment: 0, // the builder fills this in
@@ -189,10 +227,10 @@ impl<'a> Face<'a> {
             units_per_em: UNITS_PER_EM,
             created: midnight(CREATED),
             modified: midnight(RELEASED),
-            x_min: self.bounds.left * self.unit,
-            y_min: self.bounds.bottom * self.unit,
-            x_max: self.bounds.right * self.unit,
-            y_max: self.bounds.top * self.unit,
+            x_min,
+            y_min,
+            x_max,
+            y_max,
             mac_style: match self.font.weight {
                 Weight::Regular => MacStyle::empty(),
                 Weight::Bold => MacStyle::BOLD,
@@ -204,12 +242,11 @@ impl<'a> Face<'a> {
     }
 
     fn hhea(&self) -> Hhea {
-        let widest = self.glyphs().map(|glyph| self.advance(glyph)).max();
         Hhea {
             ascender: (i16::from(ASCENT) * PIXEL).into(),
             descender: (-i16::from(DESCENT) * PIXEL).into(),
             line_gap: 0.into(),
-            advance_width_max: widest.unwrap_or_default().into(),
+            advance_width_max: self.max_advance().into(),
             min_left_side_bearing: (self.bounds.left * self.unit).into(),
             min_right_side_bearing: (self.bounds.min_right_bearing * self.unit).into(),
             x_max_extent: (self.bounds.right * self.unit).into(),

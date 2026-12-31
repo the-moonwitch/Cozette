@@ -1,19 +1,18 @@
 //! The `CFF ` table. `write-fonts` can't write one, but a font without hints, subroutines or
 //! curves only needs a small part of the format.
 
-use crate::{
-    common::{UNDERLINE_THICKNESS, glyph_name, ligature_part_name},
-    font::CELL_WIDTH,
+use super::{
     sfnt::{Face, PIXEL, UNDERLINE_POSITION, UNITS_PER_EM},
     trace::{Contour, trace},
 };
+use crate::{Font, common::UNDERLINE_THICKNESS, font::CELL_WIDTH};
 
 /// Strings below this id are built into the format.
 const FIRST_CUSTOM_STRING: u16 = 391;
 /// Type 2 charstrings may only push this many numbers before an operator.
 const MAX_STACK: usize = 48;
 
-pub fn write(face: &Face) -> Vec<u8> {
+pub fn write(font: &Font, face: &Face) -> Vec<u8> {
     let default_width = i16::from(CELL_WIDTH) * PIXEL;
     let charstrings: Vec<_> = face
         .glyphs()
@@ -25,16 +24,13 @@ pub fn write(face: &Face) -> Vec<u8> {
         .collect();
 
     let mut strings = vec![
-        face.font.full_name().into_bytes(),
-        face.font.family.clone().into_bytes(),
-        face.font.style().as_bytes().to_vec(),
+        font.full_name().into_bytes(),
+        font.family.clone().into_bytes(),
+        font.style().as_bytes().to_vec(),
     ];
     let [full_name, family, weight] = [0, 1, 2].map(|i| FIRST_CUSTOM_STRING + i);
     let first_glyph_name = FIRST_CUSTOM_STRING + strings.len() as u16;
-    strings.extend(face.font.glyphs.keys().map(|&c| glyph_name(c).into_bytes()));
-    for text in face.font.ligatures.keys() {
-        strings.extend((0..text.len()).map(|i| ligature_part_name(text, i).into_bytes()));
-    }
+    strings.extend(face.glyph_names().map(String::into_bytes));
 
     // One run of names covers every glyph after .notdef, which isn't listed.
     let mut charset = vec![2];
@@ -51,7 +47,6 @@ pub fn write(face: &Face) -> Vec<u8> {
     let strings = index(&strings);
     let global_subroutines = index(&[]);
 
-    let bounds = &face.bounds;
     let top_dict = |charset_at: usize, charstrings_at: usize, private_at: usize| {
         let mut dict = Vec::new();
         let mut entry = |operands: &[i16], operator: &[u8]| {
@@ -68,8 +63,7 @@ pub fn write(face: &Face) -> Vec<u8> {
         let thickness = i16::from(UNDERLINE_THICKNESS) * PIXEL;
         entry(&[UNDERLINE_POSITION - thickness / 2], &[12, 3]);
         entry(&[thickness], &[12, 4]);
-        let bbox = [bounds.left, bounds.bottom, bounds.right, bounds.top];
-        entry(&bbox.map(|edge| edge * face.unit), &[5]);
+        entry(&face.ink_box(), &[5]);
         // FontMatrix. Readers assume 1000 units per em without it, whatever head says.
         let scale = real(&format!("{:.12}", 1.0 / f64::from(UNITS_PER_EM)));
         let zero = [139];

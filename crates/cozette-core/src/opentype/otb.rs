@@ -3,7 +3,8 @@ use write_fonts::{
     types::Tag,
 };
 
-use crate::{Font, sfnt::Face};
+use super::sfnt::Face;
+use crate::Font;
 
 /// Writes an OpenType bitmap font: one 1-bit strike in `EBLC`/`EBDT` and no outlines.
 ///
@@ -12,7 +13,7 @@ use crate::{Font, sfnt::Face};
 /// treat the zero-length table as "no outlines" and offer the strike as a fixed size.
 pub fn write(font: &Font) -> Result<Vec<u8>, String> {
     let face = Face::new(font)?;
-    let (location, data) = strike(&face)?;
+    let (location, data) = strike(font, &face)?;
     let mut tables = face.tables(Flags::empty(), LocaFormat::Short, face.truetype_maxp(0, 0))?;
     tables
         .add_raw(Tag::new(b"EBLC"), location)
@@ -23,12 +24,11 @@ pub fn write(font: &Font) -> Result<Vec<u8>, String> {
 }
 
 /// The `EBLC` and `EBDT` tables.
-fn strike(face: &Face) -> Result<(Vec<u8>, Vec<u8>), String> {
+fn strike(font: &Font, face: &Face) -> Result<(Vec<u8>, Vec<u8>), String> {
     const VERSION: u32 = 0x0002_0000;
     // Small metrics followed by byte-aligned rows.
     const IMAGE_FORMAT: u16 = 1;
 
-    let font = face.font;
     let mut data = VERSION.to_be_bytes().to_vec();
     let mut offsets = Vec::with_capacity(face.glyph_count() + 1);
     let images_start = data.len();
@@ -50,12 +50,13 @@ fn strike(face: &Face) -> Result<(Vec<u8>, Vec<u8>), String> {
     offsets.push((data.len() - images_start) as u32);
 
     let last_glyph = face.glyph_count() as u16 - 1;
-    let bounds = &face.bounds;
-    let narrow = |pixels: i16| pixels.clamp(i8::MIN.into(), i8::MAX.into()) as i8;
+    let [_, bottom, _, top] = face.ink_box();
+    // Strikes are measured in pixels, and don't have room for more than this.
+    let pixels = |units: i16| (units / face.unit).clamp(i8::MIN.into(), i8::MAX.into()) as i8;
     let horizontal = [
         font.ascent().cast_signed(),
         -font.descent().cast_signed(),
-        bounds.max_advance.cast_signed(),
+        pixels(face.max_advance().cast_signed()),
         1, // caret slope numerator: upright
         0, // caret slope denominator
         0, // caret offset
@@ -63,8 +64,8 @@ fn strike(face: &Face) -> Result<(Vec<u8>, Vec<u8>), String> {
         // font's widest advance, and xterm makes its cells from that, so overhang can't go here.
         0,
         0,
-        narrow(bounds.top),
-        narrow(bounds.bottom),
+        pixels(top),
+        pixels(bottom),
         0,
         0,
     ]

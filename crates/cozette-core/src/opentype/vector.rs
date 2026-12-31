@@ -11,7 +11,8 @@ use write_fonts::{
     types::Tag,
 };
 
-use crate::{Font, cff, sfnt::Face, trace::trace};
+use super::{cff, sfnt::Face, trace::trace};
+use crate::Font;
 
 pub fn write_ttf(font: &Font) -> Result<Vec<u8>, String> {
     truetype(font, Flags::empty())
@@ -26,7 +27,7 @@ pub fn write_otf(font: &Font) -> Result<Vec<u8>, String> {
     let face = Face::new(font)?;
     let maxp = Maxp::new(face.glyph_count() as u16);
     let mut tables = face.tables(Flags::empty(), LocaFormat::Short, maxp)?;
-    tables.add_raw(Tag::new(b"CFF "), cff::write(&face));
+    tables.add_raw(Tag::new(b"CFF "), cff::write(font, &face));
     add_gasp(&mut tables, font)?;
     Ok(tables.build())
 }

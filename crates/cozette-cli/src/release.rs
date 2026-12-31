@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fs, path::Path};
 use cozette_core::{Format, GlyphSet, PsfSubset, Recipe, font::Weight};
 use cozette_verify::{Expected, Problem};
 
-use crate::build::save;
+use crate::output::save;
 
 /// One recipe for each file.
 fn recipes() -> impl Iterator<Item = Recipe> {

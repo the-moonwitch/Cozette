@@ -26,7 +26,7 @@ use write_fonts::{
     types::{GlyphId16, Tag},
 };
 
-use crate::{Font, sfnt::Face};
+use crate::Font;
 
 /// What longer operators are made of. A ligature next to one of these stays plain, because it's
 /// only a piece of something like `<=>` or `->>`.
@@ -39,23 +39,25 @@ pub fn max_context(font: &Font) -> u16 {
 }
 
 /// The `GSUB` table. The font has to have every character its ligatures are for.
-pub fn substitutions(face: &Face) -> Gsub {
-    let glyphs = &face.font.glyphs;
-    let id = |codepoint: u32| GlyphId16::new(1 + glyphs.range(..codepoint).count() as u16);
+///
+/// `glyph_id` says where the font keeps a character's glyph. The ligatures' own glyphs start at
+/// `first_part`, in the order the font lists them.
+pub fn substitutions(font: &Font, glyph_id: impl Fn(u32) -> u16, first_part: u16) -> Gsub {
+    let id = |codepoint| GlyphId16::new(glyph_id(codepoint));
     let only = |glyph: GlyphId16| CoverageTable::from_iter([glyph]);
     let operators: CoverageTable = OPERATORS
         .chars()
         .map(u32::from)
-        .filter(|codepoint| glyphs.contains_key(codepoint))
+        .filter(|codepoint| font.glyphs.contains_key(codepoint))
         .map(id)
         .collect();
 
-    let mut part = face.first_ligature_part() as u16;
+    let mut part = first_part;
     // The rules go in the first lookup, which is the only one the feature mentions. The rest say
     // what to swap, one for each part, since the same character can need a different one each time.
     let mut swaps = Vec::new();
     let mut ligatures = Vec::new();
-    for text in face.font.ligatures.keys() {
+    for text in font.ligatures.keys() {
         let characters: Vec<_> = text.iter().map(|&codepoint| id(codepoint)).collect();
         let mut records = Vec::new();
         for (index, &character) in (0..).zip(&characters) {

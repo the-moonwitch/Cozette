@@ -43,10 +43,7 @@ pub fn print(new: &Sources, since: &str, png: Option<&Path>) -> Result<(), Strin
     if let Some(path) = png
         && let Some(sheet) = Sheet::new(&glyphs.base, &sections)
     {
-        images::write_png(path, sheet.width, &sheet.pixels, &COLORS)?;
-        // The markdown goes to stdout, so this can't.
-        let height = sheet.pixels.len() / sheet.width;
-        eprintln!("{} ({} x {height})", path.display(), sheet.width);
+        sheet.save(path)?;
     }
     Ok(())
 }
@@ -271,6 +268,14 @@ struct Sheet<'a> {
 }
 
 impl<'a> Sheet<'a> {
+    fn save(&self, path: &Path) -> Result<(), String> {
+        images::write_png(path, self.width, &self.pixels, &COLORS)?;
+        // The markdown goes to stdout, so this can't.
+        let height = self.pixels.len() / self.width;
+        eprintln!("{} ({} x {height})", path.display(), self.width);
+        Ok(())
+    }
+
     /// `font` is for the labels. `None` if there's nothing to show.
     fn new(font: &'a GlyphMap, sections: &[Section]) -> Option<Self> {
         let entries: Vec<(&str, &Entry)> = (sections.iter())

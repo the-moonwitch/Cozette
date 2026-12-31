@@ -4,7 +4,8 @@ use write_fonts::{
     types::{GlyphId, Tag},
 };
 
-use crate::{Font, vector};
+use super::vector;
+use crate::Font;
 
 /// The start of WOFF2's list of tags that are stored as an index. The rest aren't used here.
 const KNOWN_TAGS: [&[u8; 4]; 29] = [

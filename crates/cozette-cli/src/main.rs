@@ -2,6 +2,7 @@ mod build;
 mod changelog;
 mod images;
 mod lint;
+mod output;
 mod preview;
 mod release;
 mod scan;
@@ -150,7 +151,7 @@ fn inputs() -> Result<(GlyphSet, PsfSubset), String> {
 
 fn pack_sources(out: &Path) -> Result<(), String> {
     let packed = pack::write(Sources::read()?.files(), &read(PSF_SUBSET)?)?;
-    build::save(out, &packed)
+    output::save(out, &packed)
 }
 
 fn glyphs() -> Result<GlyphSet, String> {

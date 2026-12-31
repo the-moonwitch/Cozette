@@ -1,9 +1,6 @@
 //! `cozette build`: either a whole release or one font, described by flags or a recipe file.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::PathBuf};
 
 use clap::{
     ArgGroup,
@@ -11,7 +8,7 @@ use clap::{
 };
 use cozette_core::{Format, GlyphSet, PsfSubset, Recipe};
 
-use crate::release;
+use crate::{output::save, release};
 
 #[derive(clap::Args)]
 #[command(group(ArgGroup::new("what").required(true).args(["all", "recipe", "format"])))]
@@ -145,12 +142,6 @@ pub fn run(args: Args, glyphs: &GlyphSet, subset: &PsfSubset) -> Result<(), Stri
         &args.out.unwrap_or_else(|| recipe.file_name().into()),
         &bytes,
     )
-}
-
-pub fn save(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    println!("{} ({} KB)", path.display(), bytes.len().div_ceil(1024));
-    Ok(())
 }
 
 #[cfg(test)]

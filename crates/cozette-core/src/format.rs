@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::{Font, bdf, otb, psf, psf::PsfSubset, vector, woff2};
+use crate::{Font, bdf, opentype, psf, psf::PsfSubset};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -57,12 +57,12 @@ pub fn build(font: &Font, format: Format, psf_subset: &PsfSubset) -> Result<Vec<
         return Err(format!("{codepoint:#X} is not a Unicode character"));
     }
     match format {
-        Format::Otb => otb::write(font),
+        Format::Otb => opentype::write_otb(font),
         Format::Bdf => Ok(bdf::write(font).into_bytes()),
         Format::Psf => psf::write(font, psf_subset),
-        Format::Ttf => vector::write_ttf(font),
-        Format::Otf => vector::write_otf(font),
-        Format::Woff2 => woff2::write(font),
+        Format::Ttf => opentype::write_ttf(font),
+        Format::Otf => opentype::write_otf(font),
+        Format::Woff2 => opentype::write_woff2(font),
     }
 }
 
