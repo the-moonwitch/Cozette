@@ -3,11 +3,15 @@ import type { Cozette, Edit, Glyph, GlyphInfo } from "../builder.ts";
 import { same } from "./glyph.ts";
 import { recall, remember } from "./stored.ts";
 
-/** A glyph open in the editor. */
-export interface Doc {
+export interface Place {
+  /** Null for the base font. */
   variant: string | null;
   codepoint: number;
-  /** Every state since it was opened, oldest first. */
+}
+
+/** A glyph someone has drawn on. */
+interface Doc extends Place {
+  /** Every state since the font's own, oldest first. */
   history: Glyph[];
   /** Which of those is current; the ones after it can be redone. */
   at: number;
@@ -46,45 +50,44 @@ window.addEventListener("storage", ({ key }) => {
   listeners.forEach((listener) => listener());
 });
 
-type Place = Pick<Doc, "variant" | "codepoint">;
+export const sameplace = (a: Place, b: Place) => a.variant === b.variant && a.codepoint === b.codepoint;
 
-const isAt = (place: Place) => (doc: Doc) =>
-  doc.variant === place.variant && doc.codepoint === place.codepoint;
-
-export const glyphOf = (doc: Doc): Glyph => doc.history[doc.at]!;
+const docAt = (place: Place) => docs.find((doc) => sameplace(doc, place));
 
 export function sourceOf(font: Cozette, { variant, codepoint }: Place): GlyphInfo | undefined {
   return (variant === null ? font.glyphs : font.variants.get(variant))?.get(codepoint);
 }
 
-export function open(font: Cozette, place: Place) {
-  const source = sourceOf(font, place);
-  if (!source || docs.some(isAt(place))) return;
-  const { variant, codepoint } = place;
-  set([...docs, { variant, codepoint, history: [source.glyph], at: 0 }]);
+/** The glyph the way it's drawn now. */
+export function glyphAt(font: Cozette, place: Place): Glyph | undefined {
+  const doc = docAt(place);
+  return doc ? doc.history[doc.at] : sourceOf(font, place)?.glyph;
 }
 
-export const close = (place: Place) => set(docs.filter((doc) => !isAt(place)(doc)));
-
-export const reopen = (doc: Doc) => set([...docs.filter((other) => !isAt(doc)(other)), doc]);
-
-const update = (place: Place, change: (doc: Doc) => Doc) =>
-  set(docs.map((doc) => (isAt(place)(doc) ? change(doc) : doc)));
+/** How many steps there are to undo and to redo. */
+export function stepsAt(place: Place): [back: number, forward: number] {
+  const doc = docAt(place);
+  return doc ? [doc.at, doc.history.length - 1 - doc.at] : [0, 0];
+}
 
 /** `ongoing` folds the change into the one before it, so undo takes back a whole stroke. */
-export function change(place: Place, glyph: Glyph, ongoing = false) {
-  update(place, (doc) => {
-    if (same(glyphOf(doc), glyph)) return doc;
-    const history = [...doc.history.slice(0, ongoing ? doc.at : doc.at + 1), glyph].slice(-STEPS);
-    return { ...doc, history, at: history.length - 1 };
-  });
+export function change(font: Cozette, { variant, codepoint }: Place, glyph: Glyph, ongoing = false) {
+  const place = { variant, codepoint };
+  const source = sourceOf(font, place);
+  if (!source) return;
+  const doc = docAt(place) ?? { ...place, history: [source.glyph], at: 0 };
+  if (same(doc.history[doc.at]!, glyph)) return;
+  const history = [...doc.history.slice(0, ongoing ? doc.at : doc.at + 1), glyph].slice(-STEPS);
+  const next = { ...doc, history, at: history.length - 1 };
+  set([...docs.filter((other) => !sameplace(other, place)), next]);
 }
 
 export const step = (place: Place, by: number) =>
-  update(place, (doc) => ({
-    ...doc,
-    at: Math.max(0, Math.min(doc.history.length - 1, doc.at + by)),
-  }));
+  set(docs.map((doc) =>
+    sameplace(doc, place)
+      ? { ...doc, at: Math.max(0, Math.min(doc.history.length - 1, doc.at + by)) }
+      : doc,
+  ));
 
 export function useDocs(): { docs: Doc[]; kept: boolean } {
   const [, render] = useState(0);
@@ -96,12 +99,11 @@ export function useDocs(): { docs: Doc[]; kept: boolean } {
   return { docs, kept };
 }
 
-/** The open glyphs that are different from the font's. */
+/** The drawings that are different from the font's. */
 export function changed(font: Cozette, all: Doc[]): Edit[] {
-  return all.flatMap((doc) => {
-    const source = sourceOf(font, doc);
-    const glyph = glyphOf(doc);
-    if (!source || same(source.glyph, glyph)) return [];
-    return [{ variant: doc.variant, codepoint: doc.codepoint, glyph }];
+  return all.flatMap(({ variant, codepoint, history, at }) => {
+    const source = sourceOf(font, { variant, codepoint });
+    const glyph = history[at]!;
+    return source && !same(source.glyph, glyph) ? [{ variant, codepoint, glyph }] : [];
   });
 }

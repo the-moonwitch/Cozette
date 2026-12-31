@@ -9,7 +9,7 @@ export const MAX_WIDTH = 32;
 
 /** How much room terminals give a character, from `GlyphInfo.drawn`. */
 export function roomFor(drawn: number[]): string {
-  if (drawn.length > 1) return "1 cell, or 2 before a space";
+  if (drawn.length > 1) return "1 or 2 cells";
   if (drawn[0] === 0) return "no cell of its own";
   return drawn[0] === 1 ? "1 cell" : `${drawn[0]} cells`;
 }

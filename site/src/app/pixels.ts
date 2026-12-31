@@ -5,7 +5,7 @@ import { ASCENT } from "./glyph.ts";
 /** Colors are named after their css variables. */
 export type Ink =
   | "ink" | "dim" | "faint" | "line" | "lamp" | "heart" | "rose" | "leaf" | "sky" | "violet"
-  | "screen" | "well" | "grid" | "select" | "gone" | "added";
+  | "accent" | "screen" | "well" | "grid" | "select" | "gone" | "added";
 
 // Canvas pixels are written as whole integers, in memory order red, green, blue, alpha.
 const pack = (r: number, g: number, b: number, a = 255) =>
@@ -55,6 +55,15 @@ export class Raster {
     if (left >= right) return;
     for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
       this.data.fill(color, row * this.width + left, row * this.width + right);
+    }
+  }
+
+  /** Fills this with the part of another picture that starts at row `top`. */
+  copy(from: Raster, top: number) {
+    const width = Math.min(this.width, from.width);
+    for (let row = 0; row < Math.min(this.height, from.height - top); row++) {
+      const start = (top + row) * from.width;
+      this.data.set(from.data.subarray(start, start + width), row * this.width);
     }
   }
 

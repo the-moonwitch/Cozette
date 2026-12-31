@@ -44,7 +44,7 @@ async function visit(hash: string, options: { deviceScaleFactor?: number } = {})
     const url = request.url();
     if (!url.startsWith(site.url) && !/^(blob|data):/.test(url)) problems.push(url);
   });
-  await page.goto(`${site.url}#/${hash}`);
+  await page.goto(`${site.url}#${hash}`);
   await page.locator("main canvas").first().waitFor();
   return page;
 }
@@ -56,18 +56,26 @@ async function download(page: Page, button: string): Promise<{ name: string; pat
   return { name: file.suggestedFilename(), path: await file.path() };
 }
 
+/** Until what just happened on the page is also drawn. */
+const drawn = (page: Page) =>
+  page.evaluate(() => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    return promise;
+  });
+
 /** The ink of a glyph file, as the full 13 rows of a 6 pixel cell. */
 async function drawing(path: string): Promise<string[]> {
   const text = await Bun.file(join(root, path)).text();
   return text.trimEnd().split("\n").map((row) => row.replace(/[|+]/g, ""));
 }
 
-test("the demo draws a letter's own pixels", async () => {
+test("the sample text draws a letter's own pixels", async () => {
   const page = await visit("");
   await page.getByRole("radio", { name: "1x" }).check();
-  await page.getByLabel("sample text in Cozette").fill("A");
+  await page.getByLabel("sample text in your font").fill("A");
   const ink = () =>
-    page.locator(".demo .stage canvas").evaluate((canvas: HTMLCanvasElement) => {
+    page.locator(".text .stage canvas").evaluate((canvas: HTMLCanvasElement) => {
       const [padding, width, height] = [8, 7, 13];
       const { data } = canvas.getContext("2d")!.getImageData(padding, padding, width, height);
       const color = (at: number) => data.slice(at * 4, at * 4 + 4).join();
@@ -78,18 +86,20 @@ test("the demo draws a letter's own pixels", async () => {
       );
     });
   // The caret is in the next cell, so the text field has to let go of it first.
-  await page.getByLabel("sample text in Cozette").blur();
+  await page.getByLabel("sample text in your font").blur();
+  await drawn(page);
   const letter = await drawing("glyphs/0000-basic-latin/0041-latin-capital-letter-a.txt");
   expect(await ink()).toEqual(letter.map((row) => `${row}.`));
 
-  await page.getByRole("radio", { name: "bold" }).check();
+  await page.getByRole("checkbox", { name: "bold" }).check();
+  await drawn(page);
   expect(await ink()).toEqual(
     letter.map((row) => `${row}.`.replace(/#\./g, "##")),
   );
   await page.context().close();
 });
 
-test("ligatures show up in the previews, and only where they'd be in the font", async () => {
+test("ligatures show up in the sample text, and only where they'd be in the font", async () => {
   const [arrow, more] = [
     await drawing("ligatures/002D-003E-arrow.txt"),
     await drawing("glyphs/0000-basic-latin/003E-greater-than-sign.txt"),
@@ -99,12 +109,13 @@ test("ligatures show up in the previews, and only where they'd be in the font", 
 
   const page = await visit("");
   await page.getByRole("radio", { name: "1x" }).check();
-  const shows = async (typed: string, where: string, wanted: string[]) => {
-    const field = page.locator(`${where} textarea.ghost`);
+  const shows = async (typed: string, wanted: string[]) => {
+    const field = page.getByLabel("sample text in your font");
     await field.fill(typed);
     // The caret is drawn too, but only while the field has the focus.
     await field.blur();
-    const ink = await page.locator(`${where} .stage canvas`).evaluate(
+    await drawn(page);
+    const ink = await page.locator(".text .stage canvas").evaluate(
       (canvas: HTMLCanvasElement, [width, height]) => {
         const { data } = canvas.getContext("2d")!.getImageData(8, 8, width!, height!);
         const color = (at: number) => data.slice(at * 4, at * 4 + 4).join();
@@ -116,23 +127,17 @@ test("ligatures show up in the previews, and only where they'd be in the font", 
     );
     expect(ink).toEqual(wanted);
   };
-  await shows("->", ".demo", row(hyphen, more));
-  await page.getByRole("checkbox", { name: "ligatures" }).check();
-  await shows("->", ".demo", arrow);
-  await shows("->>", ".demo", row(hyphen, more, more));
-
-  await page.goto(`${site.url}#/build`);
+  await shows("->", row(hyphen, more));
   const toggle = page.getByRole("checkbox", { name: "ligatures" });
   await toggle.check();
-  await page.getByRole("radio", { name: "1x" }).check();
-  await shows("->", ".result", arrow);
+  await shows("->>", row(hyphen, more, more));
+  await shows("->", arrow);
   await page.getByText("build --format otb --family \"Cozette Custom\" --ligatures").waitFor();
   for (const format of ["bdf", "psf"]) {
     await page.getByRole("radio", { name: new RegExp(`^${format}`) }).check();
     expect(await toggle.isDisabled()).toBe(true);
-    await page.getByText(`${format} doesn't support ligatures`).waitFor();
-    await shows("->", ".result", row(hyphen, more));
-    expect(await page.getByRole("button", { name: `build ${format}` }).isEnabled()).toBe(true);
+    await shows("->", row(hyphen, more));
+    expect(await page.getByRole("button", { name: `download ${format}` }).isEnabled()).toBe(true);
   }
   await page.context().close();
 });
@@ -140,10 +145,11 @@ test("ligatures show up in the previews, and only where they'd be in the font", 
 test("nothing is blurred on screens with odd pixel ratios", async () => {
   for (const deviceScaleFactor of [1, 1.25, 1.5, 2.625]) {
     const page = await visit("", { deviceScaleFactor });
-    const text = page.getByLabel("sample text in Cozette");
+    const text = page.getByLabel("sample text in your font");
     await text.fill("The quick brown fox\njumps over the lazy dog");
     await text.blur();
-    for (const target of [".demo .stage", ".intro h1"]) {
+    await drawn(page);
+    for (const target of [".text .stage", "header h1"]) {
       const shot = await page.locator(target).screenshot();
       const colors = await page.evaluate(async (base64) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
@@ -161,36 +167,64 @@ test("nothing is blurred on screens with odd pixel ratios", async () => {
 });
 
 test("search finds glyphs by name, character and codepoint", async () => {
-  const page = await visit("glyphs");
+  const page = await visit("0041");
   const search = page.getByRole("searchbox", { name: "search" });
-  const details = page.getByRole("complementary", { name: "glyph details" });
+  const picked = async (codepoint: string, name: string) => {
+    const pane = page.getByRole("region", { name: codepoint });
+    await pane.getByText(name, { exact: true }).waitFor();
+  };
   for (const query of ["crescent moon", "🌙", "1f319", "U+1F319"]) {
+    await search.fill("letter b");
+    await picked("U+0042", "latin capital letter b");
     await search.fill(query);
-    await details.getByText("U+1F319", { exact: true }).waitFor();
-    await details.getByRole("heading", { name: "crescent moon" }).waitFor();
+    await picked("U+1F319", "crescent moon");
   }
   await search.fill("no such thing");
   await page.getByText("no matches").waitFor();
-
-  await page.goto(`${site.url}#/glyphs/crossed-seven/0037`);
-  await details.getByText("crossed-seven", { exact: true }).waitFor();
   await page.context().close();
 });
 
-test("the customizer downloads the file its command would build", async () => {
-  const page = await visit("build");
-  const everything = Number((await page.getByTestId("count").innerText()).replace(",", ""));
-  await page.getByRole("textbox", { name: "family name" }).fill("Tea Time");
+test("glyphs can be picked with the mouse, the keyboard and a link", async () => {
+  const page = await visit("bold/0040");
+  const picked = async (codepoint: string) => {
+    await page.getByRole("region", { name: codepoint }).waitFor();
+    const box = (await page.getByRole("option", { selected: true }).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  await picked("U+0040");
+  await page.getByText("commercial at, bold").waitFor();
+
+  const search = page.getByRole("searchbox", { name: "search" });
+  await search.fill("0067");
+  const [x, y] = await picked("U+0067");
+  await search.fill("0051");
+  await picked("U+0051");
+  await page.mouse.click(x, y);
+  await picked("U+0067");
+  await page.keyboard.press("ArrowRight");
+  await picked("U+0068");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await picked("U+0068");
+  await page.waitForURL(/#0068$/);
+  await page.context().close();
+});
+
+test("the page downloads the file its command would build", async () => {
+  const page = await visit("");
+  const glyphs = async () => parseInt((await page.getByTestId("count").innerText()).replace(",", ""));
+  const everything = await glyphs();
+  await page.getByRole("textbox", { name: "name" }).fill("Tea Time");
   await page.getByRole("checkbox", { name: "bold" }).check();
   await page.getByRole("checkbox", { name: "crossed-seven" }).check();
   await page.getByRole("checkbox", { name: "everything" }).uncheck();
   await page.getByRole("checkbox", { name: "cyrillic" }).check();
-  const count = Number(await page.getByTestId("count").innerText());
+  const count = await glyphs();
   expect(count).toBeGreaterThan(95);
   expect(count).toBeLessThan(everything);
 
-  const command = await page.locator(".command pre").innerText();
-  const { name, path } = await download(page, "build otb");
+  const command = await page.locator(".command code").innerText();
+  const { name, path } = await download(page, "download otb");
   expect(name).toBe("TeaTimeBold.otb");
   const out = join(folder, "command.otb");
   // Only what's after cargo's own arguments, so the test doesn't build the tool again.
@@ -200,14 +234,14 @@ test("the customizer downloads the file its command would build", async () => {
 
   await page.getByRole("textbox", { name: "ranges" }).fill("0020-007E, 9z");
   await page.getByRole("alert").getByText('"9z" isn\'t a range').waitFor();
-  expect(await page.getByRole("button", { name: "build otb" }).isDisabled()).toBe(true);
+  expect(await page.getByRole("button", { name: "download otb" }).isDisabled()).toBe(true);
 
   // A console font can't be bold, and has room for a selection.
   await page.getByRole("checkbox", { name: "everything" }).check();
   await page.getByRole("radio", { name: /^psf/ }).check();
   expect(await page.getByRole("checkbox", { name: "bold" }).isDisabled()).toBe(true);
-  await page.getByText(/^[1-9]\d\d characters\./).waitFor();
-  expect(await page.getByRole("button", { name: "build psf" }).isEnabled()).toBe(true);
+  await page.getByText(/^[1-9]\d\d characters$/).waitFor();
+  expect(await page.getByRole("button", { name: "download psf" }).isEnabled()).toBe(true);
   await page.context().close();
 });
 
@@ -218,7 +252,7 @@ function bdfGlyphs(text: string): Map<number, string> {
 }
 
 test("an edited glyph makes it into the font, alone", async () => {
-  const page = await visit("edit/0067");
+  const page = await visit("0067");
   const surface = page.getByRole("application", { name: /latin small letter g/ });
   const undo = page.getByRole("button", { name: "undo" });
   const { width } = (await surface.boundingBox())!;
@@ -238,21 +272,21 @@ test("an edited glyph makes it into the font, alone", async () => {
   await page.mouse.down();
   await surface.hover(at(-1, 8));
   await page.mouse.up();
-  await page.getByRole("button", { name: "right edge one pixel out" }).click();
+  await page.getByRole("slider", { name: "right cell edge" }).press("ArrowRight");
   await page.getByText("7 px wide").waitFor();
 
   await page.reload();
   await page.getByText("7 px wide").waitFor();
 
   const before = (await Bun.file(join(root, gPath)).text()).trimEnd().split("\n");
-  const drawn = [[-1, 8], [0, 8], [1, 8], [2, 8], [0, -1]];
+  const added = [[-1, 8], [0, 8], [1, 8], [2, 8], [0, -1]];
   const after = before.map((row, index) => {
     // One column more on the left for the overhang, and one on the right for the width.
     const characters = [".", ...row.slice(0, -1), ".", ...row.slice(-1)];
-    for (const [x, y] of drawn) if (9 - index === y) characters[x! < 0 ? 0 : x! + 2] = "#";
+    for (const [x, y] of added) if (9 - index === y) characters[x! < 0 ? 0 : x! + 2] = "#";
     return characters.join("");
   });
-  const { name, path } = await download(page, "download as zip");
+  const { name, path } = await download(page, "save as text files");
   expect(name).toBe("cozette-edits.zip");
 
   const checkout = join(folder, "checkout");
@@ -275,13 +309,12 @@ test("an edited glyph makes it into the font, alone", async () => {
   expect([...now].filter(([codepoint, glyph]) => old.get(codepoint) !== glyph).map(([c]) => c)).toEqual([0x67]);
   expect(now.get(0x67)).toContain("DWIDTH 7 0");
 
-  // The customizer builds the same font without the detour.
-  await page.goto(`${site.url}#/build`);
+  // The page builds the same font without the detour.
   await page.getByRole("radio", { name: /^bdf/ }).check();
-  const family = page.getByRole("textbox", { name: "family name" });
+  const family = page.getByRole("textbox", { name: "name" });
   expect(await family.inputValue()).toBe("Cozette Custom");
   await family.fill("Cozette");
-  const built = await download(page, "build bdf");
+  const built = await download(page, "download bdf");
   expect(await Bun.file(built.path).text()).toBe(edited);
   await page.context().close();
 });

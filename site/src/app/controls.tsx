@@ -1,4 +1,3 @@
-import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Pix } from "./Pix.tsx";
 
@@ -33,10 +32,9 @@ interface ToggleProps {
   checked: boolean;
   onChange(checked: boolean): void;
   disabled?: boolean;
-  children?: ComponentChildren;
 }
 
-export function Toggle({ label, checked, onChange, disabled, children }: ToggleProps) {
+export function Toggle({ label, checked, onChange, disabled }: ToggleProps) {
   return (
     <label class="toggle" data-disabled={disabled || undefined}>
       <input
@@ -46,10 +44,7 @@ export function Toggle({ label, checked, onChange, disabled, children }: ToggleP
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
       <Pix silent text={checked ? "[x]" : "[ ]"} />
-      <span>
-        <Pix text={label} />
-        {children && <small>{children}</small>}
-      </span>
+      <Pix text={label} />
     </label>
   );
 }

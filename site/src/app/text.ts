@@ -95,7 +95,10 @@ export function markup(source: string): Styled {
   return { text, styles };
 }
 
-/** Keeps colors on the text around an edit; what's typed takes the color it's typed next to. */
+/**
+ * Keeps colors on the text around an edit; what's typed takes the color it's typed next to. Text
+ * that replaces everything is plain.
+ */
 export function restyle(before: Styled, text: string): Styled {
   const old = before.text;
   let start = 0;
@@ -108,7 +111,7 @@ export function restyle(before: Styled, text: string): Styled {
   ) {
     end++;
   }
-  const near = before.styles[start - 1] ?? before.styles[start] ?? PLAIN;
+  const near = (start + end && (before.styles[start - 1] ?? before.styles[start])) || PLAIN;
   const typed = Array.from({ length: text.length - start - end }, () => near);
   return {
     text,

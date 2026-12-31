@@ -8,8 +8,6 @@ export interface Entry {
 
 export interface Section {
   title: string;
-  /** Unique, for the block menu. */
-  id: string;
   entries: Entry[];
 }
 
@@ -23,11 +21,10 @@ export function sections(font: Cozette): Section[] {
     if (entries) entries.push({ info, variant: null });
     else blocks.set(info.block, [{ info, variant: null }]);
   }
-  const base = [...blocks].map(([block, entries]) => ({ title: block, id: block, entries }));
+  const base = [...blocks].map(([block, entries]) => ({ title: block, entries }));
   // A variant is a handful of glyphs from many blocks, so it stays in one piece.
   const variants = [...font.variants].map(([name, glyphs]) => ({
-    title: `${name} variant`,
-    id: `variant ${name}`,
+    title: `drawn for ${name}`,
     entries: sorted(glyphs).map((info) => ({ info, variant: name })),
   }));
   return [...base, ...variants];
@@ -64,5 +61,7 @@ export function search(all: Entry[], query: string): Entry[] {
       }
     }
   }
-  return ranked.sort(([a], [b]) => a - b).map(([, entry]) => entry);
+  // Among names that fit equally well, the shortest one is most likely what was meant.
+  const length = ({ info }: Entry) => info.name.split(/[ -]/).length;
+  return ranked.sort(([a, one], [b, other]) => a - b || length(one) - length(other)).map(([, entry]) => entry);
 }
