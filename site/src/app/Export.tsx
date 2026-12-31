@@ -20,13 +20,13 @@ export function Export({ edits }: { edits: Edit[] }) {
     <section class="export" aria-labelledby="export">
       <h2 id="export"><Pix text="send it in" scale={2} /></h2>
       {!files.length && (
-        <p>once you've changed something, the files to send in show up here.</p>
+        <p>change a glyph and its file will show up here.</p>
       )}
       {!!files.length && (
         <>
           <p>
-            every glyph in Cozette is a small text file.{" "}
-            {files.length === 1 ? "this is the one" : `these are the ${files.length}`} you changed.
+            each glyph is a text file.{" "}
+            {files.length === 1 ? "open the file below" : `open any of the ${files.length} files below`} to see your changes.
           </p>
           <ul class="files">
             {files.map(({ path, text, title }) => (
@@ -56,15 +56,15 @@ export function Export({ edits }: { edits: Edit[] }) {
           </button>
           <div class="ways">
             <div>
-              <h3><Pix text="without installing anything" /></h3>
+              <h3><Pix text="on github" /></h3>
               <ol>
-                <li>copy the text, then press <b>edit on github</b>. if github offers to make a fork (your own copy of the repo), say yes.</li>
-                <li>select everything in the file there and paste yours over it.</li>
-                <li>press <b>commit changes</b>, then <b>propose changes</b>, then <b>create pull request</b>. a line about why you changed it helps a lot.</li>
+                <li>click <b>copy text</b>, then <b>edit on github</b>. if github asks you to fork the repo (make your own copy), say yes.</li>
+                <li>select all the text in the file on github and paste over it.</li>
+                <li>click <b>commit changes</b>, then <b>propose changes</b>, then <b>create pull request</b>. please say what you changed and why.</li>
               </ol>
               <p>
-                for several glyphs, unpack the zip, open your fork on github, choose <b>add file</b>, then{" "}
-                <b>upload files</b>, and drop the unpacked folders in. they land in the right places.
+                for several glyphs, unpack the zip and open your fork on github. choose <b>add file</b>, then{" "}
+                <b>upload files</b>. drag in the unpacked folders so the files end up in the right places.
               </p>
             </div>
             <div>
@@ -75,7 +75,7 @@ unzip -o ~/Downloads/cozette-edits.zip
 git add glyphs variants
 git commit -m "redraw a few glyphs"
 git push -u origin my-glyphs`}</pre>
-              <p>github answers the push with a link that opens the pull request.</p>
+              <p>follow the link in the output of <code>git push</code> to open a pull request.</p>
             </div>
           </div>
         </>

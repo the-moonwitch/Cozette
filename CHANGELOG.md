@@ -9,137 +9,162 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [3.0.0]
 
-The one where Cozette stops being made with FontForge, every single glyph gets looked at, and the font finally knows how wide it is.
+In versions before 3.0.0, Cozette was made in FontForge. Since 3.0.0, each glyph is a little text file you can edit right here on GitHub, and the only thing you need to build the font is Rust.
 
-2.0.0 was tagged but never released. If you're coming from 1.30.0, everything in the [2.0.0] section below is new for you too.
+2.0.0 was tagged but never released. If you're updating from 1.30.0, the changes in [2.0.0] are new to you too.
 
-|                               | 1.30.0    | 3.0.0     |
-| ----------------------------- | --------- | --------- |
-| Glyphs                        | 6,046     | 7,895     |
-| Font files in a release       | 40        | 12        |
-| Needed to build it            | FontForge, Python, Java | Rust |
-| `CozetteVector.woff2`         | 124 KB    | 126 KB    |
+|                         | 1.30.0 | 3.0.0 |
+| ----------------------- | ------ | ----- |
+| Glyphs                  | 6,046  | 7,895 |
+| Font files per release  | 40     | 12    |
+| `CozetteVector.woff2`   | 124 KB | 126 KB |
 
 ### Important:
 
-What to look out for when you update:
+If your config just says `Cozette` or `CozetteVector`, you can leave the name alone. Otherwise you may have to pick the font again:
 
-- **You may have to pick the font again.** The normal style is now called Regular instead of Medium, and `CozetteVectorBold` is no longer a family of its own, but the Bold style of `CozetteVector`. Settings that name the font by its style, full name or PostScript name (like `CozetteVector-Regular`) need a change. Settings that only say `Cozette` or `CozetteVector` keep working.
-- **If you made up for Cozette's spacing, undo that.** This goes for `terminal.integrated.letterSpacing` in VSCode, and for offsets in `dmenu`, `urxvt`, bars and the like. The spacing is right now, so your fix would make it wrong again.
-- **Nerd Fonts icons follow version 3.** Ten codepoints that got a different icon in Nerd Fonts 3 have changed here too. Tools that still use version 2 codes will show other icons in those places. See [Icons](#icons).
-- **Icons are gone from kanji and Arabic letters.** Nerd Fonts 2 put them there, for example a volume icon on 墳. They moved to their new codepoints.
-- **`.dfont`, `.fnt` and `.woff` files are gone.** Use `.otb` on Linux, and `.ttf` or `.otf` everywhere else. For websites there's `.woff2`.
-- **There are no separate crossed seven files anymore.** You can still have it, see [Your own Cozette](#your-own-cozette).
-- **X11 font names have changed.** `-m-60-` is now `-p-60-`, because the `.bdf` has double-width characters and no longer claims otherwise. If you're coming from 1.30.0, the foundry has changed from `inesw` to `samhain` as well. Patterns with a `*` in those places keep working.
+- In versions before 3.0.0, the normal style was called Medium. Since 3.0.0, it's called Regular.
+- In 1.30.0, bold was a separate family called `CozetteVectorBold`. Since 3.0.0, it's the Bold style of `CozetteVector`.
+- If you've specified a style, full name or PostScript name, update it to match (e.g. `CozetteVector-Regular` for the regular face's PostScript name).
+- In X11 font names, change `-m-60-` to `-p-60-`, because the `.bdf` has double-width characters. If you're coming from 1.30.0, change the foundry from `inesw` to `samhain` too. A `*` in either place still works.
 
-Thank you to the contributors:
-- [PhMajerus](https://www.github.com/PhMajerus), for well over a thousand glyphs
-- [supersurviveur](https://www.github.com/supersurviveur), for the `eza` icons
+Take out any offsets you added to make up for Cozette's spacing in `dmenu`, `urxvt`, your status bar, etc. If you set `terminal.integrated.letterSpacing` to `1` in VSCode for the same reason, try setting it back to `0`.
+
+If your prompt still uses Nerd Fonts 2 codepoints, check [Icons](#icons). Ten of them mean something else in Nerd Fonts 3. In versions before 3.0.0, some icons had the codepoint of a kanji or an Arabic letter. Since 3.0.0, they have their Nerd Fonts 3 codepoint, so you'll need to replace those too. The [list of old and new codepoints](#removed) is below.
+
+Versions before 3.0.0 also came as `.dfont`, `.fnt` and `.woff`. Since 3.0.0, use `.otb` on Linux, `.ttf` or `.otf` elsewhere and `.woff2` on the web. The crossed seven was a separate download before 3.0.0. Since 3.0.0, you can [build it yourself](#your-own-cozette).
+
+Many thanks to [PhMajerus](https://www.github.com/PhMajerus) for well over a thousand glyphs and to [supersurviveur](https://www.github.com/supersurviveur) for the `eza` icons!
 
 ### Spacing and widths
 
-This is the change you're most likely to feel, even if you never see it.
+In versions before 3.0.0, the `.otb` gave every character a width of 7 pixels. In programs that use Xft, such as `dmenu`, four letters took up 28 pixels and an あ took up 7. Since 3.0.0, four letters take up 24 pixels and an あ takes up 12.
 
-Terminals decide on their own how many cells a character gets, and ignore what the font says. They don't all agree, so Cozette now follows one of them: the widths come from [Ghostty](https://ghostty.org)'s own table.
+`xterm` still gives you 7 pixels per cell. It measures the widest drawings, and lines like ─ stick out a pixel so they connect.
 
-- **`dmenu` and other programs that use Xft space Cozette correctly.** The `.otb` claimed that every character was 7 pixels wide. Four letters took up 28 pixels instead of 24, and an あ was squeezed from 12 pixels into 7. For years the README blamed `dmenu` for this. Sorry, `dmenu`.
-- **VSCode's terminal should no longer squeeze the letters together.** `CozetteVector` was 5.9985 pixels wide at size 13. Programs that round down made that 5. It's exactly 6 now.
-- **Programs can tell that Cozette is a monospace font.** In the vector fonts, two characters were a pixel too wide, the tab and 、, and that was enough for fontconfig to not see a regular grid. The `.otb` claimed a single width for everything. Now all of them show up as dual-width, and as monospace on macOS.
-- **Accents land on their letter.** Combining marks used to take up a cell of their own, so an e followed by U+0301 was two cells wide. Now they take no space and sit on the character before them. This matters for text that stores letters and accents separately, like some file names made on macOS, and for combinations that have no character of their own.
-- **Symbols that don't fit their cell got a narrower drawing.** ⏭ ⏱ ⌨ ℡ ◯ and the chess and xiangqi pieces from U+1FA00 used to run into the next character. They're smaller now, and a little less detailed.
-- **Characters with two cells fill them.** ☰, the small forms like ﹖ and the brackets at U+2329 used to sit in the left half of their space.
-- **Symbols like ① ☁ ♔ are still 12 pixels wide.** Ghostty draws them across two cells if there's a space after them, and shrinks them if there isn't. In other terminals they may overlap the next character, so put a space after them.
+In versions before 3.0.0, a `CozetteVector` cell was 5.9985 pixels wide at size 13. Programs that round down, which VSCode's terminal appears to do, put the letters 5 pixels apart. Since 3.0.0, it's exactly 6.
+
+In versions before 3.0.0, the tab and the ideographic comma (、) in the vector fonts were a pixel wider than their cells, so fontconfig didn't recognize the font as fixed-width. Since 3.0.0, the bitmaps and vectors show up as dual-width, and as monospace on macOS.
+
+Your terminal gets the last word on how many cells a character takes up. Terminals don't all agree, so Cozette now goes by [Ghostty](https://ghostty.org)'s width table.
+
+- In versions before 3.0.0, an e followed by a combining acute accent (U+0301) was two cells wide. Since 3.0.0, combining marks take up no space of their own and sit on the preceding letter. You might run into these in file names on macOS, or when there's no single character for the combination you want.
+- In versions before 3.0.0, ⏭ ⏱ ⌨ ℡ ◯ and the chess and xiangqi pieces starting at U+1FA00 were wider than their cell. Since 3.0.0, they fit, with a little less detail.
+- In versions before 3.0.0, ☰, small forms like ﹖ and the brackets starting at U+2329 only filled the left one of their two cells. Since 3.0.0, they fill both.
+- ① ☁ ♔ and similar symbols are still 12 pixels wide. Ghostty uses both cells if there's a space after the symbol and shrinks it otherwise. In other terminals, put a space after it or it may overlap the next character.
 
 ### Bold
 
-- **It stays on the grid.** Bold was 7 pixels wide while regular was 6, so bold words drifted out of their columns.
-- **You can read it.** Bold used to be the normal letter smeared by one pixel, which turned `m` into a brick. 20 characters now have a bold drawing of their own: `" # $ % & * 0 1 @ M N Q V W a j m v w ~`
-- **Programs find it.** The bold files said that they were regular, so choosing "bold" could get you a fake bold made by your system on top of the real one.
+In versions before 3.0.0, bold was 7 pixels wide, so bold text didn't line up with regular text. Since 3.0.0, both are 6 pixels wide.
+
+In versions before 3.0.0, the bold files were marked as regular, and some programs could add their own fake bold on top. Since 3.0.0, they're marked as bold.
+
+Most bold glyphs are the regular ones with every stroke a pixel wider. Since 3.0.0, these 20 characters have their own bold drawings, because the wider strokes fill in the gaps:
+
+`" # $ % & * 0 1 @ M N Q V W a j m v w ~`
 
 ### Drawings
 
-Every glyph in the font was reviewed, one by one, for the first time. 506 of them were redrawn, moved or got a new width. Most changes are a pixel or two. These are the ones that were actually wrong:
+Every glyph in the font was reviewed for this version. 506 were redrawn, moved or given a different width, usually by a pixel or two.
 
-- **Greek:** ΰ and ϋ were swapped, so words like προϋπόθεση came out wrong. So were Ὸ and Ό, and Ὣ and Ὥ. Ᾰ was a different letter altogether. Ἕ, ἵ and Ὢ had the wrong marks.
-- **Latin:** Ð was as small as a lowercase letter. Ɠ was just a G. ṅ had its dot below, like ṇ. ģ looked exactly like ǵ, and ą like a q. ẫ ẵ ỗ had their marks stacked in the wrong order. The commas on Ș and Ț looked like cedillas.
-- **Accents in general** now have the same shape and height on most letters, for example on all the capitals that used to stick out next to their neighbours.
-- **Cyrillic:** һ and ԧ looked like small capitals, and ѿ like a ш.
-- **Kana:** ほ and キ are easier to recognize, along with ぼ ぽ ギ. The dakuten lean the same way everywhere.
-- **Numbers in things:** ⑽ to ⒇ were black blobs. In ㏩ and the other days, months and hours, the 1 no longer looks like a t.
-- **Symbols:** ● is as big as ○. ⊕ ⊖ ⊘ ⊙ match ⊗, and ⊞ ⊟ ⊡ match ⊠. ▴ ▾ match ◂ ▸. ⍝ no longer looks like an A.
-- **White means white:** ❔ ❕ 🤍 and the white joker 🃟 were filled in, exactly like their black versions.
-- **Shading and mosaics:** ▓ has no lines between rows anymore. 🮕 and 🮖 are checkerboards instead of blobs, and 🮁 has the right number of bars.
+In versions before 3.0.0:
 
-PhMajerus also went over block elements and older emoji:
+- ΰ and ϋ were swapped, so words like προϋπόθεση came out wrong. So were Ὸ and Ό, and Ὣ and Ὥ. Ᾰ was a different letter altogether. Ἕ, ἵ and Ὢ had the wrong marks.
+- Ð was the size of a lowercase letter. Ɠ was just a G. ṅ had its dot below, like ṇ. ģ looked exactly like ǵ, and ą like a q. ẫ ẵ ỗ had their marks stacked in the wrong order. The commas on Ș and Ț looked like cedillas.
+- Cyrillic һ and ԧ looked like small capitals, and ѿ like a ш.
+- The numbers in ⑽ through ⒇ weren't readable. In ㏩ and the other days, months and hours, the 1 looked like a t. ⍝ looked like an A.
+- ❔ ❕ 🤍 and the white joker 🃟 were filled in, exactly like their black counterparts.
+- ▓ had gaps between rows, 🮕 and 🮖 weren't checkerboards, and 🮁 had the wrong number of bars.
 
-- **█ ▒ ▄ and the other blocks are exactly as wide as a cell.** Before, they reached into the next one.
-- **Some symbols grew into full emoji**, like ☁ ☃ ☕ ⚡ ⭐ ⏳ 🌳 🔋.
-- **ʀ ʟ ᴀ ᴇ match the new small capitals.**
+Since 3.0.0, those are all drawn correctly, and:
+
+- Accents have the same shape and sit at the same height on most letters.
+- ほ and キ should be easier to recognize, as should ぼ ぽ ギ. The dakuten all lean the same way.
+- ● is as big as ○. ⊕ ⊖ ⊘ ⊙ match ⊗, and ⊞ ⊟ ⊡ match ⊠. ▴ ▾ match ◂ ▸.
+
+PhMajerus also trimmed █ ▒ ▄ and the other blocks to exactly one cell, redrew ☁ ☃ ☕ ⚡ ⭐ ⏳ 🌳 🔋 and others as full-size emoji, and made ʀ ʟ ᴀ ᴇ match the new small capitals.
+
+Skin tones and hair colors are invisible, so 👍🏽 looks like 👍.
 
 ### Icons
 
-- **Left-pointing Powerline separators line up.** U+E0B2, E0B3, E0B6, E0B7 and E0D4 sat one pixel too far right, so right-hand prompts didn't join up cleanly.
-- **These changed to their Nerd Fonts 3 icon:** U+E756 (Azure DevOps), E79B (Contao), E7A2 (CouchDB), E7A3 (C++), F40E (apps), F411 (archive), F49B (cache), F49E (check in a circle) and F529 (broken link). U+E796 (Codeac) is a bear that doesn't fit into 7 pixels, so Cozette has nothing there now and your terminal can use another font for it.
-- **30 icons moved** from kanji and Arabic letters to their new codepoints. Text in those scripts no longer shows batteries. The full list is under [Removed](#removed).
-- **15 icons are now at their Nerd Fonts 3 codepoint too**, mostly arrows. They still work at the old one.
-- **More for `eza`:** Docker, Go, Rust, OCaml, Yarn, TOML, Makefiles, Spotify and others.
-- **Several icons show the right thing now.** CSS and Less were both a `#`, the open book was closed, the empty battery was full, and the bucket was, well, empty.
+Nerd Fonts 2 put a volume icon at U+FA7D, a variant of 墳, and a whole series of batteries on Arabic letters. Since 3.0.0, 30 of these icons are at their Nerd Fonts 3 codepoints instead. The old codepoint of the Vue.js icon was removed too, because Cozette already had it at the new one. See [Removed](#removed) for the replacements.
+
+Nine codepoints now give you a different icon:
+
+- U+E756 (Azure DevOps), U+E79B (Contao), U+E7A2 (CouchDB), U+E7A3 (C++)
+- U+F40E (apps), U+F411 (archive), U+F49B (cache), U+F49E (check in a circle), U+F529 (broken link)
+
+The tenth, U+E796, is now Codeac in Nerd Fonts 3. It's a bear that doesn't fit in 7 pixels, so Cozette leaves that one out and your terminal can get it from another font.
+
+Another 15 icons, mostly arrows, are available at _both_ their old and new codepoints.
+
+The left-pointing Powerline separators (U+E0B2, U+E0B3, U+E0B6, U+E0B7 and U+E0D4) moved one pixel to the left. That should close the gap in right-hand prompts.
+
+There are new `eza` icons for Docker, Go, Rust, OCaml, Yarn, TOML, Makefiles, Spotify and others. The icons for CSS, Less, the open book, the empty battery and the bucket have been redrawn to match their names.
 
 ### Ligatures
 
-`->` `=>` `!=` `<=` and `>=` can be drawn as one shape. They're off unless you build the font with `--ligatures`, or tick the box on the website. Longer operators such as `===` and `<=>` always stay as they are. `.bdf` and `.psf` files can't have them, and VSCode only shows them if you turn on font ligatures in its settings.
+You can have Cozette draw `->` `=>` `!=` `<=` and `>=` as ligatures. Build with `--ligatures` or check the box on the website. They're off by default, and `.bdf` and `.psf` don't support them. In VSCode you'll also need to turn on font ligatures in the settings.
+
+Longer operators like `===` and `<=>` stay as they are.
 
 ### Your own Cozette
 
-If you want a crossed seven, a font without emoji, or a tiny web font with just the letters you use, you can now build exactly that:
+To get a crossed seven and ligatures, for example, install [Rust](https://rustup.rs/) and run this in the repo:
 
 ```console
 $ cargo run --release -- build --format otb --alternate crossed-seven --ligatures
+```
+
+Or, for a small web font with just a couple of Unicode ranges and no icons:
+
+```console
 $ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
 ```
 
-You can choose the format, name, characters, emoji, icons, bold, double size, ligatures and alternate glyphs. All you need is [Rust](https://rustup.rs/).
+You can also change the family name, leave out emoji, pick alternate glyphs, make it bold or double the size.
 
-There's also a website that does the same thing in your browser. You can try the font on it, look through all the glyphs, build your own version, and draw or fix glyphs. It gives you exactly the same file as the command. It isn't online yet, but [you can run it yourself](./README.md#the-website).
+There's a website where you can try Cozette, browse the glyphs and redraw them. You can build the font there too, right in your browser. You get exactly the same file as on the command line. It isn't online yet, but [you can run it yourself](./README.md#the-website).
 
 ### Font files
 
-FontForge and the tools around it got a lot of small things wrong. If something about Cozette never quite worked on your system, it may have been one of these:
+The last column is what the old values could cause. It's based on the values in the files, not on bug reports.
 
-| What                       | Before                                                   | Now                                       | What it did                                                |
-| -------------------------- | -------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------- |
-| `cozette_hidpi.bdf`        | 1,746 broken bitmaps                                     | None                                      | Garbled or missing characters in stricter programs          |
-| `cozette.psf`              | 6,078 glyphs in 13x13 cells                              | 512 glyphs in 6x13 cells                  | The Linux console can't load more than 512                 |
-| `.bdf` bitmaps             | Leftover memory in unused bits                           | Always zero                               | Stray pixels in programs that don't ignore them            |
-| `.otb` descender, line gap | Pointing up, and taller than the font                    | 3 pixels down, and none                   | Lines too far apart in programs that go by these           |
-| Strikeout in the `.otb`    | A whole line thick                                       | 1 pixel                                   | A black bar over struck out text                           |
-| Weight                     | Medium, even for bold                                    | Regular and Bold                          | The wrong style being picked                               |
-| Version of the vectors     | Always 1.0                                               | 3.0.0                                     | Systems couldn't tell which copy is newer                  |
-| x-height, cap height in the `.bdf` | 5 and 7                                          | 6 and 8                                   | Wrong sizes in programs that line fonts up by these        |
-| Line breaks                | Drawn as a box                                           | Blank                                     | Boxes at the end of lines in some old programs             |
+| What | Before 3.0.0 | Since 3.0.0 | What it could cause |
+| ---- | ------------ | ----------- | ------------------- |
+| `cozette_hidpi.bdf` | 1,746 malformed bitmaps | None | Garbled or missing characters in stricter programs |
+| `cozette.psf` | 6,078 glyphs in 13x13 cells | 512 glyphs in 6x13 cells | The Linux console can't load more than 512 |
+| Unused bits in `.bdf` bitmaps | Not cleared | Zero | Stray pixels |
+| `.otb` descender | Pointed up | 3 pixels down | Wrong line height |
+| `.otb` line gap | Taller than the font | None | Lines too far apart |
+| `.otb` strikeout | As thick as a line of text | 1 pixel thick | Struck out text is covered |
+| Weight | Medium, for bold too | Regular and Bold | Programs picking the wrong style |
+| Version number of the vectors | 1.0 | 3.0.0 | Trouble telling which copy is newer |
+| `.bdf` x-height and cap height | 5 and 7 pixels | 6 and 8 pixels | Wrong size when matched by height |
+| Line breaks | Drawn as a box | Blank | Boxes at the ends of lines in some old programs |
 
-Every release is now checked before it's published: each file is opened again with a different program than the one that wrote it, and every pixel is compared to the original drawing. Building the same version twice gives you exactly the same files.
+The Linux console font doesn't have room for Greek, Cyrillic or kana. If your program supports `.otb`, that's still the one to use. The vectors only really look sharp at 13 pixels and multiples of 13.
 
 ### If you want to change something
 
-- **Every glyph is a small text file.** You can fix one right on GitHub, without installing anything. [CONTRIBUTING](./CONTRIBUTING.md) shows how.
-- **Pull requests can be read.** A changed pixel is a changed character in the diff, and two people can work on different glyphs without getting in each other's way. The checks also show every changed glyph before and after.
-- **The tools are one program now.** `cozette` builds the font, and checks it (`verify`, `lint`), draws the pictures in the README (`images`), lists changes (`changelog`, `preview`) and finds characters in your files that Cozette doesn't have (`scan`).
-- `cozette lint` makes sure that new glyphs fit the room terminals give them.
+[Here's how to draw a glyph on GitHub](./CONTRIBUTING.md) without installing anything. One changed pixel is one changed character in the diff. Two people working on different glyphs edit different files, and the checks on your pull request show each glyph before and after.
+
+The same program that builds the font, `cozette`, does all the other bits too. `lint` checks that the glyphs fit in the cells your terminal gives them, `verify` checks the built fonts and `images` makes the pictures in the README. `changelog` lists the changes and `preview` draws them.
+
+If you're wondering which characters in your own files are missing from Cozette, try `cozette scan`.
 
 ### If you package Cozette
 
-- Building takes Rust 1.100 or newer, and nothing else: `cargo run --release --locked -- build --all --out dist`. FontForge, Python, Java and Bits'N'Picas are no longer needed.
-- The files that are left have the same names as before.
-- `nix build` works with the new build.
-- Release tags have to match the version in `Cargo.toml`.
+You need Rust 1.100 or newer. You can drop FontForge, Python, Java and Bits'N'Picas.
 
-### Good to know
+```console
+$ cargo run --release --locked -- build --all --out dist
+```
 
-- In `xterm`, cells are still 7 pixels wide. It measures the widest drawings, and lines like ─ reach one pixel into the next cell so that they connect.
-- The vector fonts are only really sharp at 13 pixels and its multiples. If your program can use the `.otb`, that's still the best Cozette.
-- The console font has no room for Greek, Cyrillic or kana.
-- Skin tones and hair colors are invisible, so 👍🏽 looks like 👍.
+`nix build` works too. The files that are still in the release have the same names as before. If you distribute Cozette, please update the copyright notice to include the contributors (see [2.0.0]).
+
+Release tags have to match the version in `Cargo.toml`. Before a release goes out, `cozette verify` reads the files back (with different code than what wrote them) and compares every pixel to the original drawings. Building the same version twice gives you identical files.
 
 ### Added
 

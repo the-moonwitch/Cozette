@@ -17,14 +17,14 @@ import { markup, restyle } from "./text.ts";
 type Format = Recipe["format"];
 
 const FORMATS: [kind: string, formats: [Format, string][]][] = [
-  ["bitmap, looks best", [
-    ["otb", "for linux and the bsds. if your terminal takes bitmap fonts, this is the one."],
-    ["bdf", "plain text and very old. for x11 tools, and for converting to other formats."],
-    ["psf", "for the linux console, the one without a desktop. holds 512 glyphs at most, so it gets a selection."],
+  ["bitmap", [
+    ["otb", "for linux and the bsds. use this one if your terminal supports it."],
+    ["bdf", "plain text, for older x11 tools and for converting to other formats."],
+    ["psf", "for the linux console, outside your desktop. only 512 glyphs fit."],
   ]],
   ["vector, for apps that can't use bitmaps", [
     ["ttf", "for windows, macs, vs code and most graphical apps."],
-    ["otf", "the same shapes in another wrapper, for apps that are picky about ttf."],
+    ["otf", "same shapes as ttf. try this if your app has trouble with ttf."],
     ["woff2", "for web pages."],
   ]],
 ];
@@ -80,10 +80,10 @@ const canBeBold = ({ format }: Settings) => format !== "psf";
 const canJoin = ({ format }: Settings) => format !== "psf" && format !== "bdf";
 
 function familyProblem(family: string, bold: boolean): string {
-  if (!/^[a-z\d ]*$/i.test(family)) return "a family name can only have plain letters, digits and spaces.";
+  if (!/^[a-z\d ]*$/i.test(family)) return "use only letters (a to z), digits and spaces in the family name.";
   // Fonts have 31 characters for the family and the style together.
   const most = bold ? 26 : 23;
-  return family.length > most ? `a family name can be ${most} characters long, and this is ${family.length}.` : "";
+  return family.length > most ? `this name is ${family.length} characters long. the limit is ${most}.` : "";
 }
 
 interface Reading {
@@ -193,8 +193,8 @@ export function Customizer() {
       <div class="bar">
         <h1><Pix text="build your own" scale={3} /></h1>
         <p class="aside">
-          the file is made right here in your browser. want it plain?{" "}
-          <a href="https://github.com/the-moonwitch/Cozette/releases/latest">the latest release</a> has ready-made ones.
+          this builds the font in your browser. for the regular downloads, see{" "}
+          <a href="https://github.com/the-moonwitch/Cozette/releases/latest">the latest release</a>.
         </p>
       </div>
       <div class="split">
@@ -225,8 +225,8 @@ export function Customizer() {
               </div>
             ))}
             <p class="hint">
-              the vector ones are outlines traced around the pixels. they're only truly crisp at 13 px
-              and its multiples, and some systems blur them even there.
+              CozetteVector uses outlines traced around the pixels. try 13 px or a multiple of 13.
+              some systems blur the edges even then.
             </p>
           </fieldset>
 
@@ -239,11 +239,11 @@ export function Customizer() {
               onChange={(bold) => set({ bold })}
             >
               {canBeBold(settings)
-                ? "every stroke one pixel wider, same cells"
-                : "not for psf: bold letters are wider than the console's cells"}
+                ? "thicker strokes, same cell width"
+                : "some bold strokes stick out past the edge of the cell. psf can't fit them"}
             </Toggle>
             <Toggle label="doubled" checked={settings.doubled} onChange={(doubled) => set({ doubled })}>
-              every pixel becomes four, for high-dpi screens
+              double the width and height for high-dpi screens
             </Toggle>
             {font.alternates.map((name) => (
               <Toggle
@@ -265,11 +265,11 @@ export function Customizer() {
             >
               {canJoin(settings) ? (
                 <>
-                  {font.ligatures.map(({ text }) => text).join(" ")} get drawn as one shape. vs code only
-                  shows them with "font ligatures" turned on in its settings
+                  join the characters in {font.ligatures.map(({ text }) => text).join(" ")}.
+                  in vs code, turn on "font ligatures" in settings too
                 </>
               ) : (
-                `not for ${settings.format}: the format can only draw one character at a time`
+                `${settings.format} doesn't support ligatures`
               )}
             </Toggle>
             <label class="field">
@@ -285,7 +285,7 @@ export function Customizer() {
             </label>
             {!!suggested && settings.family === null && (
               <p class="hint">
-                its own name, so it can sit next to a Cozette you've already installed. call it anything.
+                give your version a different name if you want to keep both fonts installed.
               </p>
             )}
           </fieldset>
@@ -294,9 +294,9 @@ export function Customizer() {
             <legend><Pix text="characters" /></legend>
             {settings.format === "psf" && (
               <p class="hint">
-                console fonts only ever hold the set in{" "}
+                for psf, "everything" means the characters in{" "}
                 <a href="https://github.com/the-moonwitch/Cozette/blob/main/psf-subset.txt">psf-subset.txt</a>.
-                what you pick here can narrow that down, but not add to it.
+                you can leave some out, but you can't add others here.
               </p>
             )}
             <Toggle
@@ -328,15 +328,15 @@ export function Customizer() {
                   />
                 </label>
                 {empty && (
-                  <p class="hint">Cozette has nothing in {writeRanges([empty])}, so that range adds no glyphs.</p>
+                  <p class="hint">Cozette has no glyphs in {writeRanges([empty])}.</p>
                 )}
               </>
             )}
             <Toggle label="emoji" checked={settings.emoji} onChange={(emoji) => set({ emoji })}>
-              leaving them out lets your system's color emoji show instead
+              uncheck this if you'd rather see your system's color emoji
             </Toggle>
             <Toggle label="icons" checked={settings.icons} onChange={(icons) => set({ icons })}>
-              nerd font symbols. your prompt's powerline arrows are in here too, so they go away with them
+              nerd fonts icons, including the powerline arrows. uncheck this and the arrows go too
             </Toggle>
           </fieldset>
 
@@ -374,11 +374,11 @@ export function Customizer() {
             <p>
               <strong data-testid="count">{characters.size.toLocaleString("en")}</strong>{" "}
               {settings.format === "psf" ? "characters" : "glyphs"}.
-              {characters.size < font.glyphs.size && " hollow boxes are what your font won't have"}
+              {characters.size < font.glyphs.size && " boxes mark missing characters."}
               {characters.size < font.glyphs.size &&
                 (settings.format === "psf"
-                  ? ", and the console has no other font to borrow them from."
-                  : "; most terminals borrow those from another font.")}
+                  ? " the linux console can't use a second font to fill them in."
+                  : " most terminals use another font for those.")}
             </p>
           )}
           {trouble && <p class="error" role="alert">{trouble}</p>}
@@ -389,13 +389,13 @@ export function Customizer() {
           {outcome?.error && <p class="error" role="alert">{outcome.error}</p>}
           {command && (
             <div class="command">
-              <h2><Pix text="or in a checkout of the repo" /></h2>
+              <h2><Pix text="or run this in the repo" /></h2>
               <pre tabIndex={0}>{command}</pre>
               <Copy text={command} label="copy command" />
               {!!edits.length && (
                 <p class="hint">
-                  the command doesn't know about your drawings. put{" "}
-                  <a href={link({ view: "edit" })}>the exported files</a> in the checkout first.
+                  to include your drawings, unpack{" "}
+                  <a href={link({ view: "edit" })}>the zip from the editor</a> in the repo first.
                 </p>
               )}
             </div>

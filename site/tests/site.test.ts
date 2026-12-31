@@ -65,7 +65,7 @@ async function drawing(path: string): Promise<string[]> {
 test("the demo draws a letter's own pixels", async () => {
   const page = await visit("");
   await page.getByRole("radio", { name: "1x" }).check();
-  await page.getByLabel("text to try cozette with").fill("A");
+  await page.getByLabel("sample text in Cozette").fill("A");
   const ink = () =>
     page.locator(".demo .stage canvas").evaluate((canvas: HTMLCanvasElement) => {
       const [padding, width, height] = [8, 7, 13];
@@ -78,7 +78,7 @@ test("the demo draws a letter's own pixels", async () => {
       );
     });
   // The caret is in the next cell, so the text field has to let go of it first.
-  await page.getByLabel("text to try cozette with").blur();
+  await page.getByLabel("sample text in Cozette").blur();
   const letter = await drawing("glyphs/0000-basic-latin/0041-latin-capital-letter-a.txt");
   expect(await ink()).toEqual(letter.map((row) => `${row}.`));
 
@@ -130,7 +130,7 @@ test("ligatures show up in the previews, and only where they'd be in the font", 
   for (const format of ["bdf", "psf"]) {
     await page.getByRole("radio", { name: new RegExp(`^${format}`) }).check();
     expect(await toggle.isDisabled()).toBe(true);
-    await page.getByText(`not for ${format}: the format can only draw one character at a time`).waitFor();
+    await page.getByText(`${format} doesn't support ligatures`).waitFor();
     await shows("->", ".result", row(hyphen, more));
     expect(await page.getByRole("button", { name: `build ${format}` }).isEnabled()).toBe(true);
   }
@@ -140,7 +140,7 @@ test("ligatures show up in the previews, and only where they'd be in the font", 
 test("nothing is blurred on screens with odd pixel ratios", async () => {
   for (const deviceScaleFactor of [1, 1.25, 1.5, 2.625]) {
     const page = await visit("", { deviceScaleFactor });
-    const text = page.getByLabel("text to try cozette with");
+    const text = page.getByLabel("sample text in Cozette");
     await text.fill("The quick brown fox\njumps over the lazy dog");
     await text.blur();
     for (const target of [".demo .stage", ".intro h1"]) {
@@ -170,7 +170,7 @@ test("search finds glyphs by name, character and codepoint", async () => {
     await details.getByRole("heading", { name: "crescent moon" }).waitFor();
   }
   await search.fill("no such thing");
-  await page.getByText("nothing called that").waitFor();
+  await page.getByText("no matches").waitFor();
 
   await page.goto(`${site.url}#/glyphs/crossed-seven/0037`);
   await details.getByText("crossed-seven", { exact: true }).waitFor();

@@ -30,7 +30,7 @@ export function Demo() {
     <section class="demo" aria-labelledby="try">
       <div class="bar">
         <h2 id="try"><Pix text="try it" scale={2} /></h2>
-        <p class="aside">type anything, it's a real text field.</p>
+        <p class="aside">you can type right in the samples.</p>
       </div>
       <div class="bar">
         <Choices
@@ -52,7 +52,7 @@ export function Demo() {
         lookup={lookup}
         ligatures={ligatures}
         scale={scale}
-        label="text to try cozette with"
+        label="sample text in Cozette"
       />
       <div class="bar">
         <Choices

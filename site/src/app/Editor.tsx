@@ -58,7 +58,7 @@ export function Editor() {
       )}
       {!kept && (
         <p class="error" role="alert">
-          this browser won't store anything for this page, so export your edits before you leave.
+          this browser couldn't save your edits. download them before you leave.
         </p>
       )}
       {!!docs.length && (
@@ -137,7 +137,7 @@ function Opener() {
         onInput={(event) => setText(event.currentTarget.value)}
       />
       <button type="submit" class="button"><Pix text="open" /></button>
-      <span role="status">{lost && "nothing called that"}</span>
+      <span role="status">{lost && "no matches"}</span>
     </form>
   );
 }
@@ -146,8 +146,8 @@ function Suggestions() {
   return (
     <div class="suggestions">
       <p>
-        pick a glyph to redraw, from here or from <a href={link({ view: "glyphs" })}>all of them</a>.
-        your drawings stay in this browser until you close them.
+        pick a glyph below or <a href={link({ view: "glyphs" })}>browse the whole font</a>.
+        this browser keeps your edits until you close the glyph in the editor.
       </p>
       <div class="buttons">
         {[..."gGa&@7"].map((symbol) => (
@@ -234,7 +234,7 @@ function Workbench({ doc, docs }: { doc: Doc; docs: Doc[] }) {
         <p>
           <span data-testid="width">{glyph.advance} px wide</span>
           {odd && (
-            <>. terminals give it {roomFor(source.drawn)}, so it should be {widths.join(" or ")} px wide</>
+            <>. Cozette allows {roomFor(source.drawn)} for this glyph. try {widths.join(" or ")} px</>
           )}
           .
         </p>
@@ -242,11 +242,11 @@ function Workbench({ doc, docs }: { doc: Doc; docs: Doc[] }) {
         <details>
           <summary>keys</summary>
           <p>
-            with the drawing focused: <kbd>arrows</kbd> move, <kbd>space</kbd> paints,{" "}
-            <kbd>shift</kbd> + <kbd>arrows</kbd> shift the glyph, <kbd>[</kbd> <kbd>]</kbd> change the
-            width, <kbd>h</kbd> <kbd>v</kbd> flip, <kbd>ctrl</kbd> or <kbd>cmd</kbd> + <kbd>z</kbd>{" "}
-            undoes, with <kbd>shift</kbd> it redoes. the tabs above the drawing are the cell edges;
-            drag them, or focus one and use the arrows.
+            focus the drawing and move with the <kbd>arrows</kbd>. <kbd>space</kbd> toggles a pixel.{" "}
+            <kbd>shift</kbd> + <kbd>arrows</kbd> moves the whole glyph. use <kbd>[</kbd> and <kbd>]</kbd> to
+            change its width, <kbd>h</kbd> and <kbd>v</kbd> to flip it. undo with <kbd>ctrl</kbd> or <kbd>cmd</kbd>{" "}
+            + <kbd>z</kbd>. add <kbd>shift</kbd> to redo. to move one cell edge, drag the tab above
+            it or focus the tab and use the arrows.
           </p>
         </details>
       </div>
@@ -254,7 +254,7 @@ function Workbench({ doc, docs }: { doc: Doc; docs: Doc[] }) {
         <Trial doc={doc} docs={docs} />
         <div class="compare">
           <Toggle label="mark what changed" checked={compare} onChange={setCompare}>
-            green is new, hollow is gone
+            green pixels are additions, outlines are deletions
           </Toggle>
           <Sizes title="before" glyph={original} />
           <Sizes title="now" glyph={glyph} />
@@ -557,13 +557,13 @@ function Trial({ doc, docs }: { doc: Doc; docs: Doc[] }) {
   );
   return (
     <div>
-      <h3><Pix text="next to its neighbours" /></h3>
+      <h3><Pix text="next to its neighbors" /></h3>
       <Screen
         content={content}
         onContent={(next) => setContent(restyle(content, next.text))}
         lookup={lookup}
         scale={2}
-        label="text to try the glyph in"
+        label="sample text with this glyph"
       />
     </div>
   );

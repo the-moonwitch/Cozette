@@ -47,8 +47,8 @@ glyphs _you_ might encounter in the terminal:
 
 I'm intentionally putting the emphasis on "you" - although Cozette already
 has all the glyphs I've seen in my CLI tools so far, _you_ might find it's
-missing a glyph you wish it had. If that's the case, _please [file an issue]_,
-or [draw it yourself](./CONTRIBUTING.md) - it's one small text file!
+missing a glyph you wish it had. If that's the case, _please [file an issue]_!
+You can also [draw it yourself](./CONTRIBUTING.md), right here on GitHub.
 It's an important goal for Cozette to be a useful bitmap alternative to
 [Nerd Fonts].
 
@@ -61,18 +61,18 @@ A nicer character map that includes the codepoints can be found at
 
 ## Variants and Sizes
 
-Cozette is distributed in three main variants: normal and hi-dpi (upscaled 2x) bitmaps,
-and vectors (regular and bold).
+Cozette comes in two bitmap sizes, normal and hi-dpi (upscaled 2x).
+There's also CozetteVector, in regular and bold.
 
-| Format           | What it's for                                                         |
-| ---------------- | --------------------------------------------------------------------- |
-| `.otb`           | Bitmaps for Linux and the BSDs. If this works for you, use this one   |
-| `.ttf`, `.otf`   | Vectors for everywhere else: macOS, Windows, GUI apps without bitmaps |
-| `.woff2`         | Vectors for websites                                                  |
-| `.bdf`           | Bitmaps for old X11 programs and for other font tools                 |
-| `.psf`           | The Linux console. It can only hold 512 glyphs, so it's a selection   |
+| Format         | Where to use it                                           |
+| -------------- | --------------------------------------------------------- |
+| `.otb`         | Linux and the BSDs. Use this one if you can!              |
+| `.ttf`, `.otf` | macOS, Windows and GUI applications without bitmap support |
+| `.woff2`       | Websites                                                  |
+| `.bdf`         | Older X11 programs and font tools                         |
+| `.psf`         | The Linux console (only a subset of Cozette fits in 512 glyphs) |
 
-The `.fnt`, `.dfont` and `.woff` files from older releases are gone.
+Versions before 3.0.0 also came as `.fnt`, `.dfont` and `.woff`.
 
 Font scaling varies wildly from system to system, and sometimes even from
 program to program and font format to format. On my system (Linux), `cozette.otb`
@@ -100,9 +100,10 @@ bitmap font as well as as the auto-vectorized format, on every OS, seems to be a
 
 ### Your own Cozette
 
-Want a crossed seven? Ligatures? No emoji? Only the characters you use, to keep a web font small?
-There are no separate downloads for that anymore, but you can build exactly the
-font you want. All you need is [Rust]:
+In versions before 3.0.0, the crossed seven was a separate download. Since 3.0.0,
+you build it yourself: install [Rust], clone this repo and run the first command
+below. The other two examples give you CozetteVector with ligatures and a
+smaller web font with just the Unicode ranges you specify.
 
 ```console
 $ cargo run --release -- build --format otb --alternate crossed-seven
@@ -110,14 +111,16 @@ $ cargo run --release -- build --format ttf --ligatures
 $ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
 ```
 
-`cargo run --release -- build --help` lists all the options. This repo also has a website
-that builds the same fonts in your browser. It isn't online yet, but you can
-[run it yourself](#the-website).
+You can leave out the emoji, too. See `cargo run --release -- build --help`
+for all the options.
+
+There's also [a website](#the-website) that builds the same fonts in your
+browser. It isn't online yet, but you can run it locally.
 
 ### Linux
 
-The preferred format is `.otb`. If a program can't deal with bitmap fonts at all, there's
-`CozetteVector.ttf`. To install the font, just throw it in your fonts directory
+Grab `cozette.otb` (or `CozetteVector.ttf` for programs that can't deal with
+bitmap fonts). To install the font, just throw it in your fonts directory
 (you probably want to follow your distro's instructions). On Ubuntu you might need to
 [specifically enable bitmap fonts].
 
@@ -145,8 +148,8 @@ $ makepkg -si
 
 ### Mac
 
-Download `CozetteVector.ttf` or `CozetteVector.otf` and install it with `Font Book.app`.
-One of them is enough, they look the same. The bitmap `.dfont` is no longer made.
+Install either `CozetteVector.ttf` or `CozetteVector.otf` with `Font Book.app`.
+They look the same, so you only need one.
 
 ### Windows
 
@@ -169,10 +172,13 @@ You know what you're doing.
 
 #### Dmenu
 
-If `dmenu` (or `urxvt`, or some other application) puts the letters too far apart, get
-Cozette 3.0.0 or newer. That was Cozette's fault: its `.otb` said that every character is
-7 pixels wide, so applications that believed it spaced everything like that. If it still
-looks off, try using `Cozette-<size>` as the font name, ie. `Cozette-8`.
+In versions before 3.0.0, `cozette.otb` gave every character a width of 7 pixels, so
+`dmenu`, `urxvt` and other programs that use Xft put the letters too far apart. Since
+3.0.0, the width is 6 pixels, or 12 for wide characters. If you added an offset to
+compensate, remove it when you update.
+
+If the spacing is still off, try using `Cozette-<size>` as the font name,
+e.g. `Cozette-8`.
 
 #### VSCode, general GUI applications
 
@@ -183,15 +189,14 @@ small for you, in which case, CozetteVector scales better).
 
 #### VSCode Letter Spacing
 
-Before 3.0.0, the letters in VSCode's terminal could end up squeezed together at font size
-13, like this:
+In versions before 3.0.0, CozetteVector could look like this in VSCode's terminal
+at font size 13:
 
 ![vscode-before-letterspacing](https://github.com/user-attachments/assets/a26eab50-a92e-4a9d-b72f-bbdfcd8b7be7)
 
-CozetteVector was a tiny bit narrower than 6 pixels, and that got rounded down to 5. It's
-exactly 6 now, so this should be fixed. If you had set `terminal.integrated.letterSpacing`
-to 1 because of it, you can set it back to 0. If you're stuck with an older version, that
-setting is still the way to go.
+In those versions, set `terminal.integrated.letterSpacing` to `1`. Since 3.0.0,
+a cell is exactly 6 pixels wide at that size instead of 5.9985, so `0` (the default)
+should work.
 
 #### Kitty
 
@@ -270,27 +275,26 @@ look in Cozette, here is a picture of it:
 
 # Building
 
-If you want to build Cozette yourself, you'll need [Rust] (1.100 or newer), and nothing
-else. Clone this repo and run
+All you need is [Rust] 1.100 or newer. Clone this repo and run
 
 ```console
 $ cargo run --release -- build --all
 ```
 
-and all the files of a release will be in `dist`. To build just one font the way you
-want it, see [Your own Cozette](#your-own-cozette).
+You'll find all the release files in `dist`. To build just one of them
+or change what's in it, see [Your own Cozette](#your-own-cozette).
 
-If you use Nix, `nix build` works too, and `nix develop` gets you a shell with everything
-you need to work on the font.
+If you use Nix, `nix build` works too, and `nix develop` gets you a shell
+with everything you need to work on the font.
 
-Every glyph is a small text file in `glyphs`, so you can also fix one right here on
-GitHub, without installing anything. [CONTRIBUTING](./CONTRIBUTING.md) explains how, and
-what the other commands do.
+You don't need to build Cozette to change a glyph. Each one is a text file
+in `glyphs`. See [CONTRIBUTING](./CONTRIBUTING.md) for how to edit one on
+GitHub and what the other commands do.
 
 ## The website
 
-The website in `site` needs [mise], which takes care of installing [bun], and Rust's
-WebAssembly target:
+To run the website locally you'll also need [mise] (to install [bun]) and
+Rust's WebAssembly target. From the root of the repo:
 
 ```console
 $ rustup target add wasm32-unknown-unknown

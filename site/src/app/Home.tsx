@@ -27,9 +27,8 @@ export function Home() {
         <section aria-labelledby="inside">
           <h2 id="inside"><Pix text="what's in it" scale={2} /></h2>
           <p>
-            {font.glyphs.size.toLocaleString("en")} glyphs, 6 by 13 pixels each, or 12 by 13 for the
-            wide ones. here's a taste, and there are{" "}
-            <a href={link({ view: "glyphs" })}>plenty more</a>.
+            a cell is 6 by 13 pixels. wide characters get two.{" "}
+            <a href={link({ view: "glyphs" })}>see all {font.glyphs.size.toLocaleString("en")} glyphs</a>.
           </p>
           <ul class="inside">
             {INSIDE.map(([name, query, sample]) => (
@@ -45,8 +44,8 @@ export function Home() {
         <section aria-labelledby="get">
           <h2 id="get"><Pix text="get it" scale={2} /></h2>
           <p>
-            take a ready-made file from <a href={RELEASES}>the latest release</a>, or{" "}
-            <a href={link({ view: "build" })}>build your own</a>. some systems have it packaged:
+            <a href={RELEASES}>download Cozette</a> or{" "}
+            <a href={link({ view: "build" })}>build your own</a>. there are also packages for:
           </p>
           <dl class="packages">
             <div><dt><Pix text="arch" /></dt><dd><code>yay -S cozette-otb</code></dd></div>
@@ -54,14 +53,13 @@ export function Home() {
             <div><dt><Pix text="freebsd" /></dt><dd><code>pkg install cozette</code></dd></div>
           </dl>
           <p>
-            Cozette is a bitmap font first. if your terminal takes <code>.otb</code>, use that one:
-            it's exactly the pixels you see here. the vector files are for vs code and other apps that
-            can't. they look right at 13 px and its multiples, and a bit off everywhere else.
+            if your terminal supports <code>.otb</code>, use it. you get exactly the pixels you see here.
+            for vs code and other apps that can't use bitmap fonts, try CozetteVector at 13 px
+            or a multiple of 13.
           </p>
           <p>
-            is it missing something you use?{" "}
-            <a href="https://github.com/the-moonwitch/Cozette/issues/new">ask for it</a>, or{" "}
-            <a href={link({ view: "edit" })}>fix a glyph yourself</a>, no tools needed.
+            missing a character? <a href="https://github.com/the-moonwitch/Cozette/issues/new">ask for it</a>.
+            don't like how one looks? <a href={link({ view: "edit" })}>redraw it here</a>.
           </p>
         </section>
       </div>

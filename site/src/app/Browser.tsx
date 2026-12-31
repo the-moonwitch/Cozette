@@ -272,8 +272,8 @@ export function Browser() {
           </Stage>
           {!entry && (
             <p class="nothing">
-              nothing called that. is Cozette missing something you need?{" "}
-              <a href="https://github.com/the-moonwitch/Cozette/issues/new">ask for it</a>.
+              no matches. try pasting the character, or{" "}
+              <a href="https://github.com/the-moonwitch/Cozette/issues/new">ask for it on github</a>.
             </p>
           )}
         </div>
