@@ -9,169 +9,31 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [3.0.0]
 
-In versions before 3.0.0, Cozette was made in FontForge. Since 3.0.0, each glyph is a little text file you can edit right here on GitHub, and the only thing you need to build the font is Rust.
-
-2.0.0 was tagged but never released. If you're updating from 1.30.0, the changes in [2.0.0] are new to you too.
-
-|                         | 1.30.0 | 3.0.0 |
-| ----------------------- | ------ | ----- |
-| Glyphs                  | 6,046  | 7,895 |
-| Font files per release  | 40     | 12    |
-| `CozetteVector.woff2`   | 124 KB | 126 KB |
+2.0.0 was tagged but never released, so if you're updating from 1.30.0, its changes are new to you too.
 
 ### Important:
 
-If your config just says `Cozette` or `CozetteVector`, you can leave the name alone. Otherwise you may have to pick the font again:
+- Renamed the Medium style to Regular. If your config uses a style, full name or PostScript name, update it.
+- Icons now follow Nerd Fonts 3. Nine codepoints show a different icon, and 32 old ones were [removed](#removed).
+- Removed the `.dfont`, `.fnt`, `.woff` and crossed seven files. To get a crossed seven, build Cozette with `--alternate crossed-seven`.
+- X11 font names have `-p-60-` instead of `-m-60-`, because the `.bdf` has double-width characters.
+- If you changed the letter spacing for Cozette in `dmenu`, `urxvt`, VSCode or elsewhere, change it back.
 
-- In versions before 3.0.0, the normal style was called Medium. Since 3.0.0, it's called Regular.
-- In 1.30.0, bold was a separate family called `CozetteVectorBold`. Since 3.0.0, it's the Bold style of `CozetteVector`.
-- If you've specified a style, full name or PostScript name, update it to match (e.g. `CozetteVector-Regular` for the regular face's PostScript name).
-- In X11 font names, change `-m-60-` to `-p-60-`, because the `.bdf` has double-width characters. If you're coming from 1.30.0, change the foundry from `inesw` to `samhain` too. A `*` in either place still works.
-
-Take out any offsets you added to make up for Cozette's spacing in `dmenu`, `urxvt`, your status bar, etc. If you set `terminal.integrated.letterSpacing` to `1` in VSCode for the same reason, try setting it back to `0`.
-
-If your prompt still uses Nerd Fonts 2 codepoints, check [Icons](#icons). Ten of them mean something else in Nerd Fonts 3. In versions before 3.0.0, some icons had the codepoint of a kanji or an Arabic letter. Since 3.0.0, they have their Nerd Fonts 3 codepoint, so you'll need to replace those too. The [list of old and new codepoints](#removed) is below.
-
-Versions before 3.0.0 also came as `.dfont`, `.fnt` and `.woff`. Since 3.0.0, use `.otb` on Linux, `.ttf` or `.otf` elsewhere and `.woff2` on the web. The crossed seven was a separate download before 3.0.0. Since 3.0.0, you can [build it yourself](#your-own-cozette).
-
-Many thanks to [PhMajerus](https://www.github.com/PhMajerus) for well over a thousand glyphs and to [supersurviveur](https://www.github.com/supersurviveur) for the `eza` icons!
-
-### Spacing and widths
-
-In versions before 3.0.0, the `.otb` gave every character a width of 7 pixels. In programs that use Xft, such as `dmenu`, four letters took up 28 pixels and an あ took up 7. Since 3.0.0, four letters take up 24 pixels and an あ takes up 12.
-
-`xterm` still gives you 7 pixels per cell. It measures the widest drawings, and lines like ─ stick out a pixel so they connect.
-
-In versions before 3.0.0, a `CozetteVector` cell was 5.9985 pixels wide at size 13. Programs that round down, which VSCode's terminal appears to do, put the letters 5 pixels apart. Since 3.0.0, it's exactly 6.
-
-In versions before 3.0.0, the tab and the ideographic comma (、) in the vector fonts were a pixel wider than their cells, so fontconfig didn't recognize the font as fixed-width. Since 3.0.0, the bitmaps and vectors show up as dual-width, and as monospace on macOS.
-
-Your terminal gets the last word on how many cells a character takes up. Terminals don't all agree, so Cozette now goes by [Ghostty](https://ghostty.org)'s width table.
-
-- In versions before 3.0.0, an e followed by a combining acute accent (U+0301) was two cells wide. Since 3.0.0, combining marks take up no space of their own and sit on the preceding letter. You might run into these in file names on macOS, or when there's no single character for the combination you want.
-- In versions before 3.0.0, ⏭ ⏱ ⌨ ℡ ◯ and the chess and xiangqi pieces starting at U+1FA00 were wider than their cell. Since 3.0.0, they fit, with a little less detail.
-- In versions before 3.0.0, ☰, small forms like ﹖ and the brackets starting at U+2329 only filled the left one of their two cells. Since 3.0.0, they fill both.
-- ① ☁ ♔ and similar symbols are still 12 pixels wide. Ghostty uses both cells if there's a space after the symbol and shrinks it otherwise. In other terminals, put a space after it or it may overlap the next character.
-
-### Bold
-
-In versions before 3.0.0, bold was 7 pixels wide, so bold text didn't line up with regular text. Since 3.0.0, both are 6 pixels wide.
-
-In versions before 3.0.0, the bold files were marked as regular, and some programs could add their own fake bold on top. Since 3.0.0, they're marked as bold.
-
-Most bold glyphs are the regular ones with every stroke a pixel wider. Since 3.0.0, these 20 characters have their own bold drawings, because the wider strokes fill in the gaps:
-
-`" # $ % & * 0 1 @ M N Q V W a j m v w ~`
-
-### Drawings
-
-Every glyph in the font was reviewed for this version. 506 were redrawn, moved or given a different width, usually by a pixel or two.
-
-In versions before 3.0.0:
-
-- ΰ and ϋ were swapped, so words like προϋπόθεση came out wrong. So were Ὸ and Ό, and Ὣ and Ὥ. Ᾰ was a different letter altogether. Ἕ, ἵ and Ὢ had the wrong marks.
-- Ð was the size of a lowercase letter. Ɠ was just a G. ṅ had its dot below, like ṇ. ģ looked exactly like ǵ, and ą like a q. ẫ ẵ ỗ had their marks stacked in the wrong order. The commas on Ș and Ț looked like cedillas.
-- Cyrillic һ and ԧ looked like small capitals, and ѿ like a ш.
-- The numbers in ⑽ through ⒇ weren't readable. In ㏩ and the other days, months and hours, the 1 looked like a t. ⍝ looked like an A.
-- ❔ ❕ 🤍 and the white joker 🃟 were filled in, exactly like their black counterparts.
-- ▓ had gaps between rows, 🮕 and 🮖 weren't checkerboards, and 🮁 had the wrong number of bars.
-
-Since 3.0.0, those are all drawn correctly, and:
-
-- Accents have the same shape and sit at the same height on most letters.
-- ほ and キ should be easier to recognize, as should ぼ ぽ ギ. The dakuten all lean the same way.
-- ● is as big as ○. ⊕ ⊖ ⊘ ⊙ match ⊗, and ⊞ ⊟ ⊡ match ⊠. ▴ ▾ match ◂ ▸.
-
-PhMajerus also trimmed █ ▒ ▄ and the other blocks to exactly one cell, redrew ☁ ☃ ☕ ⚡ ⭐ ⏳ 🌳 🔋 and others as full-size emoji, and made ʀ ʟ ᴀ ᴇ match the new small capitals.
-
-Skin tones and hair colors are invisible, so 👍🏽 looks like 👍.
-
-### Icons
-
-Nerd Fonts 2 put a volume icon at U+FA7D, a variant of 墳, and a whole series of batteries on Arabic letters. Since 3.0.0, 30 of these icons are at their Nerd Fonts 3 codepoints instead. The old codepoint of the Vue.js icon was removed too, because Cozette already had it at the new one. See [Removed](#removed) for the replacements.
-
-Nine codepoints now give you a different icon:
-
-- U+E756 (Azure DevOps), U+E79B (Contao), U+E7A2 (CouchDB), U+E7A3 (C++)
-- U+F40E (apps), U+F411 (archive), U+F49B (cache), U+F49E (check in a circle), U+F529 (broken link)
-
-The tenth, U+E796, is now Codeac in Nerd Fonts 3. It's a bear that doesn't fit in 7 pixels, so Cozette leaves that one out and your terminal can get it from another font.
-
-Another 15 icons, mostly arrows, are available at _both_ their old and new codepoints.
-
-The left-pointing Powerline separators (U+E0B2, U+E0B3, U+E0B6, U+E0B7 and U+E0D4) moved one pixel to the left. That should close the gap in right-hand prompts.
-
-There are new `eza` icons for Docker, Go, Rust, OCaml, Yarn, TOML, Makefiles, Spotify and others. The icons for CSS, Less, the open book, the empty battery and the bucket have been redrawn to match their names.
-
-### Ligatures
-
-You can have Cozette draw `->` `=>` `!=` `<=` and `>=` as ligatures. Build with `--ligatures` or check the box on the website. They're off by default, and `.bdf` and `.psf` don't support them. In VSCode you'll also need to turn on font ligatures in the settings.
-
-Longer operators like `===` and `<=>` stay as they are.
-
-### Your own Cozette
-
-To get a crossed seven and ligatures, for example, install [Rust](https://rustup.rs/) and run this in the repo:
-
-```console
-$ cargo run --release -- build --format otb --alternate crossed-seven --ligatures
-```
-
-Or, for a small web font with just a couple of Unicode ranges and no icons:
-
-```console
-$ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
-```
-
-You can also change the family name, leave out emoji, pick alternate glyphs, make it bold or double the size.
-
-There's a website where you can try Cozette, browse the glyphs and redraw them. You can build the font there too, right in your browser. You get exactly the same file as on the command line. It isn't online yet, but [you can run it yourself](./README.md#the-website).
-
-### Font files
-
-The last column is what the old values could cause. It's based on the values in the files, not on bug reports.
-
-| What | Before 3.0.0 | Since 3.0.0 | What it could cause |
-| ---- | ------------ | ----------- | ------------------- |
-| `cozette_hidpi.bdf` | 1,746 malformed bitmaps | None | Garbled or missing characters in stricter programs |
-| `cozette.psf` | 6,078 glyphs in 13x13 cells | 512 glyphs in 6x13 cells | The Linux console can't load more than 512 |
-| Unused bits in `.bdf` bitmaps | Not cleared | Zero | Stray pixels |
-| `.otb` descender | Pointed up | 3 pixels down | Wrong line height |
-| `.otb` line gap | Taller than the font | None | Lines too far apart |
-| `.otb` strikeout | As thick as a line of text | 1 pixel thick | Struck out text is covered |
-| Weight | Medium, for bold too | Regular and Bold | Programs picking the wrong style |
-| Version number of the vectors | 1.0 | 3.0.0 | Trouble telling which copy is newer |
-| `.bdf` x-height and cap height | 5 and 7 pixels | 6 and 8 pixels | Wrong size when matched by height |
-| Line breaks | Drawn as a box | Blank | Boxes at the ends of lines in some old programs |
-
-The Linux console font doesn't have room for Greek, Cyrillic or kana. If your program supports `.otb`, that's still the one to use. The vectors only really look sharp at 13 pixels and multiples of 13.
-
-### If you want to change something
-
-[Here's how to draw a glyph on GitHub](./CONTRIBUTING.md) without installing anything. One changed pixel is one changed character in the diff. Two people working on different glyphs edit different files, and the checks on your pull request show each glyph before and after.
-
-The same program that builds the font, `cozette`, does all the other bits too. `lint` checks that the glyphs fit in the cells your terminal gives them, `verify` checks the built fonts and `images` makes the pictures in the README. `changelog` lists the changes and `preview` draws them.
-
-If you're wondering which characters in your own files are missing from Cozette, try `cozette scan`.
-
-### If you package Cozette
-
-You need Rust 1.100 or newer. You can drop FontForge, Python, Java and Bits'N'Picas.
-
-```console
-$ cargo run --release --locked -- build --all --out dist
-```
-
-`nix build` works too. The files that are still in the release have the same names as before. If you distribute Cozette, please update the copyright notice to include the contributors (see [2.0.0]).
-
-Release tags have to match the version in `Cargo.toml`. Before a release goes out, `cozette verify` reads the files back (with different code than what wrote them) and compares every pixel to the original drawings. Building the same version twice gives you identical files.
+Thank you to the contributors:
+- [PhMajerus](https://www.github.com/PhMajerus)
+- [supersurviveur](https://www.github.com/supersurviveur)
 
 ### Added
 
-1,399 glyphs since 2.0.0.
+- Build options for the format, name, characters, emoji, icons, bold, size and alternate glyphs. See [the README](./README.md#your-own-cozette).
+- Optional ligatures for `->` `=>` `!=` `<=` and `>=`, with `--ligatures`.
+- Hand-drawn bold versions of `" # $ % & * 0 1 @ M N Q V W a j m v w ~`
+- A website to try the font, build it and edit glyphs. It isn't online yet, but [you can run it yourself](./README.md#the-website).
+- `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
+- 1,399 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals and icons for `eza`.
 
 <details>
-<summary>Show all 1,399</summary>
+<summary>Show all 1,399 added glyphs</summary>
 
 - Ȣ (U+0222 LATIN CAPITAL LETTER OU)
 - ȣ (U+0223 LATIN SMALL LETTER OU)
@@ -1577,23 +1439,72 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 
 ### Changed
 
-541 glyphs since 2.0.0. The bold drawings are listed under [Bold](#bold).
+- Removed FontForge files as the source of truth in favor of text files and a custom Rust build toolchain. Building Cozette now only needs Rust 1.100 or newer.
+- Character widths now follow [Ghostty](https://ghostty.org)'s.
+- Bold is now 6 pixels wide, like regular, instead of 7.
+- `cozette.psf` now has 512 glyphs, the most the Linux console can load.
+- Builds are now reproducible.
+- 541 glyphs, after a review of the whole font.
 
 <details>
-<summary>Show all 541</summary>
+<summary>Show all 541 changed glyphs</summary>
 
-- (U+0009 TAB)
-- (U+000A LINE FEED)
-- (U+000B LINE TABULATION)
-- (U+000C FORM FEED)
-- (U+000D CARRIAGE RETURN)
+Swapped, because each pair had the other one's shape:
+
+- ͑ (U+0351 COMBINING LEFT HALF RING ABOVE)
+- ͗ (U+0357 COMBINING RIGHT HALF RING ABOVE)
+- ΰ (U+03B0 GREEK SMALL LETTER UPSILON WITH DIALYTIKA AND TONOS)
+- ϋ (U+03CB GREEK SMALL LETTER UPSILON WITH DIALYTIKA)
+- Ὣ (U+1F6B GREEK CAPITAL LETTER OMEGA WITH DASIA AND VARIA)
+- Ὥ (U+1F6D GREEK CAPITAL LETTER OMEGA WITH DASIA AND OXIA)
+- Ὸ (U+1FF8 GREEK CAPITAL LETTER OMICRON WITH VARIA)
+- Ό (U+1FF9 GREEK CAPITAL LETTER OMICRON WITH OXIA)
+
+Redrawn, because they looked like a different character:
+
+- ą (U+0105 LATIN SMALL LETTER A WITH OGONEK)
+- ģ (U+0123 LATIN SMALL LETTER G WITH CEDILLA)
+- Ɠ (U+0193 LATIN CAPITAL LETTER G WITH HOOK)
+- Ș (U+0218 LATIN CAPITAL LETTER S WITH COMMA BELOW)
+- ș (U+0219 LATIN SMALL LETTER S WITH COMMA BELOW)
+- Ț (U+021A LATIN CAPITAL LETTER T WITH COMMA BELOW)
+- ț (U+021B LATIN SMALL LETTER T WITH COMMA BELOW)
+- ̼ (U+033C COMBINING SEAGULL BELOW)
+- ѿ (U+047F CYRILLIC SMALL LETTER OT)
+- һ (U+04BB CYRILLIC SMALL LETTER SHHA)
+- ԧ (U+0527 CYRILLIC SMALL LETTER SHHA WITH DESCENDER)
+- ṅ (U+1E45 LATIN SMALL LETTER N WITH DOT ABOVE)
+- ẚ (U+1E9A LATIN SMALL LETTER A WITH RIGHT HALF RING)
+- Ἕ (U+1F1D GREEK CAPITAL LETTER EPSILON WITH DASIA AND OXIA)
+- ἵ (U+1F35 GREEK SMALL LETTER IOTA WITH DASIA AND OXIA)
+- Ὢ (U+1F6A GREEK CAPITAL LETTER OMEGA WITH PSILI AND VARIA)
+- Ᾰ (U+1FB8 GREEK CAPITAL LETTER ALPHA WITH VRACHY)
+- ⍝ (U+235D APL FUNCTIONAL SYMBOL UP SHOE JOT)
+- ⓒ (U+24D2 CIRCLED LATIN SMALL LETTER C)
+- ⓞ (U+24DE CIRCLED LATIN SMALL LETTER O)
+- ✳ (U+2733 EIGHT SPOKED ASTERISK)
+- ❔ (U+2754 WHITE QUESTION MARK ORNAMENT)
+- ❕ (U+2755 WHITE EXCLAMATION MARK ORNAMENT)
+- 🃟 (U+1F0DF PLAYING CARD WHITE JOKER)
+- 🤍 (U+1F90D WHITE HEART)
+
+Moved accents that were in the wrong order or on the wrong side:
+
+- ầ (U+1EA7 LATIN SMALL LETTER A WITH CIRCUMFLEX AND GRAVE)
+- ẫ (U+1EAB LATIN SMALL LETTER A WITH CIRCUMFLEX AND TILDE)
+- Ẵ (U+1EB4 LATIN CAPITAL LETTER A WITH BREVE AND TILDE)
+- ẵ (U+1EB5 LATIN SMALL LETTER A WITH BREVE AND TILDE)
+- ồ (U+1ED3 LATIN SMALL LETTER O WITH CIRCUMFLEX AND GRAVE)
+- Ỗ (U+1ED6 LATIN CAPITAL LETTER O WITH CIRCUMFLEX AND TILDE)
+- ỗ (U+1ED7 LATIN SMALL LETTER O WITH CIRCUMFLEX AND TILDE)
+
+Adjusted letters and accents to match related ones in shape, size and position:
+
 - ¥ (U+00A5 YEN SIGN)
 - Ç (U+00C7 LATIN CAPITAL LETTER C WITH CEDILLA)
 - Ð (U+00D0 LATIN CAPITAL LETTER ETH)
 - þ (U+00FE LATIN SMALL LETTER THORN)
 - Ā (U+0100 LATIN CAPITAL LETTER A WITH MACRON)
-- ą (U+0105 LATIN SMALL LETTER A WITH OGONEK)
-- ģ (U+0123 LATIN SMALL LETTER G WITH CEDILLA)
 - Ĳ (U+0132 LATIN CAPITAL LIGATURE IJ)
 - ĵ (U+0135 LATIN SMALL LETTER J WITH CIRCUMFLEX)
 - Ķ (U+0136 LATIN CAPITAL LETTER K WITH CEDILLA)
@@ -1603,7 +1514,6 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - Ŗ (U+0156 LATIN CAPITAL LETTER R WITH CEDILLA)
 - ŗ (U+0157 LATIN SMALL LETTER R WITH CEDILLA)
 - Ÿ (U+0178 LATIN CAPITAL LETTER Y WITH DIAERESIS)
-- Ɠ (U+0193 LATIN CAPITAL LETTER G WITH HOOK)
 - Ɯ (U+019C LATIN CAPITAL LETTER TURNED M)
 - Ơ (U+01A0 LATIN CAPITAL LETTER O WITH HORN)
 - ơ (U+01A1 LATIN SMALL LETTER O WITH HORN)
@@ -1618,18 +1528,59 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - Ǯ (U+01EE LATIN CAPITAL LETTER EZH WITH CARON)
 - ǰ (U+01F0 LATIN SMALL LETTER J WITH CARON)
 - Ǹ (U+01F8 LATIN CAPITAL LETTER N WITH GRAVE)
-- Ș (U+0218 LATIN CAPITAL LETTER S WITH COMMA BELOW)
-- ș (U+0219 LATIN SMALL LETTER S WITH COMMA BELOW)
-- Ț (U+021A LATIN CAPITAL LETTER T WITH COMMA BELOW)
-- ț (U+021B LATIN SMALL LETTER T WITH COMMA BELOW)
 - Ȟ (U+021E LATIN CAPITAL LETTER H WITH CARON)
 - ɤ (U+0264 LATIN SMALL LETTER RAMS HORN)
-- ʀ (U+0280 LATIN LETTER SMALL CAPITAL R)
 - ʇ (U+0287 LATIN SMALL LETTER TURNED T)
-- ʟ (U+029F LATIN LETTER SMALL CAPITAL L)
 - ʷ (U+02B7 MODIFIER LETTER SMALL W)
 - ˈ (U+02C8 MODIFIER LETTER VERTICAL LINE)
 - ˝ (U+02DD DOUBLE ACUTE ACCENT)
+- ϸ (U+03F8 GREEK SMALL LETTER SHO)
+- Щ (U+0429 CYRILLIC CAPITAL LETTER SHCHA)
+- щ (U+0449 CYRILLIC SMALL LETTER SHCHA)
+- ԁ (U+0501 CYRILLIC SMALL LETTER KOMI DE)
+- ḟ (U+1E1F LATIN SMALL LETTER F WITH DOT ABOVE)
+- Ḯ (U+1E2E LATIN CAPITAL LETTER I WITH DIAERESIS AND ACUTE)
+- Ḱ (U+1E30 LATIN CAPITAL LETTER K WITH ACUTE)
+- Ḿ (U+1E3E LATIN CAPITAL LETTER M WITH ACUTE)
+- Ṥ (U+1E64 LATIN CAPITAL LETTER S WITH ACUTE AND DOT ABOVE)
+- Ẁ (U+1E80 LATIN CAPITAL LETTER W WITH GRAVE)
+- Ẃ (U+1E82 LATIN CAPITAL LETTER W WITH ACUTE)
+- ẞ (U+1E9E LATIN CAPITAL LETTER SHARP S)
+- ấ (U+1EA5 LATIN SMALL LETTER A WITH CIRCUMFLEX AND ACUTE)
+- ẩ (U+1EA9 LATIN SMALL LETTER A WITH CIRCUMFLEX AND HOOK ABOVE)
+- ắ (U+1EAF LATIN SMALL LETTER A WITH BREVE AND ACUTE)
+- ằ (U+1EB1 LATIN SMALL LETTER A WITH BREVE AND GRAVE)
+- Ố (U+1ED0 LATIN CAPITAL LETTER O WITH CIRCUMFLEX AND ACUTE)
+- Ồ (U+1ED2 LATIN CAPITAL LETTER O WITH CIRCUMFLEX AND GRAVE)
+- Ở (U+1EDE LATIN CAPITAL LETTER O WITH HORN AND HOOK ABOVE)
+- Ủ (U+1EE6 LATIN CAPITAL LETTER U WITH HOOK ABOVE)
+- ủ (U+1EE7 LATIN SMALL LETTER U WITH HOOK ABOVE)
+- Ứ (U+1EE8 LATIN CAPITAL LETTER U WITH HORN AND ACUTE)
+- ứ (U+1EE9 LATIN SMALL LETTER U WITH HORN AND ACUTE)
+- Ừ (U+1EEA LATIN CAPITAL LETTER U WITH HORN AND GRAVE)
+- ừ (U+1EEB LATIN SMALL LETTER U WITH HORN AND GRAVE)
+- Ử (U+1EEC LATIN CAPITAL LETTER U WITH HORN AND HOOK ABOVE)
+- ử (U+1EED LATIN SMALL LETTER U WITH HORN AND HOOK ABOVE)
+- Ỳ (U+1EF2 LATIN CAPITAL LETTER Y WITH GRAVE)
+- ỳ (U+1EF3 LATIN SMALL LETTER Y WITH GRAVE)
+- Ỷ (U+1EF6 LATIN CAPITAL LETTER Y WITH HOOK ABOVE)
+- ỷ (U+1EF7 LATIN SMALL LETTER Y WITH HOOK ABOVE)
+- Ὀ (U+1F48 GREEK CAPITAL LETTER OMICRON WITH PSILI)
+- Ὁ (U+1F49 GREEK CAPITAL LETTER OMICRON WITH DASIA)
+- Ὂ (U+1F4A GREEK CAPITAL LETTER OMICRON WITH PSILI AND VARIA)
+- Ὃ (U+1F4B GREEK CAPITAL LETTER OMICRON WITH DASIA AND VARIA)
+- Ὄ (U+1F4C GREEK CAPITAL LETTER OMICRON WITH PSILI AND OXIA)
+- Ὅ (U+1F4D GREEK CAPITAL LETTER OMICRON WITH DASIA AND OXIA)
+- ῒ (U+1FD2 GREEK SMALL LETTER IOTA WITH DIALYTIKA AND VARIA)
+- ΐ (U+1FD3 GREEK SMALL LETTER IOTA WITH DIALYTIKA AND OXIA)
+- ῗ (U+1FD7 GREEK SMALL LETTER IOTA WITH DIALYTIKA AND PERISPOMENI)
+- Ὺ (U+1FEA GREEK CAPITAL LETTER UPSILON WITH VARIA)
+- ↄ (U+2184 LATIN SMALL LETTER REVERSED C)
+- ｆ (U+FF46 FULLWIDTH LATIN SMALL LETTER F)
+- 𝕌 (U+1D54C MATHEMATICAL DOUBLE-STRUCK CAPITAL U)
+
+Moved combining marks over the character before them, and removed their width:
+
 - ̀ (U+0300 COMBINING GRAVE ACCENT)
 - ́ (U+0301 COMBINING ACUTE ACCENT)
 - ̂ (U+0302 COMBINING CIRCUMFLEX ACCENT)
@@ -1683,7 +1634,6 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - ̹ (U+0339 COMBINING RIGHT HALF RING BELOW)
 - ̺ (U+033A COMBINING INVERTED BRIDGE BELOW)
 - ̻ (U+033B COMBINING SQUARE BELOW)
-- ̼ (U+033C COMBINING SEAGULL BELOW)
 - ̽ (U+033D COMBINING X ABOVE)
 - ̾ (U+033E COMBINING VERTICAL TILDE)
 - ̿ (U+033F COMBINING DOUBLE OVERLINE)
@@ -1694,178 +1644,14 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - ͆ (U+0346 COMBINING BRIDGE ABOVE)
 - ͇ (U+0347 COMBINING EQUALS SIGN BELOW)
 - ͈ (U+0348 COMBINING DOUBLE VERTICAL LINE BELOW)
-- ͑ (U+0351 COMBINING LEFT HALF RING ABOVE)
-- ͗ (U+0357 COMBINING RIGHT HALF RING ABOVE)
 - ͜ (U+035C COMBINING DOUBLE BREVE BELOW)
 - ͝ (U+035D COMBINING DOUBLE BREVE)
 - ͡ (U+0361 COMBINING DOUBLE INVERTED BREVE)
-- ΰ (U+03B0 GREEK SMALL LETTER UPSILON WITH DIALYTIKA AND TONOS)
-- ϋ (U+03CB GREEK SMALL LETTER UPSILON WITH DIALYTIKA)
-- ϸ (U+03F8 GREEK SMALL LETTER SHO)
-- Щ (U+0429 CYRILLIC CAPITAL LETTER SHCHA)
-- щ (U+0449 CYRILLIC SMALL LETTER SHCHA)
-- ѿ (U+047F CYRILLIC SMALL LETTER OT)
-- һ (U+04BB CYRILLIC SMALL LETTER SHHA)
-- ԁ (U+0501 CYRILLIC SMALL LETTER KOMI DE)
-- ԧ (U+0527 CYRILLIC SMALL LETTER SHHA WITH DESCENDER)
-- ᴀ (U+1D00 LATIN LETTER SMALL CAPITAL A)
-- ᴇ (U+1D07 LATIN LETTER SMALL CAPITAL E)
-- ḟ (U+1E1F LATIN SMALL LETTER F WITH DOT ABOVE)
-- Ḯ (U+1E2E LATIN CAPITAL LETTER I WITH DIAERESIS AND ACUTE)
-- Ḱ (U+1E30 LATIN CAPITAL LETTER K WITH ACUTE)
-- Ḿ (U+1E3E LATIN CAPITAL LETTER M WITH ACUTE)
-- ṅ (U+1E45 LATIN SMALL LETTER N WITH DOT ABOVE)
-- Ṥ (U+1E64 LATIN CAPITAL LETTER S WITH ACUTE AND DOT ABOVE)
-- Ẁ (U+1E80 LATIN CAPITAL LETTER W WITH GRAVE)
-- Ẃ (U+1E82 LATIN CAPITAL LETTER W WITH ACUTE)
-- ẚ (U+1E9A LATIN SMALL LETTER A WITH RIGHT HALF RING)
-- ẞ (U+1E9E LATIN CAPITAL LETTER SHARP S)
-- ấ (U+1EA5 LATIN SMALL LETTER A WITH CIRCUMFLEX AND ACUTE)
-- ầ (U+1EA7 LATIN SMALL LETTER A WITH CIRCUMFLEX AND GRAVE)
-- ẩ (U+1EA9 LATIN SMALL LETTER A WITH CIRCUMFLEX AND HOOK ABOVE)
-- ẫ (U+1EAB LATIN SMALL LETTER A WITH CIRCUMFLEX AND TILDE)
-- ắ (U+1EAF LATIN SMALL LETTER A WITH BREVE AND ACUTE)
-- ằ (U+1EB1 LATIN SMALL LETTER A WITH BREVE AND GRAVE)
-- Ẵ (U+1EB4 LATIN CAPITAL LETTER A WITH BREVE AND TILDE)
-- ẵ (U+1EB5 LATIN SMALL LETTER A WITH BREVE AND TILDE)
-- Ố (U+1ED0 LATIN CAPITAL LETTER O WITH CIRCUMFLEX AND ACUTE)
-- Ồ (U+1ED2 LATIN CAPITAL LETTER O WITH CIRCUMFLEX AND GRAVE)
-- ồ (U+1ED3 LATIN SMALL LETTER O WITH CIRCUMFLEX AND GRAVE)
-- Ỗ (U+1ED6 LATIN CAPITAL LETTER O WITH CIRCUMFLEX AND TILDE)
-- ỗ (U+1ED7 LATIN SMALL LETTER O WITH CIRCUMFLEX AND TILDE)
-- Ở (U+1EDE LATIN CAPITAL LETTER O WITH HORN AND HOOK ABOVE)
-- Ủ (U+1EE6 LATIN CAPITAL LETTER U WITH HOOK ABOVE)
-- ủ (U+1EE7 LATIN SMALL LETTER U WITH HOOK ABOVE)
-- Ứ (U+1EE8 LATIN CAPITAL LETTER U WITH HORN AND ACUTE)
-- ứ (U+1EE9 LATIN SMALL LETTER U WITH HORN AND ACUTE)
-- Ừ (U+1EEA LATIN CAPITAL LETTER U WITH HORN AND GRAVE)
-- ừ (U+1EEB LATIN SMALL LETTER U WITH HORN AND GRAVE)
-- Ử (U+1EEC LATIN CAPITAL LETTER U WITH HORN AND HOOK ABOVE)
-- ử (U+1EED LATIN SMALL LETTER U WITH HORN AND HOOK ABOVE)
-- Ỳ (U+1EF2 LATIN CAPITAL LETTER Y WITH GRAVE)
-- ỳ (U+1EF3 LATIN SMALL LETTER Y WITH GRAVE)
-- Ỷ (U+1EF6 LATIN CAPITAL LETTER Y WITH HOOK ABOVE)
-- ỷ (U+1EF7 LATIN SMALL LETTER Y WITH HOOK ABOVE)
-- Ἕ (U+1F1D GREEK CAPITAL LETTER EPSILON WITH DASIA AND OXIA)
-- ἵ (U+1F35 GREEK SMALL LETTER IOTA WITH DASIA AND OXIA)
-- Ὀ (U+1F48 GREEK CAPITAL LETTER OMICRON WITH PSILI)
-- Ὁ (U+1F49 GREEK CAPITAL LETTER OMICRON WITH DASIA)
-- Ὂ (U+1F4A GREEK CAPITAL LETTER OMICRON WITH PSILI AND VARIA)
-- Ὃ (U+1F4B GREEK CAPITAL LETTER OMICRON WITH DASIA AND VARIA)
-- Ὄ (U+1F4C GREEK CAPITAL LETTER OMICRON WITH PSILI AND OXIA)
-- Ὅ (U+1F4D GREEK CAPITAL LETTER OMICRON WITH DASIA AND OXIA)
-- Ὢ (U+1F6A GREEK CAPITAL LETTER OMEGA WITH PSILI AND VARIA)
-- Ὣ (U+1F6B GREEK CAPITAL LETTER OMEGA WITH DASIA AND VARIA)
-- Ὥ (U+1F6D GREEK CAPITAL LETTER OMEGA WITH DASIA AND OXIA)
-- Ᾰ (U+1FB8 GREEK CAPITAL LETTER ALPHA WITH VRACHY)
-- ῒ (U+1FD2 GREEK SMALL LETTER IOTA WITH DIALYTIKA AND VARIA)
-- ΐ (U+1FD3 GREEK SMALL LETTER IOTA WITH DIALYTIKA AND OXIA)
-- ῗ (U+1FD7 GREEK SMALL LETTER IOTA WITH DIALYTIKA AND PERISPOMENI)
-- Ὺ (U+1FEA GREEK CAPITAL LETTER UPSILON WITH VARIA)
-- Ὸ (U+1FF8 GREEK CAPITAL LETTER OMICRON WITH VARIA)
-- Ό (U+1FF9 GREEK CAPITAL LETTER OMICRON WITH OXIA)
-- ℡ (U+2121 TELEPHONE SIGN)
-- ℻ (U+213B FACSIMILE SIGN)
-- ↄ (U+2184 LATIN SMALL LETTER REVERSED C)
-- ↹ (U+21B9 LEFTWARDS ARROW TO BAR OVER RIGHTWARDS ARROW TO BAR)
-- ⇖ (U+21D6 NORTH WEST DOUBLE ARROW)
-- ⇗ (U+21D7 NORTH EAST DOUBLE ARROW)
-- ⇘ (U+21D8 SOUTH EAST DOUBLE ARROW)
-- ⇙ (U+21D9 SOUTH WEST DOUBLE ARROW)
-- ≈ (U+2248 ALMOST EQUAL TO)
-- ≉ (U+2249 NOT ALMOST EQUAL TO)
-- ≢ (U+2262 NOT IDENTICAL TO)
-- ⊕ (U+2295 CIRCLED PLUS)
-- ⊖ (U+2296 CIRCLED MINUS)
-- ⊘ (U+2298 CIRCLED DIVISION SLASH)
-- ⊙ (U+2299 CIRCLED DOT OPERATOR)
-- ⊝ (U+229D CIRCLED DASH)
-- ⊞ (U+229E SQUARED PLUS)
-- ⊟ (U+229F SQUARED MINUS)
-- ⊡ (U+22A1 SQUARED DOT OPERATOR)
-- ⌒ (U+2312 ARC)
-- ⌛ (U+231B HOURGLASS)
-- 〈 (U+2329 LEFT-POINTING ANGLE BRACKET)
-- 〉 (U+232A RIGHT-POINTING ANGLE BRACKET)
-- ⌽ (U+233D APL FUNCTIONAL SYMBOL CIRCLE STILE)
-- ⍝ (U+235D APL FUNCTIONAL SYMBOL UP SHOE JOT)
-- ⍮ (U+236E APL FUNCTIONAL SYMBOL SEMICOLON UNDERBAR)
-- ⏨ (U+23E8 DECIMAL EXPONENT SYMBOL)
-- ⏭ (U+23ED BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR)
-- ⏮ (U+23EE BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR)
-- ⏯ (U+23EF BLACK RIGHT-POINTING TRIANGLE WITH DOUBLE VERTICAL BAR)
-- ⏳ (U+23F3 HOURGLASS WITH FLOWING SAND)
-- ⏶ (U+23F6 BLACK MEDIUM UP-POINTING TRIANGLE)
-- ⏷ (U+23F7 BLACK MEDIUM DOWN-POINTING TRIANGLE)
-- ⑽ (U+247D PARENTHESIZED NUMBER TEN)
-- ⑾ (U+247E PARENTHESIZED NUMBER ELEVEN)
-- ⑿ (U+247F PARENTHESIZED NUMBER TWELVE)
-- ⒀ (U+2480 PARENTHESIZED NUMBER THIRTEEN)
-- ⒁ (U+2481 PARENTHESIZED NUMBER FOURTEEN)
-- ⒂ (U+2482 PARENTHESIZED NUMBER FIFTEEN)
-- ⒃ (U+2483 PARENTHESIZED NUMBER SIXTEEN)
-- ⒄ (U+2484 PARENTHESIZED NUMBER SEVENTEEN)
-- ⒅ (U+2485 PARENTHESIZED NUMBER EIGHTEEN)
-- ⒆ (U+2486 PARENTHESIZED NUMBER NINETEEN)
-- ⒇ (U+2487 PARENTHESIZED NUMBER TWENTY)
-- ⓒ (U+24D2 CIRCLED LATIN SMALL LETTER C)
-- ⓞ (U+24DE CIRCLED LATIN SMALL LETTER O)
-- ╱ (U+2571 BOX DRAWINGS LIGHT DIAGONAL UPPER RIGHT TO LOWER LEFT)
-- ╲ (U+2572 BOX DRAWINGS LIGHT DIAGONAL UPPER LEFT TO LOWER RIGHT)
-- ╳ (U+2573 BOX DRAWINGS LIGHT DIAGONAL CROSS)
-- ▀ (U+2580 UPPER HALF BLOCK)
-- ▁ (U+2581 LOWER ONE EIGHTH BLOCK)
-- ▂ (U+2582 LOWER ONE QUARTER BLOCK)
-- ▃ (U+2583 LOWER THREE EIGHTHS BLOCK)
-- ▄ (U+2584 LOWER HALF BLOCK)
-- ▅ (U+2585 LOWER FIVE EIGHTHS BLOCK)
-- ▆ (U+2586 LOWER THREE QUARTERS BLOCK)
-- ▇ (U+2587 LOWER SEVEN EIGHTHS BLOCK)
-- █ (U+2588 FULL BLOCK)
-- ▉ (U+2589 LEFT SEVEN EIGHTHS BLOCK)
-- ▊ (U+258A LEFT THREE QUARTERS BLOCK)
-- ▌ (U+258C LEFT HALF BLOCK)
-- ▍ (U+258D LEFT THREE EIGHTHS BLOCK)
-- ▐ (U+2590 RIGHT HALF BLOCK)
-- ░ (U+2591 LIGHT SHADE)
-- ▒ (U+2592 MEDIUM SHADE)
-- ▓ (U+2593 DARK SHADE)
-- ▔ (U+2594 UPPER ONE EIGHTH BLOCK)
-- ▕ (U+2595 RIGHT ONE EIGHTH BLOCK)
-- ▴ (U+25B4 BLACK UP-POINTING SMALL TRIANGLE)
-- ▵ (U+25B5 WHITE UP-POINTING SMALL TRIANGLE)
-- ▾ (U+25BE BLACK DOWN-POINTING SMALL TRIANGLE)
-- ▿ (U+25BF WHITE DOWN-POINTING SMALL TRIANGLE)
-- ● (U+25CF BLACK CIRCLE)
-- ◯ (U+25EF LARGE CIRCLE)
-- ☁ (U+2601 CLOUD)
-- ☃ (U+2603 SNOWMAN)
-- ☕ (U+2615 HOT BEVERAGE)
-- ☰ (U+2630 TRIGRAM FOR HEAVEN)
-- ☱ (U+2631 TRIGRAM FOR LAKE)
-- ☲ (U+2632 TRIGRAM FOR FIRE)
-- ☳ (U+2633 TRIGRAM FOR THUNDER)
-- ☴ (U+2634 TRIGRAM FOR WIND)
-- ☵ (U+2635 TRIGRAM FOR WATER)
-- ☶ (U+2636 TRIGRAM FOR MOUNTAIN)
-- ☷ (U+2637 TRIGRAM FOR EARTH)
-- ⚐ (U+2690 WHITE FLAG)
-- ⚑ (U+2691 BLACK FLAG)
-- ⚡ (U+26A1 HIGH VOLTAGE SIGN)
-- ✳ (U+2733 EIGHT SPOKED ASTERISK)
-- ❔ (U+2754 WHITE QUESTION MARK ORNAMENT)
-- ❕ (U+2755 WHITE EXCLAMATION MARK ORNAMENT)
-- ➕ (U+2795 HEAVY PLUS SIGN)
-- ➖ (U+2796 HEAVY MINUS SIGN)
-- ➗ (U+2797 HEAVY DIVISION SIGN)
-- ➠ (U+27A0 HEAVY DASHED TRIANGLE-HEADED RIGHTWARDS ARROW)
-- ⬛ (U+2B1B BLACK LARGE SQUARE)
-- ⬜ (U+2B1C WHITE LARGE SQUARE)
-- ⭐ (U+2B50 WHITE MEDIUM STAR)
-- 、 (U+3001 IDEOGRAPHIC COMMA)
-- 。 (U+3002 IDEOGRAPHIC FULL STOP)
-- 「 (U+300C LEFT CORNER BRACKET)
-- 『 (U+300E LEFT WHITE CORNER BRACKET)
+- ゙ (U+3099 COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK)
+- ゚ (U+309A COMBINING KATAKANA-HIRAGANA SEMI-VOICED SOUND MARK)
+
+Made kana easier to read, and evened out their size and voicing marks:
+
 - が (U+304C HIRAGANA LETTER GA)
 - ぐ (U+3050 HIRAGANA LETTER GU)
 - げ (U+3052 HIRAGANA LETTER GE)
@@ -1877,8 +1663,6 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - ぼ (U+307C HIRAGANA LETTER BO)
 - ぽ (U+307D HIRAGANA LETTER PO)
 - ゔ (U+3094 HIRAGANA LETTER VU)
-- ゙ (U+3099 COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK)
-- ゚ (U+309A COMBINING KATAKANA-HIRAGANA SEMI-VOICED SOUND MARK)
 - ゛ (U+309B KATAKANA-HIRAGANA VOICED SOUND MARK)
 - ゞ (U+309E HIRAGANA VOICED ITERATION MARK)
 - ォ (U+30A9 KATAKANA LETTER SMALL O)
@@ -1889,8 +1673,29 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - ド (U+30C9 KATAKANA LETTER DO)
 - ベ (U+30D9 KATAKANA LETTER BE)
 - ヾ (U+30FE KATAKANA VOICED ITERATION MARK)
+- ｷ (U+FF77 HALFWIDTH KATAKANA LETTER KI)
+- ﾁ (U+FF81 HALFWIDTH KATAKANA LETTER TI)
+- ﾟ (U+FF9F HALFWIDTH KATAKANA SEMI-VOICED SOUND MARK)
+
+Separated strokes that ran together:
+
+- ⑽ (U+247D PARENTHESIZED NUMBER TEN)
+- ⑾ (U+247E PARENTHESIZED NUMBER ELEVEN)
+- ⑿ (U+247F PARENTHESIZED NUMBER TWELVE)
+- ⒀ (U+2480 PARENTHESIZED NUMBER THIRTEEN)
+- ⒁ (U+2481 PARENTHESIZED NUMBER FOURTEEN)
+- ⒂ (U+2482 PARENTHESIZED NUMBER FIFTEEN)
+- ⒃ (U+2483 PARENTHESIZED NUMBER SIXTEEN)
+- ⒄ (U+2484 PARENTHESIZED NUMBER SEVENTEEN)
+- ⒅ (U+2485 PARENTHESIZED NUMBER EIGHTEEN)
+- ⒆ (U+2486 PARENTHESIZED NUMBER NINETEEN)
+- ⒇ (U+2487 PARENTHESIZED NUMBER TWENTY)
 - ㊁ (U+3281 CIRCLED IDEOGRAPH TWO)
 - ㊂ (U+3282 CIRCLED IDEOGRAPH THREE)
+- 高 (U+9AD8 CJK UNIFIED IDEOGRAPH-9AD8)
+
+Moved the digits in months, days and hours away from the kanji, or raised the flag of the 1:
+
 - ㋀ (U+32C0 IDEOGRAPHIC TELEGRAPH SYMBOL FOR JANUARY)
 - ㋉ (U+32C9 IDEOGRAPHIC TELEGRAPH SYMBOL FOR OCTOBER)
 - ㋊ (U+32CA IDEOGRAPHIC TELEGRAPH SYMBOL FOR NOVEMBER)
@@ -1907,7 +1712,6 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - ㍪ (U+336A IDEOGRAPHIC TELEGRAPH SYMBOL FOR HOUR EIGHTEEN)
 - ㍫ (U+336B IDEOGRAPHIC TELEGRAPH SYMBOL FOR HOUR NINETEEN)
 - ㍰ (U+3370 IDEOGRAPHIC TELEGRAPH SYMBOL FOR HOUR TWENTY-FOUR)
-- ㏑ (U+33D1 SQUARE LN)
 - ㏠ (U+33E0 IDEOGRAPHIC TELEGRAPH SYMBOL FOR DAY ONE)
 - ㏣ (U+33E3 IDEOGRAPHIC TELEGRAPH SYMBOL FOR DAY FOUR)
 - ㏩ (U+33E9 IDEOGRAPHIC TELEGRAPH SYMBOL FOR DAY TEN)
@@ -1921,154 +1725,51 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - ㏱ (U+33F1 IDEOGRAPHIC TELEGRAPH SYMBOL FOR DAY EIGHTEEN)
 - ㏲ (U+33F2 IDEOGRAPHIC TELEGRAPH SYMBOL FOR DAY NINETEEN)
 - ㏷ (U+33F7 IDEOGRAPHIC TELEGRAPH SYMBOL FOR DAY TWENTY-FOUR)
-- 高 (U+9AD8 CJK UNIFIED IDEOGRAPH-9AD8)
--  (U+E0B2 pl-right-hard-divider)
--  (U+E0B3 pl-right-soft-divider)
--  (U+E0B6 ple-left-half-circle-thick)
--  (U+E0B7 ple-left-half-circle-thin)
--  (U+E0D4 ple-trapezoid-top-bottom-mirrored)
--  (U+E204 fae-soup)
--  (U+E28A fae-book-open)
--  (U+E28B fae-book-open-o)
--  (U+E64E seti-default)
--  (U+E681 seti-plan)
--  (U+E749 dev-css3)
--  (U+E74A dev-css3-full)
--  (U+E756 dev-azuredevops)
--  (U+E758 dev-less)
--  (U+E79B dev-contao)
--  (U+E7A2 dev-couchdb)
--  (U+E7A3 dev-cplusplus)
--  (U+F01A fa-arrow-circle-o-down)
--  (U+F01B fa-arrow-circle-o-up)
--  (U+F144 fa-circle-play)
--  (U+F15B fa-file)
--  (U+F15C fa-file-lines)
--  (U+F15E fa-arrow-up-a-z)
--  (U+F1FE fa-area-chart)
--  (U+F298 fa-wpforms)
--  (U+F318 linux-slackware)
--  (U+F40E oct-apps)
--  (U+F411 oct-archive)
--  (U+F47C oct-chevron-down)
--  (U+F49B oct-cache)
--  (U+F49E oct-check-circle)
--  (U+F529 oct-unlink)
--  (U+F58D mdi-battery-outline)
--  (U+F6A7 mdi-cube-send)
-- ﹔ (U+FE54 SMALL SEMICOLON)
-- ﹕ (U+FE55 SMALL COLON)
-- ﹖ (U+FE56 SMALL QUESTION MARK)
-- ﹗ (U+FE57 SMALL EXCLAMATION MARK)
-- ﹘ (U+FE58 SMALL EM DASH)
-- ﹙ (U+FE59 SMALL LEFT PARENTHESIS)
-- ﹚ (U+FE5A SMALL RIGHT PARENTHESIS)
-- ﹛ (U+FE5B SMALL LEFT CURLY BRACKET)
-- ﹜ (U+FE5C SMALL RIGHT CURLY BRACKET)
-- ﹝ (U+FE5D SMALL LEFT TORTOISE SHELL BRACKET)
-- ﹞ (U+FE5E SMALL RIGHT TORTOISE SHELL BRACKET)
-- ﹟ (U+FE5F SMALL NUMBER SIGN)
-- ﹠ (U+FE60 SMALL AMPERSAND)
-- ﹡ (U+FE61 SMALL ASTERISK)
-- ﹢ (U+FE62 SMALL PLUS SIGN)
-- ﹣ (U+FE63 SMALL HYPHEN-MINUS)
-- ﹤ (U+FE64 SMALL LESS-THAN SIGN)
-- ﹥ (U+FE65 SMALL GREATER-THAN SIGN)
-- ﹦ (U+FE66 SMALL EQUALS SIGN)
-- ﹨ (U+FE68 SMALL REVERSE SOLIDUS)
-- ﹩ (U+FE69 SMALL DOLLAR SIGN)
-- ﹪ (U+FE6A SMALL PERCENT SIGN)
-- ﹫ (U+FE6B SMALL COMMERCIAL AT)
+
+Adjusted symbols to match related ones in size and position:
+
+- ↹ (U+21B9 LEFTWARDS ARROW TO BAR OVER RIGHTWARDS ARROW TO BAR)
+- ⇖ (U+21D6 NORTH WEST DOUBLE ARROW)
+- ⇗ (U+21D7 NORTH EAST DOUBLE ARROW)
+- ⇘ (U+21D8 SOUTH EAST DOUBLE ARROW)
+- ⇙ (U+21D9 SOUTH WEST DOUBLE ARROW)
+- ≢ (U+2262 NOT IDENTICAL TO)
+- ⊕ (U+2295 CIRCLED PLUS)
+- ⊖ (U+2296 CIRCLED MINUS)
+- ⊘ (U+2298 CIRCLED DIVISION SLASH)
+- ⊙ (U+2299 CIRCLED DOT OPERATOR)
+- ⊝ (U+229D CIRCLED DASH)
+- ⊞ (U+229E SQUARED PLUS)
+- ⊟ (U+229F SQUARED MINUS)
+- ⊡ (U+22A1 SQUARED DOT OPERATOR)
+- ⌽ (U+233D APL FUNCTIONAL SYMBOL CIRCLE STILE)
+- ⍮ (U+236E APL FUNCTIONAL SYMBOL SEMICOLON UNDERBAR)
+- ⏶ (U+23F6 BLACK MEDIUM UP-POINTING TRIANGLE)
+- ⏷ (U+23F7 BLACK MEDIUM DOWN-POINTING TRIANGLE)
+- ▴ (U+25B4 BLACK UP-POINTING SMALL TRIANGLE)
+- ▵ (U+25B5 WHITE UP-POINTING SMALL TRIANGLE)
+- ▾ (U+25BE BLACK DOWN-POINTING SMALL TRIANGLE)
+- ▿ (U+25BF WHITE DOWN-POINTING SMALL TRIANGLE)
+- ● (U+25CF BLACK CIRCLE)
+- ➠ (U+27A0 HEAVY DASHED TRIANGLE-HEADED RIGHTWARDS ARROW)
+- 「 (U+300C LEFT CORNER BRACKET)
+- 『 (U+300E LEFT WHITE CORNER BRACKET)
 - ， (U+FF0C FULLWIDTH COMMA)
 - ； (U+FF1B FULLWIDTH SEMICOLON)
-- ｆ (U+FF46 FULLWIDTH LATIN SMALL LETTER F)
-- ｷ (U+FF77 HALFWIDTH KATAKANA LETTER KI)
-- ﾁ (U+FF81 HALFWIDTH KATAKANA LETTER TI)
-- ﾟ (U+FF9F HALFWIDTH KATAKANA SEMI-VOICED SOUND MARK)
-- 𜰊 (U+1CC0A VERTICAL RESISTOR SEGMENT)
-- 𜱇 (U+1CC47 SPECKLE FILL FRAME-2)
-- 𜲐 (U+1CC90 VERTICAL LINE WITH FOUR TICK MARKS)
-- 𜲑 (U+1CC91 HORIZONTAL LINE WITH FOUR TICK MARKS)
-- 𜺔 (U+1CE94 UPPER MIDDLE LEFT ONE SIXTEENTH BLOCK)
-- 𜺕 (U+1CE95 UPPER MIDDLE CENTRE LEFT ONE SIXTEENTH BLOCK)
-- 𜺖 (U+1CE96 UPPER MIDDLE CENTRE RIGHT ONE SIXTEENTH BLOCK)
-- 𜺗 (U+1CE97 UPPER MIDDLE RIGHT ONE SIXTEENTH BLOCK)
-- 𜺥 (U+1CEA5 LOWER THREE QUARTERS LEFT ONE QUARTER BLOCK)
-- 𜺦 (U+1CEA6 UPPER THREE QUARTERS LEFT ONE QUARTER BLOCK)
-- 𜺧 (U+1CEA7 UPPER HALF LEFT ONE QUARTER BLOCK)
-- 𜺬 (U+1CEAC UPPER HALF RIGHT ONE QUARTER BLOCK)
-- 𜺭 (U+1CEAD UPPER THREE QUARTERS RIGHT ONE QUARTER BLOCK)
-- 𜺮 (U+1CEAE LOWER THREE QUARTERS RIGHT ONE QUARTER BLOCK)
-- 𜺰 (U+1CEB0 HORIZONTAL ZIGZAG LINE)
-- 𝕌 (U+1D54C MATHEMATICAL DOUBLE-STRUCK CAPITAL U)
-- 🃏 (U+1F0CF PLAYING CARD BLACK JOKER)
-- 🃟 (U+1F0DF PLAYING CARD WHITE JOKER)
-- 🌑 (U+1F311 NEW MOON SYMBOL)
-- 🌒 (U+1F312 WAXING CRESCENT MOON SYMBOL)
-- 🌓 (U+1F313 FIRST QUARTER MOON SYMBOL)
-- 🌔 (U+1F314 WAXING GIBBOUS MOON SYMBOL)
-- 🌕 (U+1F315 FULL MOON SYMBOL)
-- 🌖 (U+1F316 WANING GIBBOUS MOON SYMBOL)
-- 🌗 (U+1F317 LAST QUARTER MOON SYMBOL)
-- 🌘 (U+1F318 WANING CRESCENT MOON SYMBOL)
-- 🌙 (U+1F319 CRESCENT MOON)
-- 🌞 (U+1F31E SUN WITH FACE)
-- 🌱 (U+1F331 SEEDLING)
-- 🌳 (U+1F333 DECIDUOUS TREE)
-- 🍹 (U+1F379 TROPICAL DRINK)
-- 🏥 (U+1F3E5 HOSPITAL)
-- 🐈 (U+1F408 CAT)
-- 🐍 (U+1F40D SNAKE)
-- 🐏 (U+1F40F RAM)
-- 🐘 (U+1F418 ELEPHANT)
-- 🐛 (U+1F41B BUG)
-- 🐩 (U+1F429 POODLE)
-- 🐪 (U+1F42A DROMEDARY CAMEL)
-- 🐫 (U+1F42B BACTRIAN CAMEL)
-- 🐬 (U+1F42C DOLPHIN)
-- 🐹 (U+1F439 HAMSTER FACE)
-- 👇 (U+1F447 WHITE DOWN POINTING BACKHAND INDEX)
-- 👈 (U+1F448 WHITE LEFT POINTING BACKHAND INDEX)
-- 👩 (U+1F469 WOMAN)
-- 💎 (U+1F48E GEM STONE)
-- 💠 (U+1F4A0 DIAMOND SHAPE WITH A DOT INSIDE)
-- 💡 (U+1F4A1 ELECTRIC LIGHT BULB)
-- 💩 (U+1F4A9 PILE OF POO)
-- 💼 (U+1F4BC BRIEFCASE)
-- 📄 (U+1F4C4 PAGE FACING UP)
-- 📌 (U+1F4CC PUSHPIN)
-- 📖 (U+1F4D6 OPEN BOOK)
-- 📝 (U+1F4DD MEMO)
-- 📡 (U+1F4E1 SATELLITE ANTENNA)
-- 📦 (U+1F4E6 PACKAGE)
-- 🔂 (U+1F502 CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS WITH CIRCLED ONE OVERLAY)
-- 🔋 (U+1F50B BATTERY)
-- 🔐 (U+1F510 CLOSED LOCK WITH KEY)
-- 🔑 (U+1F511 KEY)
-- 🔒 (U+1F512 LOCK)
-- 🔓 (U+1F513 OPEN LOCK)
-- 🔕 (U+1F515 BELL WITH CANCELLATION STROKE)
-- 🔗 (U+1F517 LINK SYMBOL)
-- 🔧 (U+1F527 WRENCH)
-- 🔬 (U+1F52C MICROSCOPE)
-- 🔮 (U+1F52E CRYSTAL BALL)
-- 🖨 (U+1F5A8 PRINTER)
-- 🗲 (U+1F5F2 LIGHTNING MOOD)
-- 😈 (U+1F608 SMILING FACE WITH HORNS)
-- 😊 (U+1F60A SMILING FACE WITH SMILING EYES)
-- 😍 (U+1F60D SMILING FACE WITH HEART-SHAPED EYES)
-- 😎 (U+1F60E SMILING FACE WITH SUNGLASSES)
-- 😐 (U+1F610 NEUTRAL FACE)
-- 🚀 (U+1F680 ROCKET)
-- 🛠 (U+1F6E0 HAMMER AND WRENCH)
-- 🛡 (U+1F6E1 SHIELD)
-- 🛧 (U+1F6E7 UP-POINTING AIRPLANE)
-- 🤍 (U+1F90D WHITE HEART)
-- 🤩 (U+1F929 GRINNING FACE WITH STAR EYES)
-- 🤷 (U+1F937 SHRUG)
-- 🦀 (U+1F980 CRAB)
-- 🦊 (U+1F98A FOX FACE)
-- 🦌 (U+1F98C DEER)
+
+Redrawn or moved to fit one cell:
+
+- (U+0009 TAB)
+- ℡ (U+2121 TELEPHONE SIGN)
+- ℻ (U+213B FACSIMILE SIGN)
+- ⌒ (U+2312 ARC)
+- ⏭ (U+23ED BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR)
+- ⏮ (U+23EE BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR)
+- ⏯ (U+23EF BLACK RIGHT-POINTING TRIANGLE WITH DOUBLE VERTICAL BAR)
+- ◯ (U+25EF LARGE CIRCLE)
+- ⚐ (U+2690 WHITE FLAG)
+- ⚑ (U+2691 BLACK FLAG)
+- 、 (U+3001 IDEOGRAPHIC COMMA)
 - 🨀 (U+1FA00 NEUTRAL CHESS KING)
 - 🨁 (U+1FA01 NEUTRAL CHESS QUEEN)
 - 🨂 (U+1FA02 NEUTRAL CHESS ROOK)
@@ -2093,6 +1794,174 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - 🨭 (U+1FA2D NEUTRAL CHESS TURNED BISHOP)
 - 🨮 (U+1FA2E NEUTRAL CHESS TURNED KNIGHT)
 - 🨯 (U+1FA2F NEUTRAL CHESS TURNED PAWN)
+
+Widened or centered to fill two cells:
+
+- 〈 (U+2329 LEFT-POINTING ANGLE BRACKET)
+- 〉 (U+232A RIGHT-POINTING ANGLE BRACKET)
+- ☰ (U+2630 TRIGRAM FOR HEAVEN)
+- ☱ (U+2631 TRIGRAM FOR LAKE)
+- ☲ (U+2632 TRIGRAM FOR FIRE)
+- ☳ (U+2633 TRIGRAM FOR THUNDER)
+- ☴ (U+2634 TRIGRAM FOR WIND)
+- ☵ (U+2635 TRIGRAM FOR WATER)
+- ☶ (U+2636 TRIGRAM FOR MOUNTAIN)
+- ☷ (U+2637 TRIGRAM FOR EARTH)
+- 。 (U+3002 IDEOGRAPHIC FULL STOP)
+- ㏑ (U+33D1 SQUARE LN)
+- ﹔ (U+FE54 SMALL SEMICOLON)
+- ﹕ (U+FE55 SMALL COLON)
+- ﹖ (U+FE56 SMALL QUESTION MARK)
+- ﹗ (U+FE57 SMALL EXCLAMATION MARK)
+- ﹘ (U+FE58 SMALL EM DASH)
+- ﹙ (U+FE59 SMALL LEFT PARENTHESIS)
+- ﹚ (U+FE5A SMALL RIGHT PARENTHESIS)
+- ﹛ (U+FE5B SMALL LEFT CURLY BRACKET)
+- ﹜ (U+FE5C SMALL RIGHT CURLY BRACKET)
+- ﹝ (U+FE5D SMALL LEFT TORTOISE SHELL BRACKET)
+- ﹞ (U+FE5E SMALL RIGHT TORTOISE SHELL BRACKET)
+- ﹟ (U+FE5F SMALL NUMBER SIGN)
+- ﹠ (U+FE60 SMALL AMPERSAND)
+- ﹡ (U+FE61 SMALL ASTERISK)
+- ﹢ (U+FE62 SMALL PLUS SIGN)
+- ﹣ (U+FE63 SMALL HYPHEN-MINUS)
+- ﹤ (U+FE64 SMALL LESS-THAN SIGN)
+- ﹥ (U+FE65 SMALL GREATER-THAN SIGN)
+- ﹦ (U+FE66 SMALL EQUALS SIGN)
+- ﹨ (U+FE68 SMALL REVERSE SOLIDUS)
+- ﹩ (U+FE69 SMALL DOLLAR SIGN)
+- ﹪ (U+FE6A SMALL PERCENT SIGN)
+- ﹫ (U+FE6B SMALL COMMERCIAL AT)
+
+Redrawn as emoji, and widened to two cells:
+
+- ⏳ (U+23F3 HOURGLASS WITH FLOWING SAND)
+- ☁ (U+2601 CLOUD)
+- ☃ (U+2603 SNOWMAN)
+- ☕ (U+2615 HOT BEVERAGE)
+- ⚡ (U+26A1 HIGH VOLTAGE SIGN)
+- ➕ (U+2795 HEAVY PLUS SIGN)
+- ➖ (U+2796 HEAVY MINUS SIGN)
+- ➗ (U+2797 HEAVY DIVISION SIGN)
+- ⭐ (U+2B50 WHITE MEDIUM STAR)
+- 🌞 (U+1F31E SUN WITH FACE)
+- 🌱 (U+1F331 SEEDLING)
+- 🌳 (U+1F333 DECIDUOUS TREE)
+- 🐏 (U+1F40F RAM)
+- 🐘 (U+1F418 ELEPHANT)
+- 🐹 (U+1F439 HAMSTER FACE)
+- 👇 (U+1F447 WHITE DOWN POINTING BACKHAND INDEX)
+- 👈 (U+1F448 WHITE LEFT POINTING BACKHAND INDEX)
+- 💎 (U+1F48E GEM STONE)
+- 💠 (U+1F4A0 DIAMOND SHAPE WITH A DOT INSIDE)
+- 🔋 (U+1F50B BATTERY)
+- 🔮 (U+1F52E CRYSTAL BALL)
+- 🗲 (U+1F5F2 LIGHTNING MOOD)
+- 😈 (U+1F608 SMILING FACE WITH HORNS)
+- 🛡 (U+1F6E1 SHIELD)
+- 🛧 (U+1F6E7 UP-POINTING AIRPLANE)
+
+Redrawn to match the new emoji:
+
+- ⌛ (U+231B HOURGLASS)
+- ⬛ (U+2B1B BLACK LARGE SQUARE)
+- ⬜ (U+2B1C WHITE LARGE SQUARE)
+- 🃏 (U+1F0CF PLAYING CARD BLACK JOKER)
+- 🌑 (U+1F311 NEW MOON SYMBOL)
+- 🌒 (U+1F312 WAXING CRESCENT MOON SYMBOL)
+- 🌓 (U+1F313 FIRST QUARTER MOON SYMBOL)
+- 🌔 (U+1F314 WAXING GIBBOUS MOON SYMBOL)
+- 🌕 (U+1F315 FULL MOON SYMBOL)
+- 🌖 (U+1F316 WANING GIBBOUS MOON SYMBOL)
+- 🌗 (U+1F317 LAST QUARTER MOON SYMBOL)
+- 🌘 (U+1F318 WANING CRESCENT MOON SYMBOL)
+- 🌙 (U+1F319 CRESCENT MOON)
+- 🍹 (U+1F379 TROPICAL DRINK)
+- 🏥 (U+1F3E5 HOSPITAL)
+- 🐈 (U+1F408 CAT)
+- 🐍 (U+1F40D SNAKE)
+- 🐛 (U+1F41B BUG)
+- 🐩 (U+1F429 POODLE)
+- 🐪 (U+1F42A DROMEDARY CAMEL)
+- 🐫 (U+1F42B BACTRIAN CAMEL)
+- 🐬 (U+1F42C DOLPHIN)
+- 👩 (U+1F469 WOMAN)
+- 💡 (U+1F4A1 ELECTRIC LIGHT BULB)
+- 💩 (U+1F4A9 PILE OF POO)
+- 💼 (U+1F4BC BRIEFCASE)
+- 📄 (U+1F4C4 PAGE FACING UP)
+- 📌 (U+1F4CC PUSHPIN)
+- 📖 (U+1F4D6 OPEN BOOK)
+- 📝 (U+1F4DD MEMO)
+- 📡 (U+1F4E1 SATELLITE ANTENNA)
+- 📦 (U+1F4E6 PACKAGE)
+- 🔂 (U+1F502 CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS WITH CIRCLED ONE OVERLAY)
+- 🔐 (U+1F510 CLOSED LOCK WITH KEY)
+- 🔑 (U+1F511 KEY)
+- 🔒 (U+1F512 LOCK)
+- 🔓 (U+1F513 OPEN LOCK)
+- 🔕 (U+1F515 BELL WITH CANCELLATION STROKE)
+- 🔗 (U+1F517 LINK SYMBOL)
+- 🔧 (U+1F527 WRENCH)
+- 🔬 (U+1F52C MICROSCOPE)
+- 🖨 (U+1F5A8 PRINTER)
+- 😊 (U+1F60A SMILING FACE WITH SMILING EYES)
+- 😍 (U+1F60D SMILING FACE WITH HEART-SHAPED EYES)
+- 😎 (U+1F60E SMILING FACE WITH SUNGLASSES)
+- 😐 (U+1F610 NEUTRAL FACE)
+- 🚀 (U+1F680 ROCKET)
+- 🛠 (U+1F6E0 HAMMER AND WRENCH)
+- 🤩 (U+1F929 GRINNING FACE WITH STAR EYES)
+- 🤷 (U+1F937 SHRUG)
+- 🦀 (U+1F980 CRAB)
+- 🦊 (U+1F98A FOX FACE)
+- 🦌 (U+1F98C DEER)
+
+Corrected to match the Unicode charts, or to join up without seams:
+
+- ▓ (U+2593 DARK SHADE)
+- 𜰊 (U+1CC0A VERTICAL RESISTOR SEGMENT)
+- 𜱇 (U+1CC47 SPECKLE FILL FRAME-2)
+- 𜲐 (U+1CC90 VERTICAL LINE WITH FOUR TICK MARKS)
+- 𜲑 (U+1CC91 HORIZONTAL LINE WITH FOUR TICK MARKS)
+- 𜺰 (U+1CEB0 HORIZONTAL ZIGZAG LINE)
+- 🮁 (U+1FB81 HORIZONTAL ONE EIGHTH BLOCK-1358)
+- 🮏 (U+1FB8F LOWER HALF MEDIUM SHADE)
+- 🮕 (U+1FB95 CHECKER BOARD FILL)
+- 🮖 (U+1FB96 INVERSE CHECKER BOARD FILL)
+- 🮻 (U+1FBBB VOIDED GREEK CROSS)
+- 🮼 (U+1FBBC RIGHT OPEN SQUARED DOT)
+
+Aligned to the same 8x8 grid as the other block elements:
+
+- ▀ (U+2580 UPPER HALF BLOCK)
+- ▁ (U+2581 LOWER ONE EIGHTH BLOCK)
+- ▂ (U+2582 LOWER ONE QUARTER BLOCK)
+- ▃ (U+2583 LOWER THREE EIGHTHS BLOCK)
+- ▄ (U+2584 LOWER HALF BLOCK)
+- ▅ (U+2585 LOWER FIVE EIGHTHS BLOCK)
+- ▆ (U+2586 LOWER THREE QUARTERS BLOCK)
+- ▇ (U+2587 LOWER SEVEN EIGHTHS BLOCK)
+- █ (U+2588 FULL BLOCK)
+- ▉ (U+2589 LEFT SEVEN EIGHTHS BLOCK)
+- ▊ (U+258A LEFT THREE QUARTERS BLOCK)
+- ▌ (U+258C LEFT HALF BLOCK)
+- ▍ (U+258D LEFT THREE EIGHTHS BLOCK)
+- ▐ (U+2590 RIGHT HALF BLOCK)
+- ░ (U+2591 LIGHT SHADE)
+- ▒ (U+2592 MEDIUM SHADE)
+- ▔ (U+2594 UPPER ONE EIGHTH BLOCK)
+- ▕ (U+2595 RIGHT ONE EIGHTH BLOCK)
+- 𜺔 (U+1CE94 UPPER MIDDLE LEFT ONE SIXTEENTH BLOCK)
+- 𜺕 (U+1CE95 UPPER MIDDLE CENTRE LEFT ONE SIXTEENTH BLOCK)
+- 𜺖 (U+1CE96 UPPER MIDDLE CENTRE RIGHT ONE SIXTEENTH BLOCK)
+- 𜺗 (U+1CE97 UPPER MIDDLE RIGHT ONE SIXTEENTH BLOCK)
+- 𜺥 (U+1CEA5 LOWER THREE QUARTERS LEFT ONE QUARTER BLOCK)
+- 𜺦 (U+1CEA6 UPPER THREE QUARTERS LEFT ONE QUARTER BLOCK)
+- 𜺧 (U+1CEA7 UPPER HALF LEFT ONE QUARTER BLOCK)
+- 𜺬 (U+1CEAC UPPER HALF RIGHT ONE QUARTER BLOCK)
+- 𜺭 (U+1CEAD UPPER THREE QUARTERS RIGHT ONE QUARTER BLOCK)
+- 𜺮 (U+1CEAE LOWER THREE QUARTERS RIGHT ONE QUARTER BLOCK)
 - 🭱 (U+1FB71 VERTICAL ONE EIGHTH BLOCK-3)
 - 🭲 (U+1FB72 VERTICAL ONE EIGHTH BLOCK-4)
 - 🭵 (U+1FB75 VERTICAL ONE EIGHTH BLOCK-7)
@@ -2103,21 +1972,81 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 - 🭾 (U+1FB7E RIGHT AND UPPER ONE EIGHTH BLOCK)
 - 🭿 (U+1FB7F RIGHT AND LOWER ONE EIGHTH BLOCK)
 - 🮀 (U+1FB80 UPPER AND LOWER ONE EIGHTH BLOCK)
-- 🮁 (U+1FB81 HORIZONTAL ONE EIGHTH BLOCK-1358)
 - 🮇 (U+1FB87 RIGHT ONE QUARTER BLOCK)
 - 🮈 (U+1FB88 RIGHT THREE EIGHTHS BLOCK)
 - 🮉 (U+1FB89 RIGHT FIVE EIGHTHS BLOCK)
 - 🮊 (U+1FB8A RIGHT THREE QUARTERS BLOCK)
 - 🮋 (U+1FB8B RIGHT SEVEN EIGHTHS BLOCK)
-- 🮏 (U+1FB8F LOWER HALF MEDIUM SHADE)
-- 🮕 (U+1FB95 CHECKER BOARD FILL)
-- 🮖 (U+1FB96 INVERSE CHECKER BOARD FILL)
 - 🮵 (U+1FBB5 LEFTWARDS ARROW AND UPPER AND LOWER ONE EIGHTH BLOCK)
 - 🮶 (U+1FBB6 RIGHTWARDS ARROW AND UPPER AND LOWER ONE EIGHTH BLOCK)
 - 🮷 (U+1FBB7 DOWNWARDS ARROW AND RIGHT ONE EIGHTH BLOCK)
 - 🮸 (U+1FBB8 UPWARDS ARROW AND RIGHT ONE EIGHTH BLOCK)
-- 🮻 (U+1FBBB VOIDED GREEK CROSS)
-- 🮼 (U+1FBBC RIGHT OPEN SQUARED DOT)
+
+Restored drawings that were lost in a merge:
+
+- ≈ (U+2248 ALMOST EQUAL TO)
+- ≉ (U+2249 NOT ALMOST EQUAL TO)
+- ⏨ (U+23E8 DECIMAL EXPONENT SYMBOL)
+- ╱ (U+2571 BOX DRAWINGS LIGHT DIAGONAL UPPER RIGHT TO LOWER LEFT)
+- ╲ (U+2572 BOX DRAWINGS LIGHT DIAGONAL UPPER LEFT TO LOWER RIGHT)
+- ╳ (U+2573 BOX DRAWINGS LIGHT DIAGONAL CROSS)
+
+Adjusted to match the new small capitals:
+
+- ʀ (U+0280 LATIN LETTER SMALL CAPITAL R)
+- ʟ (U+029F LATIN LETTER SMALL CAPITAL L)
+- ᴀ (U+1D00 LATIN LETTER SMALL CAPITAL A)
+- ᴇ (U+1D07 LATIN LETTER SMALL CAPITAL E)
+
+Made blank, so that line breaks don't show up as boxes:
+
+- (U+000A LINE FEED)
+- (U+000B LINE TABULATION)
+- (U+000C FORM FEED)
+- (U+000D CARRIAGE RETURN)
+
+Moved one pixel to the left, to line up with their mirrored counterparts:
+
+-  (U+E0B2 pl-right-hard-divider)
+-  (U+E0B3 pl-right-soft-divider)
+-  (U+E0B6 ple-left-half-circle-thick)
+-  (U+E0B7 ple-left-half-circle-thin)
+-  (U+E0D4 ple-trapezoid-top-bottom-mirrored)
+
+Replaced with the icon Nerd Fonts 3 has at the same codepoint:
+
+-  (U+E756 dev-azuredevops)
+-  (U+E79B dev-contao)
+-  (U+E7A2 dev-couchdb)
+-  (U+E7A3 dev-cplusplus)
+-  (U+F40E oct-apps)
+-  (U+F411 oct-archive)
+-  (U+F49B oct-cache)
+-  (U+F49E oct-check-circle)
+-  (U+F529 oct-unlink)
+
+Redrawn, because they showed the wrong icon or were hard to recognize:
+
+-  (U+E204 fae-soup)
+-  (U+E28A fae-book-open)
+-  (U+E28B fae-book-open-o)
+-  (U+E64E seti-default)
+-  (U+E681 seti-plan)
+-  (U+E749 dev-css3)
+-  (U+E74A dev-css3-full)
+-  (U+E758 dev-less)
+-  (U+F01A fa-arrow-circle-o-down)
+-  (U+F01B fa-arrow-circle-o-up)
+-  (U+F144 fa-circle-play)
+-  (U+F15B fa-file)
+-  (U+F15C fa-file-lines)
+-  (U+F15E fa-arrow-up-a-z)
+-  (U+F1FE fa-area-chart)
+-  (U+F298 fa-wpforms)
+-  (U+F318 linux-slackware)
+-  (U+F47C oct-chevron-down)
+-  (U+F58D mdi-battery-outline)
+-  (U+F6A7 mdi-cube-send)
 - 󰀦 (U+F0026 md-alert)
 - 󰂐 (U+F0090 md-battery-positive)
 - 󰂱 (U+F00B1 md-bluetooth-connect)
@@ -2126,12 +2055,23 @@ Release tags have to match the version in `Cargo.toml`. Before a release goes ou
 
 </details>
 
+### Fixed
+
+- Letters being too far apart in `dmenu` and other programs that use Xft. The `.otb` now has the right width for every character, instead of 7 pixels for all of them.
+- `CozetteVector` being slightly narrower than 6 pixels at size 13, which should fix the letter spacing in VSCode's terminal.
+- fontconfig and macOS not recognizing Cozette as monospace.
+- Combining accents taking up a cell of their own.
+- Bold fonts being marked as regular.
+- Malformed bitmaps in `cozette_hidpi.bdf`.
+- Wrong line spacing and strikeout thickness in the `.otb`.
+- The version number of the vector fonts, which was always 1.0.
+
 ### Removed
 
-32 icons since 2.0.0, all of them old Nerd Fonts 2 codepoints.
+- 32 icons from Nerd Fonts 2, most of them on codepoints that belong to kanji or Arabic letters.
 
 <details>
-<summary>Show all 32</summary>
+<summary>Show all 32 removed glyphs</summary>
 
 - U+E796 (Codeac in Nerd Fonts 3, which Cozette has no drawing for)
 - U+FA7D (now at U+F057E md-volume-high)
@@ -2185,6 +2125,9 @@ Thank you to the contributors:
 - [Mogwump](https://www.github.com/Mogwump)
 
 ### Added
+
+<details>
+<summary>Show 482 glyphs</summary>
 
 - ⊌ (U+228C MULTISET)
 - ⊍ (U+228D MULTISET MULTIPLICATION)
@@ -2669,6 +2612,8 @@ Thank you to the contributors:
 - 󰜺 (U+F073A)
 - 󰪷 (U+F0AB7)
 
+</details>
+
 ## [1.30.0]
 
 IMPORTANT: THE FOUNDRY NAME HAS CHANGED FROM `slavfox` TO `inesw`
@@ -2676,6 +2621,9 @@ IMPORTANT: THE FOUNDRY NAME HAS CHANGED FROM `slavfox` TO `inesw`
 The kanji update!
 
 ### Added
+
+<details>
+<summary>Show 84 glyphs</summary>
 
 - ゙ (U+3099 COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK)
 - ゚ (U+309A COMBINING KATAKANA-HIRAGANA SEMI-VOICED SOUND MARK)
@@ -2762,7 +2710,12 @@ The kanji update!
 - 󱊧 (U+F12A7)
 - 󱍙 (U+F1359)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 217 glyphs</summary>
 
 - 々 (U+3005 IDEOGRAPHIC ITERATION MARK)
 - ぅ (U+3045 HIRAGANA LETTER SMALL U)
@@ -2982,6 +2935,8 @@ The kanji update!
 - ﾜ (U+FF9C HALFWIDTH KATAKANA LETTER WA)
 - ﾝ (U+FF9D HALFWIDTH KATAKANA LETTER N)
 
+</details>
+
 ### Removed
 
 - 〿 (U+303F IDEOGRAPHIC HALF FILL SPACE)
@@ -2991,6 +2946,9 @@ The kanji update!
 Math brackets, thanks to [@supersurviveur](https://github.com/the-moonwitch/Cozette/pull/165), and TRS-80, Sharp MZ, Amstrad CPC, MSX, DOS/V, and Cascadia compatibility and more arrows, mathematical operators, and symbols thanks to [@PhMajerus](https://github.com/PhMajerus)!
 
 ### Added
+
+<details>
+<summary>Show 733 glyphs</summary>
 
 - ȷ (U+0237 LATIN SMALL LETTER DOTLESS J)
 - Ⱥ (U+023A LATIN CAPITAL LETTER A WITH STROKE)
@@ -3726,6 +3684,8 @@ Math brackets, thanks to [@supersurviveur](https://github.com/the-moonwitch/Coze
 - 🤖 (U+1F916 ROBOT FACE)
 - 🪟 (U+1FA9F WINDOW)
 
+</details>
+
 ### Changed
 
 - ℰ (U+2130 SCRIPT CAPITAL E)
@@ -3740,6 +3700,9 @@ Symbols for Legacy Computing, IBM PC, MS-DOS, HP 4260 Series, Windows console co
 All thanks to [@PhMajerus](https://github.com/PhMajerus).
 
 ### Added
+
+<details>
+<summary>Show 1,484 glyphs</summary>
 
 - ; (U+037E GREEK QUESTION MARK)
 - ΄ (U+0384 GREEK TONOS)
@@ -5226,6 +5189,8 @@ All thanks to [@PhMajerus](https://github.com/PhMajerus).
 - 🯸 (U+1FBF8 SEGMENTED DIGIT EIGHT)
 - 🯹 (U+1FBF9 SEGMENTED DIGIT NINE)
 
+</details>
+
 ### Changed
 
 - ⱱ (U+2C71 LATIN SMALL LETTER V WITH RIGHT HOOK)
@@ -5243,6 +5208,9 @@ All thanks to [@PhMajerus](https://github.com/PhMajerus).
 The 2025 update! Big thanks to [bluetoad07 for fixing the Kana!](https://github.com/the-moonwitch/Cozette/pull/136)
 
 ### Added
+
+<details>
+<summary>Show 64 glyphs</summary>
 
 - ▕ (U+2595 RIGHT ONE EIGHTH BLOCK)
 -  (U+EA76)
@@ -5309,7 +5277,12 @@ The 2025 update! Big thanks to [bluetoad07 for fixing the Kana!](https://github.
 - 󱅫 (U+F116B)
 - 󱈑 (U+F1211)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 49 glyphs</summary>
 
 - ぉ (U+3049 HIRAGANA LETTER SMALL O)
 - き (U+304D HIRAGANA LETTER KI)
@@ -5361,9 +5334,14 @@ The 2025 update! Big thanks to [bluetoad07 for fixing the Kana!](https://github.
 - ヵ (U+30F5 KATAKANA LETTER SMALL KA)
 - ー (U+30FC KATAKANA-HIRAGANA PROLONGED SOUND MARK)
 
+</details>
+
 ## [1.25.2]
 
 ### Added
+
+<details>
+<summary>Show 18 glyphs</summary>
 
 - ℰ (U+2130 SCRIPT CAPITAL E)
 - ⊨ (U+22A8 TRUE)
@@ -5383,6 +5361,8 @@ The 2025 update! Big thanks to [bluetoad07 for fixing the Kana!](https://github.
 - 𝓢 (U+1D4E2 MATHEMATICAL BOLD SCRIPT CAPITAL S)
 - 𝙏 (U+1D64F MATHEMATICAL SANS-SERIF BOLD ITALIC CAPITAL T)
 - 🗲 (U+1F5F2 LIGHTNING MOOD)
+
+</details>
 
 ### Changed
 
@@ -5406,6 +5386,9 @@ The 2025 update! Big thanks to [bluetoad07 for fixing the Kana!](https://github.
 The kana update!
 
 ### Added
+
+<details>
+<summary>Show 306 glyphs</summary>
 
 - 、 (U+3001 IDEOGRAPHIC COMMA)
 - 〃 (U+3003 DITTO MARK)
@@ -5714,6 +5697,8 @@ The kana update!
 - ｟ (U+FF5F FULLWIDTH LEFT WHITE PARENTHESIS)
 - ｠ (U+FF60 FULLWIDTH RIGHT WHITE PARENTHESIS)
 
+</details>
+
 ### Changed
 
 - ＋ (U+FF0B FULLWIDTH PLUS SIGN)
@@ -5735,6 +5720,9 @@ Braille fix
 The IPA update!
 
 ### Added
+
+<details>
+<summary>Show 45 glyphs</summary>
 
 - ﬁ (U+FB01 LATIN SMALL LIGATURE FI)
 - ȡ (U+0221 LATIN SMALL LETTER D WITH CURL)
@@ -5782,7 +5770,12 @@ The IPA update!
 - ⱱ (U+2C71 LATIN SMALL LETTER V WITH RIGHT HOOK)
 - ꭥ (U+AB65 GREEK LETTER SMALL CAPITAL OMEGA)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 29 glyphs</summary>
 
 - ɗ (U+0257 LATIN SMALL LETTER D WITH HOOK)
 - ɟ (U+025F LATIN SMALL LETTER DOTLESS J WITH STROKE)
@@ -5814,9 +5807,14 @@ The IPA update!
 - ☶ (U+2636 TRIGRAM FOR MOUNTAIN)
 - ☷ (U+2637 TRIGRAM FOR EARTH)
 
+</details>
+
 ## [1.23.2]
 
 ### Added
+
+<details>
+<summary>Show 19 glyphs</summary>
 
 - ∁ (U+2201 COMPLEMENT)
 - ∂ (U+2202 PARTIAL DIFFERENTIAL)
@@ -5838,6 +5836,8 @@ The IPA update!
 - 𐍃 (U+10343 GOTHIC LETTER SAUIL)
 - 󰨊 (U+F0A0A)
 
+</details>
+
 ## [1.23.1]
 
 ### Changed
@@ -5850,6 +5850,9 @@ The IPA update!
 ### Added
 
 [Uiua](https://www.uiua.org/) and [lsd](https://github.com/lsd-rs/lsd) support!
+
+<details>
+<summary>Show 83 glyphs</summary>
 
 - Ẩ (U+1EA8 LATIN CAPITAL LETTER A WITH CIRCUMFLEX AND HOOK ABOVE)
 - ẩ (U+1EA9 LATIN SMALL LETTER A WITH CIRCUMFLEX AND HOOK ABOVE)
@@ -5935,7 +5938,12 @@ The IPA update!
 - 󰡄 (U+F0844)
 - 󱐗 (U+F1417)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 29 glyphs</summary>
 
 - Ά (U+0386 GREEK CAPITAL LETTER ALPHA WITH TONOS)
 - Έ (U+0388 GREEK CAPITAL LETTER EPSILON WITH TONOS)
@@ -5967,9 +5975,14 @@ The IPA update!
 -  (U+E5FC)
 - 😎 (U+1F60E SMILING FACE WITH SUNGLASSES)
 
+</details>
+
 ## [1.22.2]
 
 ### Added
+
+<details>
+<summary>Show 12 glyphs</summary>
 
 - ∔ (U+2214 DOT PLUS)
 - ∕ (U+2215 DIVISION SLASH)
@@ -5983,6 +5996,8 @@ The IPA update!
 - ∢ (U+2222 SPHERICAL ANGLE)
 - ∣ (U+2223 DIVIDES)
 - ∤ (U+2224 DOES NOT DIVIDE)
+
+</details>
 
 ## [1.22.1]
 
@@ -6002,6 +6017,9 @@ Caron fixes
 The zodiac update
 
 ### Added
+
+<details>
+<summary>Show 38 glyphs</summary>
 
 - ␉ (U+2409 SYMBOL FOR HORIZONTAL TABULATION)
 - ␜ (U+241C SYMBOL FOR FILE SEPARATOR)
@@ -6042,6 +6060,8 @@ The zodiac update
 - 󰋑 (U+F02D1)
 - 󰋔 (U+F02D4)
 
+</details>
+
 ### Changed
 
 - ␈ (U+2408 SYMBOL FOR BACKSPACE)
@@ -6059,6 +6079,9 @@ Fixed OS/2 tables and added woff/woff2 formats.
 The BQN update, brought to you by [dariof4](https://github.com/dariof4)!
 
 ### Added
+
+<details>
+<summary>Show 32 glyphs</summary>
 
 - ‿ (U+203F UNDERTIE)
 - ∾ (U+223E INVERTED LAZY S)
@@ -6093,6 +6116,8 @@ The BQN update, brought to you by [dariof4](https://github.com/dariof4)!
 - 𝕨 (U+1D568 MATHEMATICAL DOUBLE-STRUCK SMALL W)
 - 𝕩 (U+1D569 MATHEMATICAL DOUBLE-STRUCK SMALL X)
 
+</details>
+
 ## [1.20.1]
 
 ### Added
@@ -6104,6 +6129,9 @@ The BQN update, brought to you by [dariof4](https://github.com/dariof4)!
 The APL update
 
 ### Added
+
+<details>
+<summary>Show 54 glyphs</summary>
 
 - ≢ (U+2262 NOT IDENTICAL TO)
 - ⊕ (U+2295 CIRCLED PLUS)
@@ -6159,6 +6187,8 @@ The APL update
 - ⎕ (U+2395 APL FUNCTIONAL SYMBOL QUAD)
 - 🦊 (U+1F98A FOX FACE)
 - 🦌 (U+1F98C DEER)
+
+</details>
 
 ## [1.19.3]
 
@@ -6216,6 +6246,9 @@ Fixed rendering combining marks in the changelog.
 ## [1.19.0]
 
 ### Added
+
+<details>
+<summary>Show 63 glyphs</summary>
 
 -  (U+E235)
 -  (U+F144)
@@ -6281,6 +6314,8 @@ Fixed rendering combining marks in the changelog.
 -  (U+F887)
 - ﭨ (U+FB68 ARABIC LETTER TTEH INITIAL FORM)
 
+</details>
+
 ### Changed
 
 - ʃ (U+0283 LATIN SMALL LETTER ESH)
@@ -6296,6 +6331,9 @@ Fixed rendering combining marks in the changelog.
 
 ### Added
 
+<details>
+<summary>Show 7 glyphs</summary>
+
 -  (U+F293)
 -  (U+F294)
 -  (U+F5AE)
@@ -6304,9 +6342,14 @@ Fixed rendering combining marks in the changelog.
 -  (U+F5B1)
 -  (U+F5B2)
 
+</details>
+
 ## [1.18.0]
 
 ### Added
+
+<details>
+<summary>Show 18 glyphs</summary>
 
 - ∧ (U+2227 LOGICAL AND)
 - ∨ (U+2228 LOGICAL OR)
@@ -6326,6 +6369,8 @@ Fixed rendering combining marks in the changelog.
 - ⋁ (U+22C1 N-ARY LOGICAL OR)
 - ⋂ (U+22C2 N-ARY INTERSECTION)
 - ⋃ (U+22C3 N-ARY UNION)
+
+</details>
 
 ## [1.17.2]
 
@@ -6348,6 +6393,9 @@ Fixed rendering combining marks in the changelog.
 The [maturin](https://github.com/PyO3/maturin) update!
 
 ### Added
+
+<details>
+<summary>Show 22 glyphs</summary>
 
 - ಠ (U+0CA0 KANNADA LETTER TTHA)
 - ⛔ (U+26D4 NO ENTRY)
@@ -6372,6 +6420,8 @@ The [maturin](https://github.com/PyO3/maturin) update!
 - 🛠 (U+1F6E0 HAMMER AND WRENCH)
 - 🤷 (U+1F937 SHRUG)
 
+</details>
+
 ### Changed
 
 - 🔒 (U+1F512 LOCK)
@@ -6379,6 +6429,9 @@ The [maturin](https://github.com/PyO3/maturin) update!
 ## [1.16.0]
 
 ### Added
+
+<details>
+<summary>Show 13 glyphs</summary>
 
 - ⅶ (U+2176 SMALL ROMAN NUMERAL SEVEN)
 - ⅷ (U+2177 SMALL ROMAN NUMERAL EIGHT)
@@ -6394,7 +6447,12 @@ The [maturin](https://github.com/PyO3/maturin) update!
 - 🌗 (U+1F317 LAST QUARTER MOON SYMBOL)
 - 🌘 (U+1F318 WANING CRESCENT MOON SYMBOL)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 6 glyphs</summary>
 
 - ⅳ (U+2173 SMALL ROMAN NUMERAL FOUR)
 - ⅴ (U+2174 SMALL ROMAN NUMERAL FIVE)
@@ -6403,12 +6461,17 @@ The [maturin](https://github.com/PyO3/maturin) update!
 - ⅹ (U+2179 SMALL ROMAN NUMERAL TEN)
 - ⅺ (U+217A SMALL ROMAN NUMERAL ELEVEN)
 
+</details>
+
 ## [1.15.0]
 
 ### Added
 
 "LSP related icons". I'm not sure where these come from, but I'm told
 they'll be helpful for programming.
+
+<details>
+<summary>Show 31 glyphs</summary>
 
 -  (U+E716)
 -  (U+F071)
@@ -6442,11 +6505,16 @@ they'll be helpful for programming.
 - ﳤ (U+FCE4 ARABIC LIGATURE TEH WITH HEH MEDIAL FORM)
 - ﴲ (U+FD32 ARABIC LIGATURE SHEEN WITH HEH INITIAL FORM)
 
+</details>
+
 ## [1.14.0]
 
 Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 
 ### Added
+
+<details>
+<summary>Show 569 glyphs</summary>
 
 - ſ (U+017F LATIN SMALL LETTER LONG S)
 - ƀ (U+0180 LATIN SMALL LETTER B WITH STROKE)
@@ -7018,7 +7086,12 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 -  (U+F260)
 -  (U+F48E)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 47 glyphs</summary>
 
 - ß (U+00DF LATIN SMALL LETTER SHARP S)
 - ä (U+00E4 LATIN SMALL LETTER A WITH DIAERESIS)
@@ -7068,9 +7141,14 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ␤ (U+2424 SYMBOL FOR NEWLINE)
 - 🦀 (U+1F980 CRAB)
 
+</details>
+
 ## [1.13.0]
 
 ### Added
+
+<details>
+<summary>Show 208 glyphs</summary>
 
 - ἀ (U+1F00 GREEK SMALL LETTER ALPHA WITH PSILI)
 - ἁ (U+1F01 GREEK SMALL LETTER ALPHA WITH DASIA)
@@ -7281,7 +7359,12 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ⍿ (U+237F VERTICAL LINE WITH MIDDLE DOT)
 - ⸽ (U+2E3D VERTICAL SIX DOTS)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 10 glyphs</summary>
 
 - ˆ (U+02C6 MODIFIER LETTER CIRCUMFLEX ACCENT)
 - ̃ (U+0303 COMBINING TILDE)
@@ -7294,9 +7377,14 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ₆ (U+2086 SUBSCRIPT SIX)
 - ⏻ (U+23FB POWER SYMBOL)
 
+</details>
+
 ## [1.12.0]
 
 ### Added
+
+<details>
+<summary>Show 63 glyphs</summary>
 
 - ̀ (U+0300 COMBINING GRAVE ACCENT)
 - ́ (U+0301 COMBINING ACUTE ACCENT)
@@ -7362,6 +7450,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ͇ (U+0347 COMBINING EQUALS SIGN BELOW)
 - ͈ (U+0348 COMBINING DOUBLE VERTICAL LINE BELOW)
 
+</details>
+
 ### Changed
 
 - к (U+043A CYRILLIC SMALL LETTER KA)
@@ -7387,6 +7477,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 ## [1.11.2]
 
 ### Added
+
+<details>
+<summary>Show 36 glyphs</summary>
 
 - ≈ (U+2248 ALMOST EQUAL TO)
 - ≉ (U+2249 NOT ALMOST EQUAL TO)
@@ -7425,6 +7518,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ﹪ (U+FE6A SMALL PERCENT SIGN)
 - ﹫ (U+FE6B SMALL COMMERCIAL AT)
 
+</details>
+
 ### Changed
 
 -  (U+E796)
@@ -7436,6 +7531,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 ## [1.11.1]
 
 ### Added
+
+<details>
+<summary>Show 14 glyphs</summary>
 
 - ▖ (U+2596 QUADRANT LOWER LEFT)
 - ▗ (U+2597 QUADRANT LOWER RIGHT)
@@ -7452,6 +7550,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 -  (U+E726)
 -  (U+E727)
 
+</details>
+
 ### Changed
 
 - ɥ (U+0265 LATIN SMALL LETTER TURNED H)
@@ -7462,6 +7562,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 ## [1.11.0]
 
 ### Added
+
+<details>
+<summary>Show 31 glyphs</summary>
 
 - ⁱ (U+2071 SUPERSCRIPT LATIN SMALL LETTER I)
 - ⁺ (U+207A SUPERSCRIPT PLUS SIGN)
@@ -7495,6 +7598,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ❬ (U+276C MEDIUM LEFT-POINTING ANGLE BRACKET ORNAMENT)
 - ❭ (U+276D MEDIUM RIGHT-POINTING ANGLE BRACKET ORNAMENT)
 
+</details>
+
 ### Changed
 
 - √ (U+221A SQUARE ROOT)
@@ -7502,6 +7607,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 ## [1.10.0]
 
 ### Added
+
+<details>
+<summary>Show 204 glyphs</summary>
 
 - Ǝ (U+018E LATIN CAPITAL LETTER REVERSED E)
 - Ə (U+018F LATIN CAPITAL LETTER SCHWA)
@@ -7708,7 +7816,12 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - 謹 (U+FABF CJK COMPATIBILITY IDEOGRAPH-FABF)
 - ﵂ (U+FD42)
 
+</details>
+
 ### Changed
+
+<details>
+<summary>Show 8 glyphs</summary>
 
 - ò (U+00F2 LATIN SMALL LETTER O WITH GRAVE)
 - ó (U+00F3 LATIN SMALL LETTER O WITH ACUTE)
@@ -7718,6 +7831,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ō (U+014D LATIN SMALL LETTER O WITH MACRON)
 - ŏ (U+014F LATIN SMALL LETTER O WITH BREVE)
 - ő (U+0151 LATIN SMALL LETTER O WITH DOUBLE ACUTE)
+
+</details>
 
 ## [1.9.3]
 
@@ -7750,6 +7865,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 
 ### Added
 
+<details>
+<summary>Show 8 glyphs</summary>
+
 - Ŧ (U+0166 LATIN CAPITAL LETTER T WITH STROKE)
 - ŧ (U+0167 LATIN SMALL LETTER T WITH STROKE)
 - Ų (U+0172 LATIN CAPITAL LETTER U WITH OGONEK)
@@ -7758,6 +7876,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 - ŵ (U+0175 LATIN SMALL LETTER W WITH CIRCUMFLEX)
 - Ŷ (U+0176 LATIN CAPITAL LETTER Y WITH CIRCUMFLEX)
 - ŷ (U+0177 LATIN SMALL LETTER Y WITH CIRCUMFLEX)
+
+</details>
 
 ### Changed
 
@@ -7852,6 +7972,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 
 #### Glyphs
 
+<details>
+<summary>Show glyphs</summary>
+
 - **Ⅴ U+2164 ROMAN NUMERAL FIVE**
 - **↵ U+21B5 DOWNWARDS ARROW WITH CORNER LEFTWARDS**
 - **≡ U+2261 IDENTICAL TO**
@@ -7915,6 +8038,8 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 
 ---
 
+</details>
+
 #### Other
 
 - [charmap.txt](img/charmap.txt) for easy glyph copypasting for
@@ -7946,6 +8071,9 @@ Big thanks to [cpkio](https://github.com/cpkio) for contributing this one!
 Full Cyryllic and `ranger-devicons` support, and a _lot_ of other things.
 
 #### Glyphs
+
+<details>
+<summary>Show glyphs</summary>
 
 - The Cyryllic and Cyryllic supplement blocks. That's U+0400 to U+052F, sans
   the combining characters (U+0483-U+0489). If you ever need to `cat` some
@@ -8072,6 +8200,8 @@ Full Cyryllic and `ranger-devicons` support, and a _lot_ of other things.
     -  **nf-mdi-headset_off (U+F7CF)**
     - ﳌ **nf-mdi-headphones_off (U+FCCC)**
 
+</details>
+
 ### Changed
 
 #### Glyphs
@@ -8086,6 +8216,9 @@ Full Cyryllic and `ranger-devicons` support, and a _lot_ of other things.
 Full support for vim-airline!
 
 #### Glyphs
+
+<details>
+<summary>Show glyphs</summary>
 
 - У **U+0423 CYRILLIC CAPITAL LETTER U**
 - а **U+0430 CYRILLIC SMALL LETTER A**
@@ -8141,6 +8274,8 @@ Full support for vim-airline!
 - ㏑ **U+33D1 SQUARE LN**
 - Ꞩ **U+A7A8 LATIN CAPITAL LETTER S WITH OBLIQUE STROKE**
 
+</details>
+
 #### Other
 
 - `build.py scan` command to scan all the files in a given directory for non
@@ -8177,6 +8312,9 @@ Full support for vim-airline!
 
 #### Glyphs
 
+<details>
+<summary>Show glyphs</summary>
+
 - Nerdfonts:
   -  **nf-custom-folder_open (U+E5FE)**
   -  **nf-custom-cpp (U+E61D)**, C++ logo
@@ -8205,6 +8343,8 @@ Full support for vim-airline!
   - ✜ **U+271C HEAVY OPEN CENTRE CROSS**
 
   These should come in handy for git prompts and the like.
+
+</details>
 
 #### Build scripts
 
