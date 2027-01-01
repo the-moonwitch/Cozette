@@ -32,7 +32,7 @@ Thank you to the contributors:
 - Other shapes to build with, next to `crossed-seven`: `slashed-zero`, `empty-zero`, and `double-story` for a and g.
 - Optional ligatures for `->` `=>` `!=` `<=` and `>=`, with `--ligatures`.
 - Hand-drawn bold versions of `" # $ % & * 0 1 4 @ M N Q V W a j m q v w ~`
-- A website to try the font, build it and edit glyphs. It isn't online yet, but [you can run it yourself](./README.md#the-website).
+- A website to try the font, build it and edit glyphs: [cozette.moonwit.ch](https://cozette.moonwit.ch)
 - `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
 - 1,525 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for `eza` and Neovim plugins.
 

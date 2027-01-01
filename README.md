@@ -39,7 +39,7 @@ the glyphs _you_ might encounter in the terminal:
 - [APL](https://abrudz.github.io/APL386/), [BQN](https://mlochbaum.github.io/BQN/fonts.html) and [Uiua](https://www.uiua.org/)
 - emoji
 - Powerline and a lot of [Nerd Fonts]: all of `nf-pom`, some of `nf-seti` and `nf-dev`,
-  and no `nf-weather` yet
+  but not `nf-weather`
 - everything [starship], [powerlevel10k], [vim-airline], [bufferline.nvim],
   [ranger_devicons] and [maturin] use. If powerlevel10k doesn't work, try setting
   `POWERLEVEL9K_MODE` to `nerdfont-complete`.
@@ -191,8 +191,10 @@ In versions before 3.0.0, the crossed seven was a separate download.
 
 ## The website
 
-There's also a website that builds the same fonts in your browser. It isn't online yet,
-but you can run it locally. You'll also need [mise] (to install [bun]) and Rust's
+[cozette.moonwit.ch](https://cozette.moonwit.ch) builds the same fonts in your browser, and
+you can try Cozette and edit glyphs there too.
+
+To run it on your computer, you'll also need [mise] (to install [bun]) and Rust's
 WebAssembly target. From the root of the repo:
 
 ```console
