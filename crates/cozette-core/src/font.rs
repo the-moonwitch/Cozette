@@ -62,6 +62,10 @@ impl Font {
         }
     }
 
+    pub fn is_bold(&self) -> bool {
+        self.weight == Weight::Bold
+    }
+
     pub fn style(&self) -> &'static str {
         match self.weight {
             Weight::Regular => "Regular",

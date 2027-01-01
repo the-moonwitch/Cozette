@@ -3,14 +3,14 @@
 mod common;
 
 use common::{assert_blames, assert_mentions, expected, glyph};
-use cozette_core::{Glyph, GlyphMap};
-use cozette_verify::{Expected, Problem, verify_otb, verify_otf, verify_ttf, verify_woff2};
+use cozette_core::{Font, Glyph, GlyphMap, font::Weight};
+use cozette_verify::{Problem, verify_otb, verify_otf, verify_ttc, verify_ttf, verify_woff2};
 
 const PIXEL: i16 = 128;
 const EM: u16 = 1664;
 
 type Tables = Vec<([u8; 4], Vec<u8>)>;
-type Verify = fn(&[u8], &Expected) -> Vec<Problem>;
+type Verify = fn(&[u8], &Font) -> Vec<Problem>;
 
 fn glyphs() -> GlyphMap {
     [
@@ -225,6 +225,12 @@ fn common_tables(glyphs: &GlyphMap, bold: bool) -> Tables {
     };
     os2[4..6].copy_from_slice(&weight.to_be_bytes());
     os2[62..64].copy_from_slice(&selection.to_be_bytes());
+    for (at, value) in [(2, 6), (68, 10), (70, -3), (74, 10), (76, 3)] {
+        os2[at..at + 2].copy_from_slice(&i16::to_be_bytes(value * PIXEL));
+    }
+    let mut post = vec![0; 32];
+    post[1] = 3;
+    post[15] = 1;
     vec![
         (*b"OS/2", os2),
         (*b"cmap", cmap(glyphs)),
@@ -233,6 +239,7 @@ fn common_tables(glyphs: &GlyphMap, bold: bool) -> Tables {
         (*b"hmtx", hmtx),
         (*b"maxp", maxp),
         (*b"name", name(bold)),
+        (*b"post", post),
     ]
 }
 
@@ -385,14 +392,7 @@ fn cff_tables(glyphs: &GlyphMap) -> Tables {
     )
 }
 
-/// Which optional forms the strike uses.
-#[derive(Clone, Copy)]
-struct StrikeForm {
-    index_format: u16,
-    image_format: u16,
-}
-
-fn strike_tables(glyphs: &GlyphMap, form: StrikeForm) -> Tables {
+fn strike_tables(glyphs: &GlyphMap) -> Tables {
     let mut ebdt = Vec::new();
     be!(ebdt, 0x20000u32);
     let mut offsets = Vec::new();
@@ -405,45 +405,16 @@ fn strike_tables(glyphs: &GlyphMap, form: StrikeForm) -> Tables {
         let (width, height) = (glyph.width(), glyph.height() as u8);
         ebdt.extend([height, width, glyph.left() as u8, (glyph.top() + 1) as u8]);
         ebdt.push(glyph.advance());
-        if form.image_format == 6 {
-            ebdt.extend([0; 3]);
-        }
-        if form.image_format == 2 {
-            let bits: Vec<bool> = glyph
-                .rows()
-                .iter()
-                .flat_map(|row| (0..width).map(move |x| row & 1 << (31 - x) != 0))
-                .collect();
-            ebdt.extend(bits.chunks(8).map(|byte| {
-                (0..)
-                    .zip(byte)
-                    .fold(0, |out, (i, &bit)| out | u8::from(bit) << (7 - i))
-            }));
-        } else {
-            for row in glyph.rows() {
-                ebdt.extend(&row.to_be_bytes()[..usize::from(width).div_ceil(8)]);
-            }
+        for row in glyph.rows() {
+            ebdt.extend(&row.to_be_bytes()[..usize::from(width).div_ceil(8)]);
         }
     }
     offsets.push(ebdt.len() as u32 - 4);
 
     let last = glyphs.len() as u16;
     let mut subtable = Vec::new();
-    be!(subtable, form.index_format, form.image_format, 4u32);
-    match form.index_format {
-        1 => offsets.iter().for_each(|offset| be!(subtable, *offset)),
-        3 => offsets
-            .iter()
-            .for_each(|offset| be!(subtable, *offset as u16)),
-        4 => {
-            be!(subtable, u32::from(last));
-            for (id, offset) in (1u16..).zip(&offsets) {
-                be!(subtable, id, *offset as u16);
-            }
-        }
-        _ => unreachable!(),
-    }
-    pad(&mut subtable);
+    be!(subtable, 1u16, 1u16, 4u32);
+    offsets.iter().for_each(|offset| be!(subtable, *offset));
     let mut eblc = Vec::new();
     be!(
         eblc,
@@ -468,17 +439,33 @@ fn strike_tables(glyphs: &GlyphMap, form: StrikeForm) -> Tables {
     )
 }
 
-const PLAIN: StrikeForm = StrikeForm {
-    index_format: 1,
-    image_format: 1,
-};
-
 fn ttf(tables: &Tables) -> Vec<u8> {
     sfnt(0x10000, tables)
 }
 
 fn otf(tables: &Tables) -> Vec<u8> {
     sfnt(0x4F54_544F, tables)
+}
+
+/// Fonts one after the other, with nothing shared.
+fn ttc(fonts: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = b"ttcf".to_vec();
+    be!(out, 0x10000u32, fonts.len() as u32);
+    let mut start = out.len() + 4 * fonts.len();
+    for font in fonts {
+        be!(out, start as u32);
+        start += font.len();
+    }
+    for font in fonts {
+        let start = out.len() as u32;
+        out.extend(font);
+        let count = usize::from(font[5]);
+        for record in out[start as usize + 12..].chunks_mut(16).take(count) {
+            let offset = u32::from_be_bytes(*record[8..].first_chunk().unwrap());
+            record[8..12].copy_from_slice(&(start + offset).to_be_bytes());
+        }
+    }
+    out
 }
 
 fn table<'a>(tables: &'a mut Tables, tag: &[u8; 4]) -> &'a mut Vec<u8> {
@@ -530,6 +517,32 @@ fn ttf_glyphs_are_checked() {
 }
 
 #[test]
+fn every_font_in_a_collection_is_checked() {
+    let regular = expected(glyphs());
+    let bold = Font {
+        weight: Weight::Bold,
+        ..regular.clone()
+    };
+    let good = [false, true].map(|bold| ttf(&truetype_tables(&regular.glyphs, bold)));
+    let wanted = [regular.clone(), bold.clone()];
+    assert_eq!(verify_ttc(&ttc(&good), &wanted), []);
+    for index in [0, 1] {
+        for (what, blamed, glyphs) in mistakes(&regular.glyphs, 0x41) {
+            let mut fonts = good.clone();
+            fonts[index] = ttf(&truetype_tables(&glyphs, index == 1));
+            let problems = verify_ttc(&ttc(&fonts), &wanted);
+            assert_blames(&problems, blamed, what);
+            assert_mentions(&problems, &format!("font {index}: "));
+        }
+    }
+    assert_mentions(&verify_ttc(&ttc(&good), &[bold, regular]), "weight class");
+    assert_mentions(&verify_ttc(&ttc(&good[..1]), &wanted), "number of fonts");
+    assert_mentions(&verify_ttc(&good[0], &wanted), "number of fonts");
+    let mixed = ttc(&[good[0].clone(), otf(&cff_tables(&glyphs()))]);
+    assert_mentions(&verify_ttc(&mixed, &wanted), "font 1: sfnt version");
+}
+
+#[test]
 fn otf_glyphs_are_checked() {
     check_format(|glyphs| otf(&cff_tables(glyphs)), verify_otf);
 }
@@ -547,21 +560,46 @@ fn woff2_glyphs_are_checked() {
 }
 
 #[test]
-fn otb_glyphs_are_checked_in_every_common_form() {
-    for (index_format, image_format) in [(1, 1), (3, 2), (4, 6), (1, 6)] {
-        let form = StrikeForm {
-            index_format,
-            image_format,
-        };
-        check_format(|glyphs| ttf(&strike_tables(glyphs, form)), verify_otb);
+fn otb_glyphs_are_checked() {
+    check_format(|glyphs| ttf(&strike_tables(glyphs)), verify_otb);
+}
+
+#[test]
+fn metrics_are_checked_everywhere_they_are() {
+    let expected = expected(glyphs());
+    for (tag, at, about) in [
+        (b"hhea", 5, "hhea ascender"),
+        (b"hhea", 7, "hhea descender"),
+        (b"hhea", 9, "hhea line gap"),
+        (b"OS/2", 3, "average width"),
+        (b"OS/2", 69, "typo ascender"),
+        (b"OS/2", 71, "typo descender"),
+        (b"OS/2", 73, "typo line gap"),
+        (b"OS/2", 75, "Windows ascent"),
+        (b"OS/2", 77, "Windows descent"),
+        (b"post", 15, "fixed pitch"),
+    ] {
+        let mut tables = truetype_tables(&expected.glyphs, false);
+        table(&mut tables, tag)[at] ^= 1;
+        let problems = verify_ttf(&ttf(&tables), &expected);
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert_mentions(&problems, about);
     }
+}
+
+#[test]
+fn a_woff2_header_has_to_leave_room_for_the_font() {
+    let expected = expected(glyphs());
+    let mut bytes = woff2(0x10000, &truetype_tables(&expected.glyphs, false));
+    bytes[16..20].copy_from_slice(&100u32.to_be_bytes());
+    assert_mentions(&verify_woff2(&bytes, &expected), "WOFF2 header");
 }
 
 #[test]
 fn weight_must_match_everywhere() {
     let regular = expected(glyphs());
-    let bold = Expected {
-        bold: true,
+    let bold = Font {
+        weight: Weight::Bold,
         ..regular.clone()
     };
     let bytes = ttf(&truetype_tables(&bold.glyphs, true));
@@ -576,7 +614,7 @@ fn weight_must_match_everywhere() {
     ] {
         assert_mentions(&problems, about);
     }
-    let other = Expected {
+    let other = Font {
         family: "CozetteVector".into(),
         ..bold
     };
@@ -597,7 +635,7 @@ fn corrupt_tables_are_noticed() {
     let length = bytes.len();
     bytes[length - 4] ^= 1;
     let problems = verify_ttf(&bytes, &expected);
-    assert_mentions(&problems, "table name has the wrong checksum");
+    assert_mentions(&problems, "table post has the wrong checksum");
     assert_mentions(&problems, "checksum adjustment");
 }
 
@@ -642,7 +680,7 @@ fn cmap_subtables_must_agree() {
 #[test]
 fn strike_advances_are_checked_apart_from_hmtx() {
     let expected = expected(glyphs());
-    let good = strike_tables(&expected.glyphs, PLAIN);
+    let good = strike_tables(&expected.glyphs);
 
     // U+0041 is the first bitmap, and its advance is the fifth byte.
     let mut tables = good.clone();
@@ -665,7 +703,7 @@ fn strike_advances_are_checked_apart_from_hmtx() {
 #[test]
 fn overhang_in_the_line_metrics_would_shrink_terminal_cells() {
     let expected = expected(glyphs());
-    let mut tables = strike_tables(&expected.glyphs, PLAIN);
+    let mut tables = strike_tables(&expected.glyphs);
     // The smallest left bearing, after the ascender, the width and the caret.
     table(&mut tables, b"EBLC")[8 + 16 + 6] = -5i8 as u8;
     assert_mentions(&verify_otb(&ttf(&tables), &expected), "widest advance");
@@ -689,7 +727,7 @@ fn garbage_is_a_problem_and_not_a_panic() {
         ttf(&truetype_tables(&expected.glyphs, false)),
         otf(&cff_tables(&expected.glyphs)),
         woff2(0x10000, &truetype_tables(&expected.glyphs, false)),
-        ttf(&strike_tables(&expected.glyphs, PLAIN)),
+        ttf(&strike_tables(&expected.glyphs)),
     ];
     let verifiers: [Verify; 4] = [verify_ttf, verify_otf, verify_woff2, verify_otb];
     for (bytes, verify) in good.iter().zip(verifiers) {

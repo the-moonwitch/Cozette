@@ -1,15 +1,16 @@
 use std::collections::BTreeMap;
 
 use cozette_core::{
-    Glyph,
-    font::{ASCENT, DESCENT},
+    Font, Glyph,
+    font::{ASCENT, CELL_WIDTH, DESCENT},
 };
 use ttf_parser::{
-    CFFError, Face, GlyphId, PlatformId, RasterImageFormat, Tag, cmap::Format, name_id,
+    CFFError, Face, GlyphId, PlatformId, RasterImageFormat, Tag, cmap::Format, fonts_in_collection,
+    name_id,
 };
 
 use crate::{
-    Expected, Problem, Report,
+    Problem, Report,
     ligature::check_ligatures,
     outline::Outline,
     strike::{Strike, u16_at, u32_at},
@@ -19,26 +20,53 @@ const TRUETYPE: u32 = 0x0001_0000;
 const OPENTYPE_CFF: u32 = u32::from_be_bytes(*b"OTTO");
 
 /// Checks a TrueType-flavoured vector font.
-pub fn verify_ttf(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
+pub fn verify_ttf(bytes: &[u8], expected: &Font) -> Vec<Problem> {
     let mut report = Report::default();
     check_flavour(bytes, TRUETYPE, &mut report);
-    check_vector(bytes, expected, &mut report);
+    check_vector(bytes, 0, expected, &mut report);
+    report.problems
+}
+
+/// Checks several TrueType-flavoured vector fonts in one file, in the order of `expected`.
+pub fn verify_ttc(bytes: &[u8], expected: &[Font]) -> Vec<Problem> {
+    let mut report = Report::default();
+    let count = fonts_in_collection(bytes);
+    report.check("number of fonts", count, Some(expected.len() as u32));
+    for (index, expected) in (0..count.unwrap_or(0)).zip(expected) {
+        let mut own = Report::default();
+        // The offsets of the fonts come after the tag, the version and the count.
+        let start = u32_at(bytes, 12 + 4 * index as usize).unwrap_or(u32::MAX) as usize;
+        check_flavour(bytes.get(start..).unwrap_or(&[]), TRUETYPE, &mut own);
+        check_vector(bytes, index, expected, &mut own);
+        report
+            .problems
+            .extend(own.problems.into_iter().map(|p| Problem {
+                message: format!("font {index}: {}", p.message),
+                ..p
+            }));
+    }
     report.problems
 }
 
 /// Checks a CFF-flavoured vector font.
-pub fn verify_otf(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
+pub fn verify_otf(bytes: &[u8], expected: &Font) -> Vec<Problem> {
     let mut report = Report::default();
     check_flavour(bytes, OPENTYPE_CFF, &mut report);
-    check_vector(bytes, expected, &mut report);
+    check_vector(bytes, 0, expected, &mut report);
     report.problems
 }
 
 /// Checks a compressed vector font of either flavour.
-pub fn verify_woff2(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
+pub fn verify_woff2(bytes: &[u8], expected: &Font) -> Vec<Problem> {
     let mut report = Report::default();
     match wuff::decompress_woff2(bytes) {
-        Ok(sfnt) => check_vector(&sfnt, expected, &mut report),
+        Ok(sfnt) => {
+            // Some decoders stop when a font turns out bigger than its header says.
+            if u32_at(bytes, 16).is_none_or(|size| (size as usize) < sfnt.len()) {
+                report.file("the size in the WOFF2 header is too small");
+            }
+            check_vector(&sfnt, 0, expected, &mut report);
+        }
         // The decoder's errors carry no detail.
         Err(_) => report.file("not a readable WOFF2"),
     }
@@ -46,9 +74,9 @@ pub fn verify_woff2(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
 }
 
 /// Checks a bitmap-only OpenType font.
-pub fn verify_otb(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
+pub fn verify_otb(bytes: &[u8], expected: &Font) -> Vec<Problem> {
     let mut report = Report::default();
-    if let Some(face) = open(bytes, expected, &mut report) {
+    if let Some(face) = open(bytes, 0, expected, &mut report) {
         check_strike(&face, expected, &mut report);
     }
     report.problems
@@ -61,8 +89,8 @@ fn check_flavour(bytes: &[u8], expected: u32, report: &mut Report) {
 }
 
 /// Does the checks that all sfnt fonts share.
-fn open<'a>(bytes: &'a [u8], expected: &Expected, report: &mut Report) -> Option<Face<'a>> {
-    let face = match Face::parse(bytes, 0) {
+fn open<'a>(bytes: &'a [u8], index: u32, expected: &Font, report: &mut Report) -> Option<Face<'a>> {
+    let face = match Face::parse(bytes, index) {
         Ok(face) => face,
         Err(error) => {
             report.file(format!("not a readable font: {error}"));
@@ -72,8 +100,45 @@ fn open<'a>(bytes: &'a [u8], expected: &Expected, report: &mut Report) -> Option
     check_directory(&face, report);
     check_dates(&face, report);
     check_names(&face, expected, report);
-    check_style(&face, expected.bold, report);
+    check_style(&face, expected.is_bold(), report);
+    check_metrics(&face, report);
     Some(face)
+}
+
+/// Reads the line height and cell width everywhere a system could take them from.
+fn check_metrics(face: &Face, report: &mut Report) {
+    let height = u16::from(ASCENT + DESCENT);
+    let em = face.units_per_em();
+    if !em.is_multiple_of(height) {
+        report.file(format!(
+            "{em} units per em don't divide into {height} pixels"
+        ));
+        return;
+    }
+    let units = |pixels: u8| i32::from(em / height) * i32::from(pixels);
+    let (ascent, descent) = (units(ASCENT), units(DESCENT));
+    for (tag, name, at, expected) in [
+        (b"hhea", "hhea ascender", 4, ascent),
+        (b"hhea", "hhea descender", 6, -descent),
+        (b"hhea", "hhea line gap", 8, 0),
+        (b"OS/2", "average width", 2, units(CELL_WIDTH)),
+        (b"OS/2", "typo ascender", 68, ascent),
+        (b"OS/2", "typo descender", 70, -descent),
+        (b"OS/2", "typo line gap", 72, 0),
+        (b"OS/2", "Windows ascent", 74, ascent),
+        (b"OS/2", "Windows descent", 76, descent),
+    ] {
+        let table = face.raw_face().table(Tag::from_bytes(tag));
+        let actual = table.and_then(|table| u16_at(table, at));
+        report.check(
+            name,
+            actual.map(|value| value.cast_signed().into()),
+            Some(expected),
+        );
+    }
+    let post = face.raw_face().table(Tag::from_bytes(b"post"));
+    let fixed_pitch = post.and_then(|post| u32_at(post, 12));
+    report.check("fixed pitch", fixed_pitch.map(|flag| flag != 0), Some(true));
 }
 
 /// `ttf-parser` doesn't look at checksums or table order, but operating systems do.
@@ -101,8 +166,9 @@ fn check_directory(face: &Face, report: &mut Report) {
             report.file(format!("table {tag} has the wrong checksum"));
         }
     }
-    // Summing the file with the adjustment in place has to give the magic number.
-    if checksum(raw.data) != 0xB1B0_AFBA {
+    // Summing the file with the adjustment in place has to give the magic number. Collections
+    // can't do that for every font, so there it means nothing.
+    if fonts_in_collection(raw.data).is_none() && checksum(raw.data) != 0xB1B0_AFBA {
         report.file("the file has the wrong checksum adjustment");
     }
 }
@@ -133,8 +199,12 @@ fn checksum(data: &[u8]) -> u32 {
     })
 }
 
-fn check_names(face: &Face, expected: &Expected, report: &mut Report) {
-    let style = if expected.bold { "Bold" } else { "Regular" };
+fn check_names(face: &Face, expected: &Font, report: &mut Report) {
+    let style = if expected.is_bold() {
+        "Bold"
+    } else {
+        "Regular"
+    };
     let mut on_windows = [false; 7];
     for name in face.names() {
         let (id, Some(text)) = (name.name_id, name.to_string()) else {
@@ -157,7 +227,7 @@ fn check_names(face: &Face, expected: &Expected, report: &mut Report) {
             }
             name_id::FULL_NAME | name_id::POST_SCRIPT_NAME
                 if !text.starts_with(&expected.family)
-                    || text.contains("Bold") != expected.bold =>
+                    || text.contains("Bold") != expected.is_bold() =>
             {
                 report.file(format!(
                     "name {id} is {text:?}, which doesn't fit {:?} {style}",
@@ -248,8 +318,8 @@ fn mapping(face: &Face, report: &mut Report) -> BTreeMap<u32, GlyphId> {
     union
 }
 
-fn check_vector(bytes: &[u8], expected: &Expected, report: &mut Report) {
-    let Some(face) = open(bytes, expected, report) else {
+fn check_vector(bytes: &[u8], index: u32, expected: &Font, report: &mut Report) {
+    let Some(face) = open(bytes, index, expected, report) else {
         return;
     };
     let em = face.units_per_em();
@@ -259,10 +329,6 @@ fn check_vector(bytes: &[u8], expected: &Expected, report: &mut Report) {
         return;
     }
     let pixel = em / ppem;
-    let units = |pixels: u8| i64::from(pixels) * i64::from(expected.scale) * i64::from(pixel);
-    report.check("ascender", face.ascender().into(), units(ASCENT));
-    report.check("descender", face.descender().into(), -units(DESCENT));
-    report.check("line gap", face.line_gap(), 0);
 
     let tables = face.tables();
     if tables.glyf.is_none() && tables.cff.is_none() {
@@ -397,7 +463,7 @@ fn cff_name(cff: &[u8]) -> Option<&[u8]> {
     index.get(base + offset(0)?..base + offset(1)?)
 }
 
-fn check_strike(face: &Face, expected: &Expected, report: &mut Report) {
+fn check_strike(face: &Face, expected: &Font, report: &mut Report) {
     let table = |tag| face.raw_face().table(Tag::from_bytes(tag));
     // Any of these would be drawn instead of the strike being checked.
     for tag in [b"sbix", b"bdat", b"CBDT"] {
@@ -494,11 +560,10 @@ fn bitmap_ink(face: &Face, id: GlyphId, ppem: u8, len: usize) -> Option<Vec<(i32
         return None;
     }
     let (width, height) = (usize::from(image.width), usize::from(image.height));
-    let stride = match image.format {
-        RasterImageFormat::BitmapMono => width.next_multiple_of(8),
-        RasterImageFormat::BitmapMonoPacked => width,
-        _ => return None,
-    };
+    if image.format != RasterImageFormat::BitmapMono {
+        return None;
+    }
+    let stride = width.next_multiple_of(8);
     let mut pixels = Vec::new();
     for row in 0..height {
         // `image.y` is the bottom of the lowest row.

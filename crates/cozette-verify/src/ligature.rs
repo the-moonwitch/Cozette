@@ -2,11 +2,11 @@
 
 use std::collections::BTreeSet;
 
-use cozette_core::Glyph;
+use cozette_core::{Font, Glyph};
 use rustybuzz::UnicodeBuffer;
 use ttf_parser::{Face, GlyphId};
 
-use crate::{Expected, Report};
+use crate::Report;
 
 /// Characters that operators are made of. A ligature may not show up next to any of these. Kept
 /// apart from the writer's list, so that a character lost there is noticed.
@@ -15,7 +15,7 @@ const OPERATORS: &str = "!#$%&*+-./:<=>?@\\^|~";
 /// `check` compares the glyph that's drawn for a character of a ligature with its drawing.
 pub fn check_ligatures(
     face: &Face,
-    expected: &Expected,
+    expected: &Font,
     report: &mut Report,
     mut check: impl FnMut(&mut Report, u32, GlyphId, &Glyph),
 ) {

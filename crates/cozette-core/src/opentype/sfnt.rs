@@ -56,13 +56,9 @@ pub struct Face<'a> {
 
 impl<'a> Face<'a> {
     pub fn new(font: &'a Font) -> Result<Self, String> {
-        let unit = PIXEL
-            .checked_div(font.scale.into())
-            .filter(|unit| unit * i16::from(font.scale) == PIXEL)
-            .ok_or_else(|| format!("a {}x font doesn't fit the em grid", font.scale))?;
         let mut face = Self {
             font,
-            unit,
+            unit: PIXEL / i16::from(font.scale),
             bounds: Bounds::default(),
             notdef: notdef(font),
         };

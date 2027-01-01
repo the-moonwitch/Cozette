@@ -136,11 +136,9 @@ pub fn sources_at(since: &str) -> Result<(Sources, GlyphSet), String> {
         ],
         b"",
     )
-    .map_err(|e| match e {
-        Failure::Git(e) if e.is_empty() => {
-            format!("git doesn't know `{since}`; try a tag, a branch or a commit")
-        }
-        Failure::Git(e) | Failure::Missing(e) => e,
+    .map_err(|e| match &*e {
+        "" => format!("git doesn't know `{since}`; try a tag, a branch or a commit"),
+        _ => e,
     })?;
     let commit = String::from_utf8_lossy(&commit).trim().to_owned();
 
@@ -178,7 +176,7 @@ pub fn sources_at(since: &str) -> Result<(Sources, GlyphSet), String> {
 }
 
 /// Explains why a commit has nothing to compare with.
-fn no_glyphs(since: &str, commit: &str) -> Result<String, Failure> {
+fn no_glyphs(since: &str, commit: &str) -> Result<String, String> {
     let sfd = git(
         &["ls-tree", "--name-only", commit, "Cozette/Cozette.sfd"],
         b"",
@@ -204,23 +202,8 @@ fn no_glyphs(since: &str, commit: &str) -> Result<String, Failure> {
     ))
 }
 
-enum Failure {
-    /// Git ran and didn't like something.
-    Git(String),
-    /// Git didn't run.
-    Missing(String),
-}
-
-impl From<Failure> for String {
-    fn from(failure: Failure) -> Self {
-        match failure {
-            Failure::Git(e) | Failure::Missing(e) => e,
-        }
-    }
-}
-
-fn git(args: &[&str], input: &[u8]) -> Result<Vec<u8>, Failure> {
-    let missing = |e: std::io::Error| Failure::Missing(format!("couldn't run git: {e}"));
+fn git(args: &[&str], input: &[u8]) -> Result<Vec<u8>, String> {
+    let missing = |e: std::io::Error| format!("couldn't run git: {e}");
     let mut child = Command::new("git")
         .args(args)
         .stdin(Stdio::piped())
@@ -242,7 +225,7 @@ fn git(args: &[&str], input: &[u8]) -> Result<Vec<u8>, Failure> {
         Ok(output.stdout)
     } else {
         let error = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        Err(Failure::Git(error))
+        Err(error)
     }
 }
 

@@ -7,9 +7,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cozette_core::font::{ASCENT, CELL_WIDTH, DESCENT};
+use cozette_core::{
+    Font,
+    font::{ASCENT, CELL_WIDTH, DESCENT},
+};
 
-use crate::{Expected, Problem, Report};
+use crate::{Problem, Report};
 
 const MAGIC: [u8; 4] = [0x72, 0xB5, 0x4A, 0x86];
 const HAS_UNICODE_TABLE: usize = 1;
@@ -19,7 +22,7 @@ const HAS_UNICODE_TABLE: usize = 1;
 /// cell.
 pub fn verify_psf(
     bytes: &[u8],
-    expected: &Expected,
+    expected: &Font,
     codepoints: &BTreeSet<u32>,
     clipped: &BTreeSet<u32>,
 ) -> Vec<Problem> {

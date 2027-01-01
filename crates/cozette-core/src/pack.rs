@@ -85,7 +85,7 @@ pub fn write<'a>(
         };
         let name = match fontoxide_unicodedata::name(codepoint) {
             Some(name) => name.to_lowercase(),
-            None => own_name(file).to_owned(),
+            None => source::own_name(file).to_owned(),
         };
         let mut line = format!("{codepoint:04X}\t{name}\t");
         write_glyph(&mut line, &glyph);
@@ -167,12 +167,6 @@ fn parse_glyph(text: &str) -> Option<Glyph> {
     let glyph = Glyph::from_pixels(advance, &pixels)?;
     let crop = (glyph.left().into(), glyph.top().into(), glyph.width());
     (crop == (left, top, width) && glyph.height() == rows.len()).then_some(glyph)
-}
-
-/// What comes after the codepoint in a file name.
-fn own_name(file: &str) -> &str {
-    let stem = file.strip_suffix(".txt").unwrap_or(file);
-    stem.split_once('-').map_or("", |(_, name)| name)
 }
 
 pub fn read(packed: &[u8]) -> Result<Pack, String> {

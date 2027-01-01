@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use cozette_core::{
     Glyph,
-    font::CELL_WIDTH,
+    font::{ASCENT, CELL_WIDTH, DESCENT},
     source::{self, Place},
     width::drawn_cells,
 };
@@ -67,7 +67,12 @@ fn lint(sources: &Sources, exceptions: &BTreeMap<u32, usize>) -> Result<Found, S
     let mut found = Found::default();
     // Whether each exception in the font is needed by any drawing of that character.
     let mut needed = BTreeMap::new();
-    for ((codepoint, _), (path, glyph)) in &files {
+    for ((codepoint, variant), (path, glyph)) in &files {
+        if variant.is_some() && !files.contains_key(&(*codepoint, None)) {
+            (found.glyphs).push(format!(
+                "{path}: there's no U+{codepoint:04X} in `glyphs`, so no font will have this one"
+            ));
+        }
         let problems = problems(*codepoint, glyph);
         if exceptions.contains_key(codepoint) {
             *needed.entry(codepoint).or_insert(false) |= !problems.is_empty();
@@ -135,6 +140,20 @@ fn problems(codepoint: u32, glyph: &Glyph) -> Vec<String> {
             ));
         }
     }
+
+    let (above, below) = (
+        i32::from(glyph.top()) + 1 - i32::from(ASCENT),
+        glyph.height() as i32 - i32::from(glyph.top()) - 1 - i32::from(DESCENT),
+    );
+    for (over, side) in [(above, "top"), (below, "bottom")] {
+        if !glyph.is_blank() && over > 0 {
+            problems.push(format!(
+                "the ink reaches {} past the {side} of the line. a line has {ASCENT} rows down to \
+                 the one with the `+`, and {DESCENT} below it",
+                count(over as usize, "pixel")
+            ));
+        }
+    }
     problems
 }
 
@@ -154,25 +173,13 @@ fn parse(text: &str) -> Result<BTreeMap<u32, usize>, String> {
             continue;
         }
         let (range, reason) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
-        let (first, last) = range.split_once('-').unwrap_or((range, range));
-        let parse = |hex| {
-            u32::from_str_radix(hex, 16)
-                .ok()
-                .filter(|&codepoint| char::from_u32(codepoint).is_some())
-                .ok_or_else(|| {
-                    fail("expected a codepoint like 01B3, or a range like 01B3-01B4, and a reason")
-                })
-        };
-        let (first, last) = (parse(first)?, parse(last)?);
-        if first > last {
-            return Err(fail("the range is backwards"));
-        }
+        let codepoints = source::codepoints(range).map_err(fail)?;
         if reason.trim().is_empty() {
             return Err(fail(
                 "say why this can't fit, after the codepoint and a space",
             ));
         }
-        for codepoint in first..=last {
+        for codepoint in codepoints {
             if exceptions.insert(codepoint, index + 1).is_some() {
                 return Err(fail(&format!("U+{codepoint:04X} is already listed")));
             }
@@ -234,6 +241,32 @@ mod tests {
         assert_eq!(problems('℡', 12, 1, 11).len(), 2);
         assert_eq!(problems('℡', 6, 1, 11).len(), 1);
         assert_eq!(problems('\t', 7, 0, 20), [""; 0]);
+    }
+
+    #[test]
+    fn ink_has_to_stay_inside_the_line() {
+        let problems = |rows: [i32; 2]| {
+            let glyph = Glyph::from_pixels(6, &rows.map(|y| (0, y))).unwrap();
+            super::problems('A'.into(), &glyph)
+        };
+        assert_eq!(problems([-3, 9]), [""; 0]);
+        for (rows, expected) in [
+            ([-3, 10], "1 pixel past the top"),
+            ([-5, 9], "2 pixels past the bottom"),
+        ] {
+            let found = problems(rows);
+            assert!(
+                matches!(&found[..], [problem] if problem.contains(expected)),
+                "{found:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn variants_need_a_glyph_to_replace() {
+        let sources = Sources::from_files([("variants/alt/a/0041.txt", "+......+\n")]);
+        let found = lint(&sources, &BTreeMap::new()).unwrap();
+        assert!(found.glyphs[0].contains("there's no U+0041"), "{found:?}");
     }
 
     #[test]

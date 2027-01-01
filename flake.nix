@@ -43,6 +43,8 @@
               "-p"
               "cozette-cli"
             ];
+            # Some tests compare glyphs with an older commit.
+            nativeCheckInputs = [ pkgs.git ];
             meta.mainProgram = "cozette";
           };
           # Derivation to build and install cozette

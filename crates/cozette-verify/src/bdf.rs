@@ -7,11 +7,14 @@
 
 use std::collections::BTreeMap;
 
-use cozette_core::font::{ASCENT, DESCENT};
+use cozette_core::{
+    Font,
+    font::{ASCENT, DESCENT},
+};
 
-use crate::{Expected, Problem, Report};
+use crate::{Problem, Report};
 
-pub fn verify_bdf(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
+pub fn verify_bdf(bytes: &[u8], expected: &Font) -> Vec<Problem> {
     let mut report = Report::default();
     let font = match std::str::from_utf8(bytes)
         .map_err(|error| error.to_string())
@@ -57,17 +60,17 @@ pub fn verify_bdf(bytes: &[u8], expected: &Expected) -> Vec<Problem> {
     report.problems
 }
 
-fn check_header(font: &Bdf, expected: &Expected, report: &mut Report) {
+fn check_header(font: &Bdf, expected: &Font, report: &mut Report) {
     let pixel_size = i32::from(ASCENT + DESCENT) * i32::from(expected.scale);
     let is_bold = |weight: &str| weight.to_lowercase().contains("bold");
 
     let family = font.text("FAMILY_NAME");
     report.check("FAMILY_NAME", family.as_ref(), Some(&expected.family));
     match font.text("WEIGHT_NAME") {
-        Some(weight) if is_bold(&weight) == expected.bold => {}
+        Some(weight) if is_bold(&weight) == expected.is_bold() => {}
         weight => report.file(format!(
             "WEIGHT_NAME is {weight:?}, but bold should be {}",
-            expected.bold
+            expected.is_bold()
         )),
     }
     for (name, value) in [("FONT_ASCENT", ASCENT), ("FONT_DESCENT", DESCENT)] {
@@ -85,7 +88,7 @@ fn check_header(font: &Bdf, expected: &Expected, report: &mut Report) {
         return;
     }
     report.check("XLFD family", fields[2], &expected.family);
-    report.check("XLFD boldness", is_bold(fields[3]), expected.bold);
+    report.check("XLFD boldness", is_bold(fields[3]), expected.is_bold());
     report.check("XLFD pixel size", fields[7], &pixel_size.to_string());
     // Claiming one width when there are two makes Xft space everything like the widest glyph.
     let mut advances = expected.glyphs.values().map(|glyph| glyph.advance());

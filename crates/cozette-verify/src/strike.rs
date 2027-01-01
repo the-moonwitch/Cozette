@@ -80,76 +80,25 @@ impl<'a> Strike<'a> {
             return Ok(None);
         };
         let truncated = || String::from("bitmap index is truncated");
-        let format = u16_at(self.eblc, subtable.offset + 2).ok_or_else(truncated)?;
-        let Some((start, end)) = self.data_range(subtable, glyph)? else {
-            return Ok(None);
-        };
-        let data = self.ebdt.get(start..end).ok_or("bitmap is outside EBDT")?;
+        let short = |at| u16_at(self.eblc, subtable.offset + at).ok_or_else(truncated);
+        let long = |at| usize_at(self.eblc, subtable.offset + at).ok_or_else(truncated);
+        // The only forms Cozette is written in: an offset for every glyph, and small metrics before
+        // rows of whole bytes.
+        let formats = (short(0)?, short(2)?);
+        if formats != (1, 1) {
+            return Err(format!("unsupported index and bitmap formats {formats:?}"));
+        }
+        let (base, slot) = (long(4)?, 8 + 4 * usize::from(glyph - subtable.first));
+        let range = base + long(slot)?..base + long(slot + 4)?;
+        let data = self.ebdt.get(range).ok_or("bitmap is outside EBDT")?;
         if data.is_empty() {
             return Ok(None);
         }
-        // Where the advance is, and how many bytes come before the pixels.
-        let (advance, header) = match format {
-            1 | 2 => (data.get(4), 5),
-            5 => (self.eblc.get(subtable.offset + 16), 0),
-            6 | 7 => (data.get(4), 8),
-            _ => return Err(format!("unsupported bitmap format {format}")),
-        };
+        const METRICS: usize = 5;
         Ok(Some(Bitmap {
-            advance: *advance.ok_or_else(truncated)?,
-            len: data
-                .len()
-                .checked_sub(header)
-                .ok_or("bitmap is smaller than its metrics")?,
+            advance: *data.get(4).ok_or_else(truncated)?,
+            len: (data.len().checked_sub(METRICS)).ok_or("bitmap is smaller than its metrics")?,
         }))
-    }
-
-    /// Where the glyph's data is in `EBDT`.
-    fn data_range(
-        &self,
-        subtable: &Subtable,
-        glyph: u16,
-    ) -> Result<Option<(usize, usize)>, String> {
-        let format = u16_at(self.eblc, subtable.offset);
-        let range = || {
-            let base = usize_at(self.eblc, subtable.offset + 4)?;
-            let body = subtable.offset + 8;
-            let index = usize::from(glyph - subtable.first);
-            let slots = |index: usize| {
-                let size = usize_at(self.eblc, body)?;
-                Some((base + index * size, base + (index + 1) * size))
-            };
-            let short = |at| u16_at(self.eblc, at).map(usize::from);
-            Some(match format? {
-                1 => {
-                    let at = body + index * 4;
-                    let (start, end) = (usize_at(self.eblc, at)?, usize_at(self.eblc, at + 4)?);
-                    Some((base + start, base + end))
-                }
-                2 => Some(slots(index)?),
-                3 => {
-                    let at = body + index * 2;
-                    Some((base + short(at)?, base + short(at + 2)?))
-                }
-                4 => {
-                    let mut pairs = (0..usize_at(self.eblc, body)?).map(|i| body + 4 + i * 4);
-                    match pairs.find(|&at| u16_at(self.eblc, at) == Some(glyph)) {
-                        Some(at) => Some((base + short(at + 2)?, base + short(at + 6)?)),
-                        None => None,
-                    }
-                }
-                5 => {
-                    let ids = body + 12;
-                    let mut slot = 0..usize_at(self.eblc, ids)?;
-                    match slot.find(|i| u16_at(self.eblc, ids + 4 + i * 2) == Some(glyph)) {
-                        Some(index) => Some(slots(index)?),
-                        None => None,
-                    }
-                }
-                _ => return None,
-            })
-        };
-        range().ok_or_else(|| format!("bitmap index (format {format:?}) is malformed"))
     }
 }
 

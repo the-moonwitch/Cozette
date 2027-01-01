@@ -3,8 +3,8 @@ mod common;
 use std::collections::BTreeSet;
 
 use common::{assert_blames, assert_mentions, expected, glyph};
-use cozette_core::GlyphMap;
-use cozette_verify::{Expected, Problem, verify_psf};
+use cozette_core::{Font, GlyphMap};
+use cozette_verify::{Problem, verify_psf};
 
 const A: [u8; 13] = [0, 0, 0, 0, 0, 0, 0, 0, 0xA8, 0x70, 0, 0, 0];
 const HOOK: [u8; 13] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x04, 0];
@@ -24,7 +24,7 @@ fn good() -> Vec<u8> {
     psf(&[[0; 13], A, HOOK], b" \xC2\xA0\xFFA\xFF\xC6\x91\xFF")
 }
 
-fn wanted() -> Expected {
+fn wanted() -> Font {
     let glyphs: GlyphMap = [
         (0x20, glyph(6, &[])),
         (

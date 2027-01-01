@@ -4,7 +4,7 @@
 # a little longer than that. Going over 256 costs the console its eight bright foreground colors,
 # because the ninth bit of the glyph number is taken from the color.
 #
-# Each line is a hex codepoint or an inclusive range. Codepoints the font doesn't have are skipped.
+# Each line is a hex codepoint or an inclusive range. The font has to have all of them.
 #
 # Console glyphs can't reach outside their cell. If a listed glyph has pixels there, building fails
 # until a "clip" line says that losing them is fine.

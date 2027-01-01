@@ -108,9 +108,7 @@ fn name(codepoint: u32, path: Option<&str>) -> String {
         return name.into_owned();
     }
     let file = path.and_then(|path| path.rsplit('/').next()).unwrap_or("");
-    let stem = file.strip_suffix(".txt").unwrap_or(file);
-    stem.split_once('-')
-        .map_or(String::new(), |(_, name)| plain(name))
+    plain(source::own_name(file))
 }
 
 /// File and folder names come from whoever opened the pull request. This leaves nothing in them

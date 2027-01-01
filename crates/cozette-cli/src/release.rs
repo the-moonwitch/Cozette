@@ -1,9 +1,9 @@
 //! The files a release consists of, how to build them, and how to prove they're right.
 
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{fs, path::Path};
 
-use cozette_core::{Format, GlyphSet, PsfSubset, Recipe, font::Weight};
-use cozette_verify::{Expected, Problem};
+use cozette_core::{Format, GlyphSet, PsfSubset, Recipe};
+use cozette_verify::Problem;
 
 use crate::output::save;
 
@@ -84,28 +84,17 @@ fn verify(
     glyphs: &GlyphSet,
     subset: &PsfSubset,
 ) -> Result<Vec<Problem>, String> {
-    let font = recipe.font(glyphs)?;
-    let expected = Expected {
-        bold: font.weight == Weight::Bold,
-        family: font.family,
-        scale: font.scale,
-        glyphs: font.glyphs,
-        ligatures: font.ligatures,
-    };
+    let fonts = recipe.fonts(glyphs)?;
+    let expected = &fonts[0];
     Ok(match recipe.format {
-        Format::Bdf => cozette_verify::verify_bdf(bytes, &expected),
-        Format::Otb => cozette_verify::verify_otb(bytes, &expected),
-        Format::Ttf => cozette_verify::verify_ttf(bytes, &expected),
-        Format::Otf => cozette_verify::verify_otf(bytes, &expected),
-        Format::Woff2 => cozette_verify::verify_woff2(bytes, &expected),
+        Format::Bdf => cozette_verify::verify_bdf(bytes, expected),
+        Format::Otb => cozette_verify::verify_otb(bytes, expected),
+        Format::Ttf => cozette_verify::verify_ttf(bytes, expected),
+        Format::Ttc => cozette_verify::verify_ttc(bytes, &fonts),
+        Format::Otf => cozette_verify::verify_otf(bytes, expected),
+        Format::Woff2 => cozette_verify::verify_woff2(bytes, expected),
         Format::Psf => {
-            let codepoints: BTreeSet<u32> = subset
-                .codepoints()
-                .iter()
-                .copied()
-                .filter(|codepoint| expected.glyphs.contains_key(codepoint))
-                .collect();
-            cozette_verify::verify_psf(bytes, &expected, &codepoints, subset.clipped())
+            cozette_verify::verify_psf(bytes, expected, subset.codepoints(), subset.clipped())
         }
     })
 }

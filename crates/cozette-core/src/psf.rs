@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{Font, Glyph};
+use crate::{Font, Glyph, source};
 
 /// The kernel takes no more, and `fbcon` takes exactly 256 or 512.
 const MAX_GLYPHS: usize = 512;
@@ -37,19 +37,7 @@ impl PsfSubset {
                 Some(range) => (range.trim_start(), &mut subset.clipped),
                 None => (entry, &mut subset.codepoints),
             };
-            let (first, last) = range.split_once('-').unwrap_or((range, range));
-            let parse = |hex| {
-                u32::from_str_radix(hex, 16)
-                    .ok()
-                    .and_then(char::from_u32)
-                    .map(u32::from)
-                    .ok_or_else(|| fail("expected a hex codepoint or range"))
-            };
-            let (first, last) = (parse(first)?, parse(last)?);
-            if first > last {
-                return Err(fail("the range is backwards"));
-            }
-            for codepoint in first..=last {
+            for codepoint in source::codepoints(range).map_err(fail)? {
                 if !set.insert(codepoint) {
                     return Err(fail(&format!("U+{codepoint:04X} is already listed")));
                 }
@@ -180,10 +168,8 @@ fn render_cell(font: &Font, glyph: &Glyph) -> (Vec<u8>, bool) {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs, path::Path};
-
     use super::*;
-    use crate::source;
+    use crate::drawings;
 
     const HEADER: usize = 32;
 
@@ -236,25 +222,8 @@ mod tests {
 
     #[test]
     fn the_checked_in_subset_exists_and_has_no_stale_marks() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let mut files = Vec::new();
-        for folder in fs::read_dir(root.join("glyphs")).unwrap() {
-            let folder = folder.unwrap();
-            if !folder.file_type().unwrap().is_dir() {
-                continue;
-            }
-            for file in fs::read_dir(folder.path()).unwrap() {
-                let file = file.unwrap();
-                let name = file.file_name().into_string().unwrap();
-                if !name.starts_with('.') {
-                    let text = fs::read_to_string(file.path()).unwrap();
-                    files.push((format!("glyphs/{name}"), text));
-                }
-            }
-        }
-        let set = source::assemble(files.iter().map(|(path, text)| (&**path, &**text))).unwrap();
         let subset = PsfSubset::parse(include_str!("../../../psf-subset.txt")).unwrap();
-        let font = Font::new("Cozette", set.base);
+        let font = Font::new("Cozette", drawings::all().base);
         for codepoint in &subset.codepoints {
             let (_, clipped) = render_cell(&font, &font.glyphs[codepoint]);
             let marked = subset.clipped.contains(codepoint);

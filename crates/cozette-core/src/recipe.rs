@@ -27,7 +27,8 @@ pub struct Recipe {
     /// `None` is the name a release would use.
     #[serde(default)]
     pub family: Option<String>,
-    /// Take glyphs from the [`BOLD`] variant, and smear the ones it doesn't have.
+    /// Take glyphs from the [`BOLD`] variant, and smear the ones it doesn't have. Not for
+    /// [`Format::Ttc`], which always has both weights.
     #[serde(default)]
     pub bold: bool,
     /// Draw every pixel as a 2x2 block.
@@ -121,18 +122,26 @@ impl Recipe {
                     .into(),
             );
         }
-        if self.ligatures && !self.format.has_ligatures() {
+        if self.format == Format::Ttc && self.bold {
+            return Err("ttc files always have both regular and bold, so leave out bold".into());
+        }
+        if self.doubled && self.format.is_vector() {
             return Err(format!(
-                "{} fonts can't have ligatures; otb, ttf, otf and woff2 can",
+                "{} fonts work at any size, so they can't be doubled; otb, bdf and psf can",
                 self.format.extension()
             ));
         }
-        let font = self.font(set)?;
+        if self.ligatures && !self.format.has_ligatures() {
+            return Err(format!(
+                "{} fonts can't have ligatures; otb, ttf, ttc, otf and woff2 can",
+                self.format.extension()
+            ));
+        }
+        let fonts = self.fonts(set)?;
         if self.format == Format::Psf {
             let listed = console.codepoints();
-            if !font
-                .glyphs
-                .keys()
+            if !(fonts.iter())
+                .flat_map(|font| font.glyphs.keys())
                 .any(|codepoint| listed.contains(codepoint))
             {
                 return Err("console fonts (psf) only have room for the characters in \
@@ -140,11 +149,26 @@ impl Recipe {
                     .into());
             }
         }
-        format::build(&font, self.format, console)
+        format::build(&fonts, self.format, console)
     }
 
-    /// The glyphs and names that go into the file.
-    pub fn font(&self, set: &GlyphSet) -> Result<Font, String> {
+    /// Everything that goes into the file: one font, or for [`Format::Ttc`] one for each weight.
+    pub fn fonts(&self, set: &GlyphSet) -> Result<Vec<Font>, String> {
+        if self.format != Format::Ttc {
+            return Ok(vec![self.font(set)?]);
+        }
+        let weight = |bold| {
+            let recipe = Self {
+                bold,
+                ..self.clone()
+            };
+            recipe.font(set)
+        };
+        Ok(vec![weight(false)?, weight(true)?])
+    }
+
+    /// The glyphs and names of one weight.
+    fn font(&self, set: &GlyphSet) -> Result<Font, String> {
         self.check_ranges()?;
         let alternates = self
             .alternates
@@ -231,10 +255,12 @@ impl Recipe {
     pub fn file_name(&self) -> String {
         let (stem, doubled, bold) = match &self.family {
             Some(family) => (family.replace(' ', ""), "HiDpi", "Bold"),
-            None if self.format.is_vector() => ("CozetteVector".into(), "HiDpi", "Bold"),
+            None if self.format.is_vector() => ("CozetteVector".into(), "", "Bold"),
             None => ("cozette".into(), "_hidpi", "_bold"),
         };
-        let doubled = if self.doubled { doubled } else { "" };
+        // The family can have it in its name already.
+        let named = stem.ends_with(doubled);
+        let doubled = if self.doubled && !named { doubled } else { "" };
         let bold = if self.bold { bold } else { "" };
         format!("{stem}{doubled}{bold}.{}", self.format.extension())
     }
@@ -398,7 +424,12 @@ mod tests {
         assert_eq!(name(r#""psf","doubled":true"#), "cozette_hidpi.psf");
         assert_eq!(name(r#""woff2""#), "CozetteVector.woff2");
         assert_eq!(name(r#""ttf","bold":true"#), "CozetteVectorBold.ttf");
+        assert_eq!(name(r#""ttc""#), "CozetteVector.ttc");
         assert_eq!(name(r#""otf","family":" My Font ""#), "MyFont.otf");
+        assert_eq!(
+            name(r#""otb","doubled":true,"family":"My HiDpi""#),
+            "MyHiDpi.otb"
+        );
     }
 
     #[test]
@@ -481,6 +512,7 @@ mod tests {
             (r#"{"format":"otb","ranges":[[1,2]]}"#, "nothing to build"),
             (r#"{"format":"psf","ranges":[[49,49]]}"#, "psf-subset.txt"),
             (r#"{"format":"psf","bold":true}"#, "can't be bold"),
+            (r#"{"format":"ttc","bold":true}"#, "always have both"),
             (r#"{"format":"psf","ligatures":true}"#, "psf fonts can't"),
             (r#"{"format":"bdf","ligatures":true}"#, "bdf fonts can't"),
             (r#"{"format":"otb","alternates":["c"]}"#, "there is a, b"),
@@ -503,7 +535,9 @@ mod tests {
             };
             let formats = Format::ALL.into_iter();
             formats
-                .filter(|&format| !(bold && format == Format::Psf))
+                // A ttc is two of the ttf files.
+                .filter(|&format| format != Format::Ttc && !(bold && format == Format::Psf))
+                .filter(|format| !(doubled && format.is_vector()))
                 .map(|format| {
                     let recipe = Recipe {
                         bold,

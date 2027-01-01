@@ -13,24 +13,11 @@ mod strike;
 
 use std::{collections::BTreeMap, fmt};
 
-use cozette_core::{Glyph, GlyphMap};
+use cozette_core::Glyph;
 
 pub use bdf::verify_bdf;
 pub use psf::verify_psf;
-pub use sfnt::{verify_otb, verify_otf, verify_ttf, verify_woff2};
-
-/// What a font file should contain.
-#[derive(Clone, Debug)]
-pub struct Expected {
-    pub family: String,
-    pub bold: bool,
-    /// Pixels per source pixel. `glyphs` are already scaled.
-    pub scale: u8,
-    pub glyphs: GlyphMap,
-    /// What to draw for several characters in a row, with one glyph for each of them. If there's
-    /// nothing in here, the font may not have rules for it either.
-    pub ligatures: BTreeMap<Vec<u32>, Vec<Glyph>>,
-}
+pub use sfnt::{verify_otb, verify_otf, verify_ttc, verify_ttf, verify_woff2};
 
 /// One way in which a font file differs from what was expected.
 #[derive(Clone, Debug, PartialEq, Eq)]

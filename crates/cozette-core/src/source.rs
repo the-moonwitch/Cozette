@@ -15,10 +15,48 @@
 //! them is the glyph's width, and ink outside them overhangs into the neighbouring cells. The row
 //! sitting on the baseline has `+` for bars.
 
+use std::{fs, ops::RangeInclusive, path::Path};
+
 use crate::{
     Glyph, GlyphSet,
     font::{ASCENT, CELL_WIDTH, DESCENT},
 };
+
+/// Where the drawings are, from the repo root.
+pub const FOLDERS: [&str; 3] = ["glyphs", "variants", "ligatures"];
+
+/// Every file in some folders of a checkout, as its path from `root` and its contents, sorted.
+pub fn load(root: &Path, folders: &[&str]) -> Result<Vec<(String, String)>, String> {
+    let mut files = Vec::new();
+    for folder in folders {
+        collect(root, folder, &mut files)?;
+    }
+    files.sort();
+    Ok(files)
+}
+
+fn collect(root: &Path, folder: &str, files: &mut Vec<(String, String)>) -> Result<(), String> {
+    let fail = |path: &str, e| format!("{path}: {e}");
+    for entry in fs::read_dir(root.join(folder)).map_err(|e| fail(folder, e))? {
+        let entry = entry.map_err(|e| fail(folder, e))?;
+        let name = entry.file_name();
+        let name = name
+            .to_str()
+            .ok_or_else(|| format!("{folder}: a file name isn't valid text"))?;
+        // Finder and editors leave these around.
+        if name.starts_with('.') {
+            continue;
+        }
+        let path = format!("{folder}/{name}");
+        if entry.file_type().map_err(|e| fail(&path, e))?.is_dir() {
+            collect(root, &path, files)?;
+        } else {
+            let text = fs::read_to_string(entry.path()).map_err(|e| fail(&path, e))?;
+            files.push((path, text));
+        }
+    }
+    Ok(())
+}
 
 /// Draws a glyph, padded to the full line height.
 pub fn draw(glyph: &Glyph) -> String {
@@ -167,6 +205,28 @@ fn codepoint(digits: &str) -> Option<u32> {
     u32::from_str_radix(digits, 16)
         .ok()
         .filter(|&codepoint| digits.len() >= 4 && char::from_u32(codepoint).is_some())
+}
+
+/// Reads a hex codepoint, or an inclusive `first-last` range of them.
+pub fn codepoints(text: &str) -> Result<RangeInclusive<u32>, &'static str> {
+    let (first, last) = text.split_once('-').unwrap_or((text, text));
+    let parse = |hex| {
+        let codepoint = u32::from_str_radix(hex, 16).ok();
+        codepoint
+            .filter(|&codepoint| char::from_u32(codepoint).is_some())
+            .ok_or("expected a codepoint like 01B3, or a range like 01B3-01B4")
+    };
+    let (first, last) = (parse(first)?, parse(last)?);
+    if first > last {
+        return Err("the range is backwards");
+    }
+    Ok(first..=last)
+}
+
+/// What comes after the codepoint in a file name.
+pub fn own_name(file: &str) -> &str {
+    let stem = file.strip_suffix(".txt").unwrap_or(file);
+    stem.split_once('-').map_or("", |(_, name)| name)
 }
 
 /// Assembles a font from its files, given as `/`-separated paths relative to the repo root.

@@ -1,18 +1,12 @@
-use cozette_core::{Glyph, GlyphMap};
-use cozette_verify::{Expected, Problem};
+use cozette_core::{Font, Glyph, GlyphMap};
+use cozette_verify::Problem;
 
 pub fn glyph(advance: u8, pixels: &[(i32, i32)]) -> Glyph {
     Glyph::from_pixels(advance, pixels).unwrap()
 }
 
-pub fn expected(glyphs: GlyphMap) -> Expected {
-    Expected {
-        family: "Cozette".into(),
-        bold: false,
-        scale: 1,
-        glyphs,
-        ligatures: Default::default(),
-    }
+pub fn expected(glyphs: GlyphMap) -> Font {
+    Font::new("Cozette", glyphs)
 }
 
 /// Asserts that there are problems, and that all of them are about one glyph.

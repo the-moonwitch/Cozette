@@ -48,10 +48,10 @@ struct Flags {
     /// What the font is called in font menus.
     #[arg(long, allow_hyphen_values = true)]
     family: Option<String>,
-    /// Make every stroke a pixel thicker.
+    /// Make every stroke a pixel thicker. Not for psf, and ttc always has both weights.
     #[arg(long)]
     bold: bool,
-    /// Draw every pixel as a 2x2 block, for high resolution screens.
+    /// Draw every pixel as a 2x2 block, for high resolution screens. Only for otb, bdf and psf.
     #[arg(long)]
     double: bool,
     /// Take glyphs from a folder in `variants`. Can be repeated.

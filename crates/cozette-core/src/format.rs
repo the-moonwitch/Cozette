@@ -9,16 +9,19 @@ pub enum Format {
     Bdf,
     Psf,
     Ttf,
+    /// A regular and a bold `ttf` in one file.
+    Ttc,
     Otf,
     Woff2,
 }
 
 impl Format {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Otb,
         Self::Bdf,
         Self::Psf,
         Self::Ttf,
+        Self::Ttc,
         Self::Otf,
         Self::Woff2,
     ];
@@ -29,6 +32,7 @@ impl Format {
             Self::Bdf => "bdf",
             Self::Psf => "psf",
             Self::Ttf => "ttf",
+            Self::Ttc => "ttc",
             Self::Otf => "otf",
             Self::Woff2 => "woff2",
         }
@@ -41,28 +45,33 @@ impl Format {
 
     /// Whether the glyphs are outlines rather than bitmaps.
     pub fn is_vector(self) -> bool {
-        matches!(self, Self::Ttf | Self::Otf | Self::Woff2)
+        matches!(self, Self::Ttf | Self::Ttc | Self::Otf | Self::Woff2)
     }
 }
 
-/// Writes `font` as a complete font file. The same input always gives the same bytes.
+/// Writes a complete font file. The same input always gives the same bytes.
 ///
-/// `psf_subset` only matters for [`Format::Psf`], which can't hold the whole font.
-pub fn build(font: &Font, format: Format, psf_subset: &PsfSubset) -> Result<Vec<u8>, String> {
-    check_family(font)?;
-    if font.glyphs.is_empty() {
-        return Err("the font has no glyphs".into());
+/// Only [`Format::Ttc`] has room for more than one font. `psf_subset` only matters for
+/// [`Format::Psf`], which can't hold the whole font.
+pub fn build(fonts: &[Font], format: Format, psf_subset: &PsfSubset) -> Result<Vec<u8>, String> {
+    for font in fonts {
+        check_family(font)?;
+        if let Some(codepoint) = font.glyphs.keys().find(|&&c| char::from_u32(c).is_none()) {
+            return Err(format!("{codepoint:#X} is not a Unicode character"));
+        }
     }
-    if let Some(codepoint) = font.glyphs.keys().find(|&&c| char::from_u32(c).is_none()) {
-        return Err(format!("{codepoint:#X} is not a Unicode character"));
-    }
+    let only = || match fonts {
+        [font] => Ok(font),
+        _ => Err(format!("a {} file holds one font", format.extension())),
+    };
     match format {
-        Format::Otb => opentype::write_otb(font),
-        Format::Bdf => Ok(bdf::write(font).into_bytes()),
-        Format::Psf => psf::write(font, psf_subset),
-        Format::Ttf => opentype::write_ttf(font),
-        Format::Otf => opentype::write_otf(font),
-        Format::Woff2 => opentype::write_woff2(font),
+        Format::Otb => opentype::write_otb(only()?),
+        Format::Bdf => Ok(bdf::write(only()?).into_bytes()),
+        Format::Psf => psf::write(only()?, psf_subset),
+        Format::Ttf => opentype::write_ttf(only()?),
+        Format::Ttc => opentype::write_ttc(fonts),
+        Format::Otf => opentype::write_otf(only()?),
+        Format::Woff2 => opentype::write_woff2(only()?),
     }
 }
 
@@ -115,8 +124,10 @@ mod tests {
             weight: Weight::Bold,
             ..font.clone()
         };
-        for (font, format) in [
-            (&font, Format::Otb),
+        let both = [font.clone(), bold.clone()];
+        let [font, small, hidpi, bold] = [[font], [small], [hidpi], [bold]];
+        for (fonts, format) in [
+            (&font[..], Format::Otb),
             (&font, Format::Bdf),
             (&font, Format::Psf),
             (&font, Format::Ttf),
@@ -127,9 +138,13 @@ mod tests {
             (&hidpi, Format::Psf),
             (&bold, Format::Ttf),
             (&bold, Format::Otf),
+            (&both, Format::Ttc),
         ] {
-            let bytes = build(font, format, &subset).unwrap();
-            assert!(bytes == build(font, format, &subset).unwrap(), "{format:?}");
+            let bytes = build(fonts, format, &subset).unwrap();
+            assert!(
+                bytes == build(fonts, format, &subset).unwrap(),
+                "{format:?}"
+            );
         }
     }
 
@@ -139,7 +154,7 @@ mod tests {
         let font = Font::new("Tiny", [(0x1F600, dot)].into());
         let subset = PsfSubset::parse("1F600").unwrap();
         for format in Format::ALL {
-            build(&font, format, &subset).unwrap();
+            build(std::slice::from_ref(&font), format, &subset).unwrap();
         }
     }
 
@@ -148,7 +163,7 @@ mod tests {
         let dot = Glyph::from_pixels(6, &[(0, 0)]).unwrap();
         for family in ["", "A-B", "A\nENDFONT", "A\"B"] {
             let font = Font::new(family, [(0x41, dot.clone())].into());
-            assert!(build(&font, Format::Bdf, &PsfSubset::default()).is_err());
+            assert!(build(&[font], Format::Bdf, &PsfSubset::default()).is_err());
         }
     }
 
@@ -160,7 +175,7 @@ mod tests {
             if bold {
                 font.weight = Weight::Bold;
             }
-            build(&font, Format::Ttf, &PsfSubset::default()).is_ok()
+            build(&[font], Format::Ttf, &PsfSubset::default()).is_ok()
         };
         assert!(builds(23, false) && !builds(24, false));
         assert!(builds(26, true) && !builds(27, true));

@@ -1,26 +1,16 @@
 //! Builds fonts from the real drawings of ASCII and every ligature.
 
-use std::{fs, path::Path};
+use std::path::Path;
 
-use cozette_core::{Format, Glyph, GlyphSet, PsfSubset, Recipe, font::Weight, source};
-use cozette_verify::{Expected, Problem, verify_otb, verify_otf, verify_ttf, verify_woff2};
+use cozette_core::{Font, Format, Glyph, GlyphSet, PsfSubset, Recipe, source};
+use cozette_verify::{Problem, verify_otb, verify_otf, verify_ttc, verify_ttf, verify_woff2};
 
+/// The ones with a single font in them.
 const FORMATS: [Format; 4] = [Format::Otb, Format::Ttf, Format::Otf, Format::Woff2];
 
 fn drawings() -> GlyphSet {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut files = Vec::new();
-    for folder in ["glyphs/0000-basic-latin", "ligatures"] {
-        for entry in fs::read_dir(root.join(folder)).unwrap() {
-            let name = entry.unwrap().file_name().into_string().unwrap();
-            if name.starts_with('.') {
-                continue;
-            }
-            let path = format!("{folder}/{name}");
-            let text = fs::read_to_string(root.join(&path)).unwrap();
-            files.push((path, text));
-        }
-    }
+    let files = source::load(&root, &["glyphs/0000-basic-latin", "ligatures"]).unwrap();
     source::assemble(files.iter().map(|(path, text)| (&**path, &**text))).unwrap()
 }
 
@@ -31,26 +21,24 @@ fn recipe(format: Format) -> Recipe {
     }
 }
 
-fn build(recipe: &Recipe, set: &GlyphSet) -> (Vec<u8>, Expected) {
-    let font = recipe.font(set).unwrap();
+fn build_all(recipe: &Recipe, set: &GlyphSet) -> (Vec<u8>, Vec<Font>) {
     let bytes = recipe.build(set, &PsfSubset::default()).unwrap();
-    let expected = Expected {
-        family: font.family,
-        bold: font.weight == Weight::Bold,
-        scale: font.scale,
-        glyphs: font.glyphs,
-        ligatures: font.ligatures,
-    };
-    (bytes, expected)
+    (bytes, recipe.fonts(set).unwrap())
 }
 
-fn verify(format: Format, bytes: &[u8], expected: &Expected) -> Vec<Problem> {
+fn build(recipe: &Recipe, set: &GlyphSet) -> (Vec<u8>, Font) {
+    let (bytes, mut expected) = build_all(recipe, set);
+    assert_eq!(expected.len(), 1);
+    (bytes, expected.remove(0))
+}
+
+fn verify(format: Format, bytes: &[u8], expected: &Font) -> Vec<Problem> {
     match format {
         Format::Otb => verify_otb(bytes, expected),
         Format::Ttf => verify_ttf(bytes, expected),
         Format::Otf => verify_otf(bytes, expected),
         Format::Woff2 => verify_woff2(bytes, expected),
-        Format::Bdf | Format::Psf => unreachable!(),
+        Format::Bdf | Format::Psf | Format::Ttc => unreachable!(),
     }
 }
 
@@ -66,6 +54,9 @@ fn every_ligature_works_in_every_format_and_style() {
     assert!(set.ligatures.contains_key(&vec![0x2D, 0x3E]));
     for format in FORMATS {
         for (bold, doubled) in [(false, false), (true, false), (false, true), (true, true)] {
+            if doubled && format.is_vector() {
+                continue;
+            }
             let recipe = Recipe {
                 bold,
                 doubled,
@@ -76,6 +67,25 @@ fn every_ligature_works_in_every_format_and_style() {
             assert_eq!(verify(format, &bytes, &expected), [], "{recipe:?}");
         }
     }
+}
+
+#[test]
+fn a_collection_has_both_weights_and_shares_what_is_the_same() {
+    let set = drawings();
+    let (bytes, expected) = build_all(&recipe(Format::Ttc), &set);
+    assert_eq!(
+        expected.iter().map(Font::is_bold).collect::<Vec<_>>(),
+        [false, true]
+    );
+    assert_eq!(verify_ttc(&bytes, &expected), []);
+    let apart = [false, true].map(|bold| {
+        let recipe = Recipe {
+            bold,
+            ..recipe(Format::Ttf)
+        };
+        build(&recipe, &set).0.len()
+    });
+    assert!(bytes.len() < apart.iter().sum());
 }
 
 #[test]

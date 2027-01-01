@@ -1,7 +1,8 @@
 mod common;
 
 use common::{assert_blames, assert_mentions, expected, glyph};
-use cozette_verify::{Expected, Problem, verify_bdf};
+use cozette_core::Font;
+use cozette_verify::{Problem, verify_bdf};
 
 const FONT: &str = r#"STARTFONT 2.1
 COMMENT written by hand
@@ -52,7 +53,7 @@ ENDCHAR
 ENDFONT
 "#;
 
-fn wanted() -> Expected {
+fn wanted() -> Font {
     expected(
         [
             (0x20, glyph(6, &[])),

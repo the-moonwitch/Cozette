@@ -70,7 +70,9 @@ pub fn write(font: &Font) -> Result<Vec<u8>, String> {
     out.extend_from_slice(&(length as u32).to_be_bytes());
     out.extend_from_slice(&(records.len() as u16).to_be_bytes());
     out.extend_from_slice(&[0; 2]);
-    out.extend_from_slice(&(sfnt.len() as u32).to_be_bytes());
+    // Some decoders stop at this size, and they pad every glyph to 4 bytes.
+    let decoded = sfnt.len() + 3 * usize::from(parsed.maxp().map_err(|e| fail(&e))?.num_glyphs());
+    out.extend_from_slice(&(decoded as u32).to_be_bytes());
     out.extend_from_slice(&(compressed.len() as u32).to_be_bytes());
     // The file's own version, then the absent metadata and private blocks.
     out.resize(HEADER_LEN, 0);
