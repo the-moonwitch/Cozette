@@ -10,14 +10,15 @@ export const WIDEST = 24;
 
 interface PadProps {
   glyph: Glyph;
-  original: Glyph | undefined;
+  original: Glyph;
   name: string;
+  /** This and `onFlip` return false if the font can't have the result. */
   onDraw(glyph: Glyph | null, ongoing: boolean): boolean;
   onResize(advance: number, ongoing: boolean): void;
   /** Returns how far the edge really went. */
   onSlide(by: number, ongoing: boolean): number;
   onStep(by: number): void;
-  onFlip(down: boolean): void;
+  onFlip(down: boolean): boolean;
 }
 
 /** The square grid that's drawn on, with a handle for each cell edge. */
@@ -26,7 +27,7 @@ export function Pad({ glyph, original, name, onDraw, onResize, onSlide, onStep, 
   const box = useRef<HTMLDivElement>(null);
   usePaint();
   const [room, setRoom] = useState(0);
-  const [cursor, setCursor] = useState<{ x: number; y: number }>();
+  const [spot, setCursor] = useState<{ x: number; y: number }>();
   const [focused, setFocused] = useState(false);
   const [said, say] = useState("");
   /** While something is being dragged the view must not move under the pointer. */
@@ -42,7 +43,12 @@ export function Pad({ glyph, original, name, onDraw, onResize, onSlide, onStep, 
     return () => observer.disconnect();
   }, []);
 
-  const view = held ?? viewOf(original ? [glyph, original] : [glyph], 4);
+  const view = held ?? viewOf([glyph, original], 4);
+  // The grid can get smaller while the cursor is near its edge.
+  const cursor = spot && {
+    x: Math.max(view.x0, Math.min(view.x0 + view.columns - 1, spot.x)),
+    y: Math.max(view.y0 - view.rows + 1, Math.min(view.y0, spot.y)),
+  };
   const unit = pixelSize();
   const pitch = Math.max(6, Math.min(26, Math.floor((room / unit - 1) / view.columns)));
   const { width } = extent(view, pitch);
@@ -101,6 +107,7 @@ export function Pad({ glyph, original, name, onDraw, onResize, onSlide, onStep, 
     const name = event.key.toLowerCase();
     if (command && (name === "z" || name === "y")) {
       event.preventDefault();
+      release();
       onStep(name === "y" || event.shiftKey ? 1 : -1);
       return;
     }
@@ -113,8 +120,7 @@ export function Pad({ glyph, original, name, onDraw, onResize, onSlide, onStep, 
     if (arrow) {
       const [dx, dy] = arrow;
       if (event.shiftKey) {
-        onDraw(move(glyph, dx, dy), false);
-        say(`shifted ${name.slice(5)}`);
+        if (onDraw(move(glyph, dx, dy), false)) say(`shifted ${name.slice(5)}`);
       } else {
         const next = { x: spot.x + dx, y: spot.y + dy };
         if (!inside([next.x, next.y])) return event.preventDefault();
@@ -126,15 +132,14 @@ export function Pad({ glyph, original, name, onDraw, onResize, onSlide, onStep, 
       const on = !has(glyph, spot.x, spot.y);
       stroke.current = { on, last: [spot.x, spot.y], started: false };
       paintLine([spot.x, spot.y]);
+      if (stroke.current.started) say(`${where(spot)}, ${on ? "ink" : "blank"}`);
       stroke.current = null;
-      say(`${where(spot)}, ${on ? "ink" : "blank"}`);
     } else if (name === "[" || name === "]") {
       const advance = Math.max(0, Math.min(WIDEST, glyph.advance + (name === "]" ? 1 : -1)));
       onResize(advance, false);
       say(`${advance} pixels wide`);
     } else if (name === "h" || name === "v") {
-      onFlip(name === "v");
-      say("flipped");
+      if (onFlip(name === "v")) say("flipped");
     } else return;
     event.preventDefault();
   };

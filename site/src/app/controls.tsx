@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useFont } from "./font.ts";
 import { Pix } from "./Pix.tsx";
 
 interface ChoicesProps<T extends string | number> {
   label: string;
   options: [value: T, label: string][];
   value: T;
+  /** The one it starts with. */
+  usual: NoInfer<T>;
   onChange(value: NoInfer<T>): void;
 }
 
-export function Choices<T extends string | number>({ label, options, value, onChange }: ChoicesProps<T>) {
+export function Choices<T extends string | number>({ label, options, value, usual, onChange }: ChoicesProps<T>) {
   return (
     <fieldset class="choices">
       <legend class="sr">{label}</legend>
       {options.map(([option, text]) => (
-        <label key={option} class="choice">
+        <label key={option} class="choice" data-usual={option === usual || undefined}>
           <input
             type="radio"
             name={label}
@@ -30,22 +33,44 @@ export function Choices<T extends string | number>({ label, options, value, onCh
 interface ToggleProps {
   label: string;
   checked: boolean;
+  /** Marks what's on if nobody changes anything. */
+  usual?: boolean;
   onChange(checked: boolean): void;
-  disabled?: boolean;
 }
 
-export function Toggle({ label, checked, onChange, disabled }: ToggleProps) {
+export function Toggle({ label, checked, usual, onChange }: ToggleProps) {
   return (
-    <label class="toggle" data-disabled={disabled || undefined}>
+    <label class="toggle" data-usual={usual}>
       <input
         type="checkbox"
         checked={checked}
-        disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
       <Pix silent text={checked ? "[x]" : "[ ]"} />
       <Pix text={label} />
     </label>
+  );
+}
+
+interface AlternatesProps {
+  chosen: string[];
+  onChange(chosen: string[]): void;
+}
+
+/** A toggle for each of the font's alternates. */
+export function Alternates({ chosen, onChange }: AlternatesProps) {
+  const font = useFont();
+  return (
+    <>
+      {font.alternates.map((name) => (
+        <Toggle
+          key={name}
+          label={name}
+          checked={chosen.includes(name)}
+          onChange={(on) => onChange(on ? [...chosen, name] : chosen.filter((other) => other !== name))}
+        />
+      ))}
+    </>
   );
 }
 
@@ -77,9 +102,8 @@ export function Copy({ text, label, disabled }: CopyProps) {
   );
 }
 
-export function save(fileName: string, content: Uint8Array | string) {
-  const type = typeof content === "string" ? "text/plain" : "application/octet-stream";
-  const url = URL.createObjectURL(new Blob([content as BlobPart], { type }));
+export function save(fileName: string, content: Uint8Array<ArrayBuffer>) {
+  const url = URL.createObjectURL(new Blob([content], { type: "application/octet-stream" }));
   Object.assign(document.createElement("a"), { href: url, download: fileName }).click();
   // Safari reads the blob after the click returns.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);

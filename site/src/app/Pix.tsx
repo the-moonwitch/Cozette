@@ -1,19 +1,18 @@
 import { useContext, useLayoutEffect, useRef } from "preact/hooks";
 import { Font } from "./font.ts";
 import { CELL, LINE } from "./glyph.ts";
-import { inkOf, labelSize, pixelSize, Raster, usePaint } from "./pixels.ts";
+import { inkOf, pixelSize, Raster, usePaint } from "./pixels.ts";
 import { layout } from "./text.ts";
 
 interface Props {
   text: string;
-  /** In font pixels at 1x. Without it, the text is as big as a label. */
   scale?: number;
   /** For ornaments and symbols whose meaning is given some other way. */
   silent?: boolean;
 }
 
 /** A line of text drawn in Cozette, in whatever color css gives it. */
-export function Pix({ text, scale, silent }: Props) {
+export function Pix({ text, scale = 1, silent }: Props) {
   const font = useContext(Font);
   const canvas = useRef<HTMLCanvasElement>(null);
   usePaint();
@@ -28,7 +27,7 @@ export function Pix({ text, scale, silent }: Props) {
       const glyph = font.glyphs.get(codepoint)?.glyph;
       if (glyph) raster.glyph(glyph, column * CELL, row * LINE, color);
     }
-    raster.show(canvas.current, scale ? pixelSize() * scale : labelSize());
+    raster.show(canvas.current, pixelSize() * scale);
   });
 
   if (!font) return silent ? null : <span>{text}</span>;

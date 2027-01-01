@@ -6,6 +6,8 @@ export const LINE = ASCENT + DESCENT;
 export const CELL = 6;
 /** What one row can hold, and so the widest a glyph's ink can be. */
 export const MAX_WIDTH = 32;
+/** How far from the origin fonts can draw. The font builder has the same limit. */
+const REACH = 64;
 
 /** How much room terminals give a character, from `GlyphInfo.drawn`. */
 export function roomFor(drawn: number[]): string {
@@ -92,6 +94,20 @@ export function same(a: Glyph, b: Glyph): boolean {
     a.rows.length === b.rows.length &&
     a.rows.every((row, index) => row === b.rows[index])
   );
+}
+
+export const inReach = ({ advance, left, top, width, rows }: Glyph) =>
+  advance >= 0 && advance < REACH &&
+  left >= -REACH && left + width < REACH &&
+  top < REACH - 1 && top - rows.length >= -REACH;
+
+/** Whether something from outside is a glyph that the font builder takes. */
+export function isGlyph(value: unknown): value is Glyph {
+  const glyph = value as Glyph;
+  if (![glyph.advance, glyph.left, glyph.top, glyph.width].every(Number.isInteger)) return false;
+  if (!Array.isArray(glyph.rows) || !glyph.rows.every((row) => row >>> 0 === row) || !inReach(glyph)) return false;
+  const cropped = fromPoints(glyph.advance, points(glyph));
+  return cropped !== null && same(cropped, glyph);
 }
 
 export const hex = (codepoint: number) =>

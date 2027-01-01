@@ -1,4 +1,5 @@
 import type { Cozette, Glyph } from "../builder.ts";
+import { CELL } from "./glyph.ts";
 import type { Ink } from "./pixels.ts";
 
 export interface Style {
@@ -21,6 +22,8 @@ export interface Placed {
   column: number;
   row: number;
   cells: number;
+  /** For symbols, how many cells the drawing has to fit in. */
+  room?: number;
 }
 
 export interface Layout {
@@ -40,6 +43,22 @@ function cellsOf(font: Cozette, codepoint: number): number {
   return WIDE.test(String.fromCodePoint(codepoint)) ? 2 : 1;
 }
 
+const SPACES = [undefined, " ", "\n", "\u2002"];
+const isPowerline = (codepoint: number) => codepoint >= 0xe0b0 && codepoint <= 0xe0d7;
+
+/**
+ * Symbols take up one cell, but Ghostty lets them reach into a space after them. If there's none,
+ * or if they come right after another symbol, it shrinks them.
+ */
+function roomFor(font: Cozette, text: string, index: number, before: Placed | undefined): number | undefined {
+  const isSymbol = (codepoint: number) => font.glyphs.get(codepoint)?.drawn.length === 2;
+  const codepoint = text.codePointAt(index)!;
+  if (!isSymbol(codepoint)) return undefined;
+  const follows = before && isSymbol(before.codepoint) && !isPowerline(before.codepoint);
+  const next = text[index + (codepoint > 0xffff ? 2 : 1)];
+  return !follows && SPACES.includes(next) ? 2 : 1;
+}
+
 /** Puts text on a terminal's grid. */
 export function layout(font: Cozette, text: string): Layout {
   const placed: Placed[] = [];
@@ -56,9 +75,12 @@ export function layout(font: Cozette, text: string): Layout {
       column += 8 - (column % 8);
     } else {
       const cells = cellsOf(font, codepoint);
-      // A combining mark is drawn over the character before it.
-      const at = cells === 0 ? Math.max(0, column - 1) : column;
-      placed.push({ codepoint, index, column: at, row, cells });
+      const last = placed.at(-1);
+      const before = last?.row === row && last.column + last.cells === column ? last : undefined;
+      const room = roomFor(font, text, index, before);
+      placed.push({ codepoint, index, column, row, cells, room });
+      const glyph = font.glyphs.get(codepoint)?.glyph;
+      if (room && glyph && glyph.left + glyph.width > CELL) columns = Math.max(columns, column + room);
       column += cells;
     }
     columns = Math.max(columns, column);
@@ -74,8 +96,9 @@ const INKS: Record<string, Ink> = {
 };
 
 /**
- * Reads the markup `img/sample.txt` uses: `$LEAF$` changes the ink, `$ON_LEAF$` the background,
- * and `$NC$` goes back to plain.
+ * Reads the same markers as `img/sample.txt`: `$LEAF$` changes the ink, `$ON_LEAF$` the background,
+ * and `$NC$` goes back to plain. `$BOLD$`, `$LIGATURES$` and `$CROSSED_SEVEN$` only work in there,
+ * for the pictures in the README.
  */
 export function markup(source: string): Styled {
   const styles: Style[] = [];
@@ -124,10 +147,14 @@ export type Lookup = (codepoint: number) => Glyph | null;
 /** What to draw for some characters when they're next to each other, one glyph for each. */
 export type Ligatures = Map<string, Glyph[]>;
 
-/** The glyphs that ligatures put in place of a character's own, by where it is in the text. */
-export function join(font: Cozette, text: string, ligatures: Ligatures): Map<number, Glyph> {
+/**
+ * The glyphs that ligatures put in place of a character's own, by where it is in the text.
+ * Operators that the font doesn't have can't keep a ligature from showing up.
+ */
+export function join(font: Cozette, text: string, ligatures: Ligatures, lookup: Lookup): Map<number, Glyph> {
   const joined = new Map<number, Glyph>();
-  const isOperator = (index: number) => font.operators.includes(text[index] ?? " ");
+  const operators = [...font.operators].filter((character) => lookup(character.codePointAt(0)!));
+  const isOperator = (index: number) => operators.includes(text[index] ?? "");
   for (const [ligature, parts] of ligatures) {
     for (let at = text.indexOf(ligature); at >= 0; at = text.indexOf(ligature, at + 1)) {
       if (isOperator(at - 1) || isOperator(at + ligature.length)) continue;

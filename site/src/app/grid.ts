@@ -34,7 +34,7 @@ interface Options {
   view: View;
   pitch: number;
   /** Marks what's different from this one. */
-  original?: Glyph | undefined;
+  original: Glyph;
   cursor?: { x: number; y: number } | undefined;
 }
 
@@ -47,9 +47,9 @@ export function drawGrid(raster: Raster, glyph: Glyph, { view, pitch, original, 
   for (let y = view.y0; y > view.y0 - view.rows; y--) {
     const inLine = y < ASCENT && y >= -DESCENT;
     for (let x = view.x0; x < view.x0 + view.columns; x++) {
-      const [on, before] = [has(glyph, x, y), original ? has(original, x, y) : false];
+      const [on, before] = [has(glyph, x, y), has(original, x, y)];
       const inside = inLine && x >= 0 && x < glyph.advance;
-      const color = on ? (original && !before ? "added" : "ink") : inside ? "screen" : "well";
+      const color = on ? (before ? "ink" : "added") : inside ? "screen" : "well";
       raster.rect(left(x) + 1, top(y) + 1, size, size, ink(color));
       if (before && !on) {
         // Hollow, so it reads as gone without relying on the color.

@@ -7,6 +7,7 @@ interface Exports {
 }
 
 type Function =
+  | "contents"
   | "load"
   | "build"
   | "file_name"
@@ -21,11 +22,9 @@ const HEADER = 8;
 export class Wasm {
   private constructor(private exports: Exports & Record<Function, (at: number, length: number) => number>) {}
 
-  /** Starts the module and loads the packed glyphs. Also gives back the JSON about them. */
-  static async start(module: WebAssembly.Module, data: Uint8Array): Promise<[Wasm, string]> {
+  static async start(module: WebAssembly.Module): Promise<Wasm> {
     const { exports } = await WebAssembly.instantiate(module);
-    const wasm = new Wasm(exports as never);
-    return [wasm, wasm.text("load", data)];
+    return new Wasm(exports as never);
   }
 
   text(name: Function, request: string | Uint8Array): string {

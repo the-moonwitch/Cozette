@@ -11,7 +11,7 @@ use cozette_core::{
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 
-/// Everything a page has loaded.
+/// What building needs.
 pub struct Page {
     glyphs: GlyphSet,
     console: PsfSubset,
@@ -107,41 +107,12 @@ fn json(value: &impl Serialize) -> Result<Vec<u8>, String> {
 }
 
 impl Page {
-    /// Unpacks the glyphs, and lists them for the page.
-    pub fn load(packed: &[u8]) -> Result<(Self, Vec<u8>), String> {
+    pub fn load(packed: &[u8]) -> Result<Self, String> {
         let pack = pack::read(packed)?;
-        let glyphs = (pack.entries.iter())
-            .map(|entry| Info {
-                variant: entry.variant.as_deref(),
-                codepoint: entry.codepoint,
-                name: &entry.name,
-                block: &entry.block,
-                cells: cells(entry.codepoint),
-                drawn: drawn_cells(entry.codepoint),
-                path: &entry.path,
-                glyph: (&entry.glyph).into(),
-                group: Group::of(entry.codepoint).map(Group::name),
-            })
-            .collect();
-        let ligatures = (pack.ligatures.iter())
-            .map(|ligature| Ligature {
-                text: (ligature.text.iter())
-                    .filter_map(|&codepoint| char::from_u32(codepoint))
-                    .collect(),
-                path: &ligature.path,
-                glyph: (&ligature.glyph).into(),
-            })
-            .collect();
-        let contents = json(&Contents {
-            glyphs,
-            ligatures,
-            operators: OPERATORS,
-        })?;
-        let page = Self {
+        Ok(Self {
             glyphs: pack.glyph_set(),
             console: pack.console,
-        };
-        Ok((page, contents))
+        })
     }
 
     pub fn build(&self, order: &str) -> Result<Vec<u8>, String> {
@@ -163,6 +134,38 @@ impl Page {
         }
         recipe.build(&glyphs, &self.console)
     }
+}
+
+/// Lists the packed glyphs for the page.
+pub fn contents(packed: &[u8]) -> Result<Vec<u8>, String> {
+    let pack = pack::read(packed)?;
+    let glyphs = (pack.entries.iter())
+        .map(|entry| Info {
+            variant: entry.variant.as_deref(),
+            codepoint: entry.codepoint,
+            name: &entry.name,
+            block: &entry.block,
+            cells: cells(entry.codepoint),
+            drawn: drawn_cells(entry.codepoint),
+            path: &entry.path,
+            glyph: (&entry.glyph).into(),
+            group: Group::of(entry.codepoint).map(Group::name),
+        })
+        .collect();
+    let ligatures = (pack.ligatures.iter())
+        .map(|ligature| Ligature {
+            text: (ligature.text.iter())
+                .filter_map(|&codepoint| char::from_u32(codepoint))
+                .collect(),
+            path: &ligature.path,
+            glyph: (&ligature.glyph).into(),
+        })
+        .collect();
+    json(&Contents {
+        glyphs,
+        ligatures,
+        operators: OPERATORS,
+    })
 }
 
 pub fn file_name(recipe: &str) -> Result<String, String> {
@@ -220,7 +223,7 @@ mod tests {
                     crossed,
                 ),
             ];
-            Page::load(&pack::write(files, "37\n").unwrap()).unwrap().0
+            Page::load(&pack::write(files, "37\n").unwrap()).unwrap()
         };
         let glyph = String::from_utf8(read(bar).unwrap()).unwrap();
         let order = |recipe: &str, variant: &str| {

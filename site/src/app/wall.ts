@@ -1,78 +1,72 @@
 import type { Entry, Section } from "./search.ts";
 
-/** Every glyph gets its cells and one empty pixel to the right and below. */
-export const SLOT = 7;
-export const ROW = 14;
-/** How far a block's name fades out, in pixels. */
-export const FADE = 12;
+/** Room for a cell and for a full line, with some air. */
+export const SLOT = 8;
+export const ROW = 15;
+/** Empty space between groups. */
+const GAP = 6;
 
 interface Spot {
   entry: Entry;
   x: number;
+  y: number;
+  /** Counts through all groups. */
   row: number;
   width: number;
 }
 
-interface Tag {
-  title: string;
-  x: number;
-  row: number;
-}
-
-const slotsOf = ({ info: { glyph } }: Entry) => Math.max(1, Math.ceil(glyph.advance / 6));
-export const tagWidth = (title: string) => title.length * 6 + 5 + FADE;
-
-/** Glyphs set like running text, with the name of each block in between. */
+/** Every glyph, in groups that start on a new row, with their names in the margin or above them. */
 export class Wall {
   readonly spots: Spot[] = [];
-  readonly tags: Tag[] = [];
-  readonly rows: number;
+  readonly groups: { title: string; y: number }[] = [];
   readonly width: number;
-  /** Index of the first glyph in each row or after it. */
+  readonly height: number;
   private starts: number[] = [];
 
-  constructor(sections: Section[], columns: number) {
-    this.width = columns * SLOT;
-    let [column, row] = [0, 0];
-    const fit = (slots: number) => {
-      if (column && column + slots > columns) [column, row] = [0, row + 1];
-    };
+  /** Sizes are in font pixels. Without a margin, the names go above the groups. */
+  constructor(sections: Section[], width: number, margin: number) {
+    this.width = width;
+    const columns = Math.floor((width - margin) / SLOT);
+    let y = 0;
     for (const { title, entries } of sections) {
-      const slots = Math.ceil((tagWidth(title) + 2) / SLOT);
-      // A name at the end of a row, away from its glyphs, would look like it's for the row above.
-      fit(slots + 2);
-      this.tags.push({ title: title.toLowerCase(), x: column * SLOT, row });
-      column += slots;
+      this.groups.push({ title, y });
+      if (!margin) y += ROW;
+      let column = 0;
+      this.starts.push(this.spots.length);
       for (const entry of entries) {
-        const slots = slotsOf(entry);
-        fit(slots);
-        while (this.starts.length <= row) this.starts.push(this.spots.length);
-        this.spots.push({ entry, x: column * SLOT, row, width: slots * SLOT });
+        const slots = Math.max(1, Math.ceil(entry.info.glyph.advance / 6));
+        if (column && column + slots > columns) {
+          column = 0;
+          y += ROW;
+          this.starts.push(this.spots.length);
+        }
+        const row = this.starts.length - 1;
+        this.spots.push({ entry, x: margin + column * SLOT, y, row, width: slots * SLOT });
         column += slots;
       }
-      column++;
+      y += ROW + GAP;
     }
-    this.rows = row + 1;
+    this.height = y - GAP;
+  }
+
+  private inRow(row: number): Spot[] {
+    return this.spots.slice(this.starts[row], this.starts[row + 1]);
   }
 
   /** The glyph drawn at a point. */
   at(x: number, y: number): number | undefined {
-    const row = Math.floor(y / ROW);
-    for (let index = this.starts[row] ?? this.spots.length; this.spots[index]?.row === row; index++) {
-      const spot = this.spots[index]!;
-      if (x >= spot.x && x < spot.x + spot.width) return index;
-    }
-    return undefined;
+    const row = this.starts.findLastIndex((first) => this.spots[first]!.y <= y);
+    const found = this.inRow(row).findIndex(
+      (spot) => x >= spot.x && x < spot.x + spot.width && y < spot.y + ROW,
+    );
+    return row < 0 || found < 0 ? undefined : this.starts[row]! + found;
   }
 
   /** The glyph closest to this one some rows up or down. */
   step(from: number, by: number): number {
     const { x, row } = this.spots[from]!;
-    const wanted = Math.max(0, Math.min(this.rows - 1, row + by));
-    let best = this.starts[wanted] ?? from;
-    for (let index = best; this.spots[index]?.row === wanted; index++) {
-      if (Math.abs(this.spots[index]!.x - x) < Math.abs(this.spots[best]!.x - x)) best = index;
-    }
-    return best;
+    const wanted = Math.max(0, Math.min(this.starts.length - 1, row + by));
+    const off = this.inRow(wanted).map((spot) => Math.abs(spot.x - x));
+    return this.starts[wanted]! + off.indexOf(Math.min(...off));
   }
 }

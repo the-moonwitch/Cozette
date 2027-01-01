@@ -1,192 +1,237 @@
-import { useEffect, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useMemo } from "preact/hooks";
 import type { Format } from "../builder.ts";
-import { Copy, save, sizeOf, Toggle } from "./controls.tsx";
+import { Download } from "./Download.tsx";
+import { Drawings } from "./Drawings.tsx";
 import type { Place } from "./edits.ts";
-import { sourceOf } from "./edits.ts";
 import { useFont } from "./font.ts";
-import { hex } from "./glyph.ts";
+import { looksOf } from "./lookup.ts";
+import { Option, Usual } from "./Option.tsx";
 import { Pix } from "./Pix.tsx";
-import { covers, emptyRange, PRESETS, type Range, tidy, without, writeRanges } from "./ranges.ts";
-import { type Making, message } from "./recipe.ts";
-import { REPO } from "./repo.ts";
-import { SmallGlyph } from "./SmallGlyph.tsx";
-import { zip } from "./zip.ts";
+import { Print } from "./Print.tsx";
+import { covers, PRESETS, type Range, tidy, without, writeRanges } from "./ranges.ts";
+import { DEFAULTS, type Making } from "./recipe.ts";
+import { SHOWN } from "./samples.ts";
+import { Section } from "./Section.tsx";
+import { markup } from "./text.ts";
 
-const FORMATS: [kind: string, formats: [Format, string][]][] = [
-  ["bitmap", [
-    ["otb", "linux, bsd terminals"],
-    ["bdf", "x11, font tools"],
-    ["psf", "console, 512 glyphs"],
-  ]],
-  ["vector", [
-    ["ttf", "mac, windows, vs code"],
-    ["otf", "if ttf doesn't work"],
-    ["woff2", "web pages"],
-  ]],
+const FORMATS: { format: Format; where: string; about: string }[] = [
+  {
+    format: "otb",
+    where: "linux and bsd terminals",
+    about: "the original bitmaps, at 13 or 26 px.",
+  },
+  {
+    format: "ttf",
+    where: "mac, windows, vs code",
+    about: "for apps that need a scalable font. sharpest at multiples of 13 px.",
+  },
+  {
+    format: "ttc",
+    where: "regular and bold in one file",
+    about: "a truetype collection. some apps require separate ttf files.",
+  },
+  {
+    format: "otf",
+    where: "if ttf doesn't work",
+    about: "the same outlines as ttf, in cff format.",
+  },
+  {
+    format: "psf",
+    where: "linux virtual console",
+    about: "limited to 512 glyphs. use otb or ttf in a terminal emulator.",
+  },
+  {
+    format: "bdf",
+    where: "older x11 programs, font tools",
+    about: "the same bitmaps as otb, in plain text.",
+  },
+  {
+    format: "woff2",
+    where: "websites",
+    about: "a compressed web font for use in css.",
+  },
 ];
 
-/** The font the rest of the page shows, to change and download. */
+/** What the variants change. */
+const VARIANTS: Record<string, string> = {
+  "crossed-seven": "adds a crossbar to 7.",
+};
+
+const [WORD, OPERATORS] = [markup("cozy"), markup("-> != =>")];
+
+/** The font to download, and everything that can be different about it. */
 export function FontPane({ making, onPick }: { making: Making; onPick(place: Place): void }) {
   const font = useFont();
-  const { settings, set, recipe, problem, drawn, edits, characters } = making;
-  const [building, setBuilding] = useState(false);
-  const [outcome, setOutcome] = useState<{ error?: string; saved?: string }>({});
-  const key = JSON.stringify(recipe);
-  useEffect(() => setOutcome({}), [key, edits]);
-
-  const build = async () => {
-    setBuilding(true);
-    setOutcome({});
-    try {
-      const { fileName, bytes } = await font.build(recipe, edits.length ? edits : undefined);
-      save(fileName, bytes);
-      setOutcome({ saved: `saved ${fileName}, ${sizeOf(bytes.length)}.` });
-    } catch (error) {
-      setOutcome({ error: message(error) });
-    }
-    setBuilding(false);
-  };
-
-  const ranges = recipe.ranges ?? null;
+  const { settings, choices, set, recipes, problem } = making;
+  const { weight, alternates } = settings;
+  const looks = useMemo(() => looksOf(font), [font]);
+  const ranges = recipes[0]!.ranges ?? null;
   const toggleRange = (preset: Range[], on: boolean) => {
     const next = on ? tidy([...(ranges ?? []), ...preset]) : without(ranges ?? [], preset);
     set({ ranges: writeRanges(next) });
   };
-  const empty = ranges && emptyRange(font, ranges);
-  const command = problem ? "" : font.command(recipe);
-  const trouble = problem || outcome.error || (empty && `Cozette has no glyphs in ${writeRanges([empty])}.`);
 
   return (
-    <section class="pane font" aria-labelledby="font">
-      <div class="head">
-        <h2 id="font"><Pix text="your font" /></h2>
-        <p data-testid="count">
-          {characters.size.toLocaleString("en")} {settings.format === "psf" ? "characters" : "glyphs"}
-        </p>
-        <p role="status">{outcome.saved}</p>
-        <button type="button" class="button strong" disabled={building || !!problem} onClick={build}>
-          <Pix text={building ? "building..." : `download ${settings.format}`} />
-        </button>
-      </div>
-      <form onSubmit={(event) => event.preventDefault()}>
-        <fieldset class="formats">
-          <legend class="sr">format</legend>
-          {FORMATS.map(([kind, formats]) => (
-            <div key={kind}>
-              <p><Pix text={kind} /></p>
-              {formats.map(([format, about]) => (
-                <label class="format" key={format}>
+    <Section id="get" title="get it" about="your browser builds the font locally.">
+      <form class="font" onSubmit={(event) => event.preventDefault()}>
+        <div class="steps">
+          <Step wide title="format">
+            <fieldset class="formats">
+              <legend class="sr">format</legend>
+              {FORMATS.map(({ format, where, about }) => (
+                <label class="format" key={format} data-usual={format === DEFAULTS.format || undefined}>
                   <input
                     type="radio"
                     name="format"
+                    aria-label={`${format}, ${where}`}
+                    aria-describedby={`about-${format}`}
                     checked={settings.format === format}
                     onChange={() => set({ format })}
                   />
                   <Pix text={format} />
-                  <small>{about}</small>
+                  <span>{where}<small id={`about-${format}`}>{about}</small></span>
+                  {format === DEFAULTS.format && <Usual />}
                 </label>
               ))}
-            </div>
-          ))}
-        </fieldset>
-        <fieldset class="chips">
-          <legend class="sr">style</legend>
-          <Toggle label="bold" checked={settings.bold && making.boldable} disabled={!making.boldable} onChange={(bold) => set({ bold })} />
-          <Toggle label="2x" checked={settings.doubled} onChange={(doubled) => set({ doubled })} />
-          <Toggle label="ligatures" checked={settings.ligatures && making.joinable} disabled={!making.joinable} onChange={(ligatures) => set({ ligatures })} />
-          {font.alternates.map((name) => (
-            <Toggle
-              key={name}
-              label={name}
-              checked={settings.alternates.includes(name)}
-              onChange={(on) =>
-                set({ alternates: on ? [...settings.alternates, name] : settings.alternates.filter((other) => other !== name) })
-              }
-            />
-          ))}
-          <Toggle label="emoji" checked={settings.emoji} onChange={(emoji) => set({ emoji })} />
-          <Toggle label="icons" checked={settings.icons} onChange={(icons) => set({ icons })} />
-        </fieldset>
-        <fieldset class="chips">
-          <legend class="sr">characters</legend>
-          <Toggle label="everything" checked={!settings.ranges.trim()} onChange={(all) => set({ ranges: all ? "" : writeRanges(PRESETS[0]![1]) })} />
-          {PRESETS.map(([name, preset]) => (
-            <Toggle
-              key={name}
-              label={name}
-              checked={!!ranges && covers(ranges, preset)}
-              onChange={(on) => toggleRange(preset, on)}
-            />
-          ))}
-        </fieldset>
-        <div class="fields">
-          <label>
-            <Pix text="ranges" />
-            <input
-              value={settings.ranges}
-              placeholder="everything, or 0020-007E, 2500-257F"
-              spellcheck={false}
-              autocomplete="off"
-              aria-invalid={!!problem}
-              onInput={(event) => set({ ranges: event.currentTarget.value })}
-            />
-          </label>
-          <label>
-            <Pix text="name" />
-            <input
-              value={settings.family ?? making.suggested}
-              placeholder={making.released}
-              spellcheck={false}
-              autocomplete="off"
-              onInput={(event) => set({ family: event.currentTarget.value })}
-              onBlur={() => !settings.family?.trim() && set({ family: null })}
-            />
-          </label>
-        </div>
-        {!!drawn.length && (
-          <div class="drawn">
-            <Toggle
-              label={drawn.length === 1 ? "with your drawing" : `with your ${drawn.length} drawings`}
-              checked={settings.edits}
-              onChange={(on) => set({ edits: on })}
-            />
-            <ul aria-label="your drawings">
-              {drawn.map(({ variant, codepoint, glyph }) => (
-                <li key={`${variant}/${codepoint}`}>
-                  <button
-                    type="button"
-                    class="button"
-                    aria-label={`U+${hex(codepoint)}${variant ? `, ${variant}` : ""}`}
-                    onClick={() => onPick({ variant, codepoint })}
-                  >
-                    <SmallGlyph glyph={glyph} scale={1} />
-                  </button>
-                </li>
+            </fieldset>
+          </Step>
+          {choices.weight && (
+            <Step title="weight">
+              <fieldset class="options">
+                <legend class="sr">weight</legend>
+                <Option type="radio" name="weight" label="regular" about="original weight." checked={weight === "regular"} onChange={() => set({ weight: "regular" })}>
+                  <Print silent content={WORD} scale={1} />
+                </Option>
+                <Option type="radio" name="weight" label="bold" about="thicker vertical strokes." checked={weight === "bold"} onChange={() => set({ weight: "bold" })}>
+                  <Print silent content={WORD} scale={1} lookup={looks.bold} />
+                </Option>
+                <Option
+                  type="radio"
+                  name="weight"
+                  label="both"
+                  usual
+                  about={`one file per weight, zipped.${settings.format === "ttf" ? " choose ttc for a single file." : ""}`}
+                  checked={weight === "both"}
+                  onChange={() => set({ weight: "both" })}
+                >
+                  <span class="pair">
+                    <Print silent content={WORD} scale={1} />
+                    <Print silent content={WORD} scale={1} lookup={looks.bold} />
+                  </span>
+                </Option>
+              </fieldset>
+            </Step>
+          )}
+          {choices.ligatures && (
+            <Step title="ligatures" about="display operators like -> as a single symbol.">
+              <fieldset class="options">
+                <legend class="sr">ligatures</legend>
+                <Option type="checkbox" label="ligatures" usual about="requires app support." checked={settings.ligatures} onChange={(ligatures) => set({ ligatures })}>
+                  <Print silent content={OPERATORS} scale={1} ligatures={settings.ligatures ? looks.ligatures : undefined} />
+                </Option>
+              </fieldset>
+            </Step>
+          )}
+          {choices.doubled && (
+            <Step title="size" about="use this exact size in your terminal.">
+              <fieldset class="options">
+                <legend class="sr">size</legend>
+                <Option type="radio" name="height" label="13 px" usual about="6 × 13 px cells." checked={!settings.doubled} onChange={() => set({ doubled: false })}>
+                  <Print silent content={WORD} scale={1} />
+                </Option>
+                <Option type="radio" name="height" label="26 px" about="12 × 26 px cells for hi-dpi screens." checked={settings.doubled} onChange={() => set({ doubled: true })}>
+                  <Print silent content={WORD} scale={2} />
+                </Option>
+              </fieldset>
+            </Step>
+          )}
+          <Step title="variants">
+            <fieldset class="options">
+              <legend class="sr">variants</legend>
+              <Option type="checkbox" label="none" usual about="standard glyphs." checked={!alternates.length} onChange={() => set({ alternates: [] })}>
+                <Print silent content={looks.alternates[0]!.sample} scale={1} />
+              </Option>
+              {looks.alternates.map(({ name, sample, lookup }) => (
+                <Option
+                  key={name}
+                  type="checkbox"
+                  label={name}
+                  about={VARIANTS[name]}
+                  checked={alternates.includes(name)}
+                  onChange={(on) => set({ alternates: on ? [...alternates, name] : alternates.filter((other) => other !== name) })}
+                >
+                  <Print silent content={sample} scale={1} lookup={lookup} />
+                </Option>
               ))}
-            </ul>
-            <button
-              type="button"
-              class="button"
-              onClick={() =>
-                save("cozette-edits.zip", zip(drawn.map((edit) => ({
-                  path: sourceOf(font, edit)!.path,
-                  text: font.draw(edit.glyph),
-                }))))
-              }
-            >
-              <Pix text="save as text files" />
-            </button>
-            <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>send them in</a>
-          </div>
-        )}
-        {trouble && <p class="error" role="alert">{trouble}</p>}
-        {!trouble && (
-          <div class="command">
-            <code tabIndex={0}>{command}</code>
-            <Copy text={command} label="copy" />
-          </div>
-        )}
+            </fieldset>
+          </Step>
+          <Step wide title="characters" about="for a smaller file, select the sets you need or enter unicode ranges below.">
+            <fieldset class="options">
+              <legend class="sr">characters</legend>
+              <Option type="checkbox" label="everything" usual about="no range filter." checked={!settings.ranges.trim()} onChange={(all) => set({ ranges: all ? "" : writeRanges(PRESETS[0]![1]) })}>
+                <Print silent content={SHOWN.everything} scale={1} />
+              </Option>
+              {PRESETS.map(([name, preset, sample, about]) => (
+                <Option
+                  key={name}
+                  type="checkbox"
+                  label={name}
+                  about={about}
+                  checked={!!ranges && covers(ranges, preset)}
+                  onChange={(on) => toggleRange(preset, on)}
+                >
+                  <Print silent content={markup(sample)} scale={1} />
+                </Option>
+              ))}
+            </fieldset>
+            <div class="extra">
+              <fieldset class="options">
+                <legend class="sr">pictures</legend>
+                <Option type="checkbox" label="emoji" usual about="match the text color." checked={settings.emoji} onChange={(emoji) => set({ emoji })}>
+                  <Print silent content={SHOWN.emoji} scale={1} />
+                </Option>
+                <Option type="checkbox" label="icons" usual about="includes powerline symbols." checked={settings.icons} onChange={(icons) => set({ icons })}>
+                  <Print silent content={SHOWN.icons} scale={1} />
+                </Option>
+              </fieldset>
+              <label class="field">
+                <span>ranges</span>
+                <input
+                  value={settings.ranges}
+                  placeholder="everything, or 0020-007E, 2500-257F"
+                  spellcheck={false}
+                  autocomplete="off"
+                  aria-invalid={!!problem}
+                  onInput={(event) => set({ ranges: event.currentTarget.value })}
+                />
+              </label>
+            </div>
+            {!!making.drawn.length && <Drawings making={making} onPick={onPick} />}
+          </Step>
+        </div>
+        <Download making={making} />
       </form>
-    </section>
+    </Section>
+  );
+}
+
+interface StepProps {
+  title: string;
+  about?: string;
+  /** Takes a whole row. */
+  wide?: boolean;
+  children: ComponentChildren;
+}
+
+function Step({ title, about, wide, children }: StepProps) {
+  return (
+    <div class={wide ? "step wide" : "step"}>
+      <div class="heading">
+        <h3><Pix text={title} /></h3>
+        {about && <p>{about}</p>}
+      </div>
+      {children}
+    </div>
   );
 }

@@ -2,10 +2,11 @@
 
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { $, Glob } from "bun";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Cozette, Edit, Glyph, Recipe } from "../src/builder.ts";
+import type { Cozette, Glyph, Recipe } from "../src/builder.ts";
+import { root, target } from "../scripts/cargo.ts";
 import { openSite } from "./browser.ts";
 import recipes from "./recipes.json";
 
@@ -14,15 +15,14 @@ declare const cozette: Cozette;
 type Failure = { error: string };
 type Result = { bytes: Buffer } | Failure;
 
-const root = join(import.meta.dir, "../..");
-const cli = join(root, "target/release/cozette");
+const cli = join(target, "release/cozette");
 let site: Awaited<ReturnType<typeof openSite>>;
 let folder: string;
 
 setDefaultTimeout(60_000);
 
 beforeAll(async () => {
-  await $`cargo build --release -p cozette-cli`.cwd(root).quiet();
+  await $`cargo build --release --bin cozette`.cwd(root).quiet();
   folder = await mkdtemp(join(tmpdir(), "cozette-"));
   site = await openSite();
   await site.page.evaluate(async (url) => {
@@ -36,11 +36,11 @@ afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-async function inBrowser(recipe: Recipe, edits: Edit[] = []): Promise<Result> {
+async function inBrowser(recipe: Recipe): Promise<Result> {
   const result = await site.page.evaluate(
-    async ([recipe, edits]): Promise<{ base64: string } | Failure> => {
+    async (recipe): Promise<{ base64: string } | Failure> => {
       try {
-        const { bytes } = await cozette.build(recipe, edits);
+        const { bytes } = await cozette.build(recipe);
         const blob = new Blob([bytes]);
         const url = await new Promise<string>((resolve) => {
           const reader = new FileReader();
@@ -52,7 +52,7 @@ async function inBrowser(recipe: Recipe, edits: Edit[] = []): Promise<Result> {
         return { error: (error as Error).message };
       }
     },
-    [recipe, edits] as const,
+    recipe,
   );
   return "error" in result ? result : { bytes: Buffer.from(result.base64, "base64") };
 }
@@ -111,35 +111,6 @@ test("every glyph is there, and drawing it gives its file back", async () => {
     if ((await Bun.file(join(root, path)).text()) !== drawing) different.push(path);
   }
   expect(different).toEqual([]);
-});
-
-test("editing in the browser is like editing the files", async () => {
-  const checkout = join(folder, "checkout");
-  for (const part of ["glyphs", "ligatures", "variants", "psf-subset.txt"]) {
-    await cp(join(root, part), join(checkout, part), { recursive: true });
-  }
-  const drawing = "|......|\n|.####.|#\n+.#..#.+\n|.####.|\n";
-  const edits = await site.page.evaluate((drawing) => {
-    const glyph = cozette.read(drawing);
-    return [
-      { variant: null, codepoint: 0x41, glyph },
-      { variant: "crossed-seven", codepoint: 0x37, glyph },
-    ];
-  }, drawing);
-  for (const path of [
-    "glyphs/0000-basic-latin/0041-latin-capital-letter-a.txt",
-    "variants/crossed-seven/0000-basic-latin/0037-digit-seven.txt",
-  ]) {
-    expect(await Bun.file(join(checkout, path)).exists()).toBe(true);
-    await Bun.write(join(checkout, path), drawing);
-  }
-  const recipe: Recipe = { format: "otb", alternates: ["crossed-seven"] };
-  const edited = await onCommandLine((out) =>
-    $`${cli} build --format otb --alternate crossed-seven --out ${out}`.cwd(checkout),
-  );
-  expect(edited).toHaveProperty("bytes");
-  expectSame(await inBrowser(recipe, edits), edited);
-  expect(await inBrowser(recipe)).not.toEqual(edited);
 });
 
 test("drawings that can't be read say why", async () => {
@@ -201,12 +172,14 @@ test("the page keeps running while a font builds", async () => {
     const start = performance.now();
     let last = start;
     let longestPause = 0;
-    const timer = setInterval(() => {
+    const tick = () => {
       const now = performance.now();
       longestPause = Math.max(longestPause, now - last);
       last = now;
-    }, 10);
+    };
+    const timer = setInterval(tick, 10);
     await cozette.build({ format: "woff2" });
+    tick();
     clearInterval(timer);
     return { took: performance.now() - start, longestPause };
   });

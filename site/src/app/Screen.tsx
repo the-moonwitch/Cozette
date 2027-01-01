@@ -25,7 +25,7 @@ export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, s
   const font = useFont();
   const { text, styles } = content;
   const grid = useMemo(() => layout(font, text), [font, text]);
-  const joined = useMemo(() => join(font, text, ligatures), [font, text, ligatures]);
+  const joined = useMemo(() => join(font, text, ligatures, lookup), [font, text, ligatures, lookup]);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [selected, select] = useState<{ start: number; end: number; focused: boolean }>();
@@ -45,13 +45,11 @@ export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, s
   const draw = (raster: Raster, left: number, top: number) => {
     const x = (column: number) => PAD + column * cell - left;
     const y = (row: number) => PAD + row * line - top;
-    const seen = ({ row }: { row: number }) => y(row + 1) > 0 && y(row) < raster.height;
-    const visible = grid.placed.filter(seen);
     const fill = (column: number, row: number, cells: number, color: number) =>
       raster.rect(x(column), y(row), cells * cell, line, color);
 
     // All backgrounds go first, so ink that hangs out of its cell lands on top of the next one.
-    for (const { index, column, row, cells } of visible) {
+    for (const { index, column, row, cells } of grid.placed) {
       const back = styles[index]?.back;
       if (back) fill(column, row, cells, ink(back));
     }
@@ -59,22 +57,21 @@ export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, s
       for (let index = selection.start; index < selection.end; index++) {
         const spot = grid.spots[index]!;
         const next = grid.spots[index + 1]!;
-        if (seen(spot)) {
-          const cells = next.row === spot.row ? next.column - spot.column : 1;
-          fill(spot.column, spot.row, cells, ink("select"));
-        }
+        const cells = next.row === spot.row ? next.column - spot.column : 1;
+        fill(spot.column, spot.row, cells, ink("select"));
       }
     }
     const caret = selection?.start === selection?.end ? selection : undefined;
     const spot = onContent && grid.spots[caret?.start ?? text.length];
     if (spot && caret?.focused) fill(spot.column, spot.row, 1, ink("lamp"));
 
-    for (const { codepoint, index, column, row, cells } of visible) {
+    for (const { codepoint, index, column, row, cells, room } of grid.placed) {
       const glyph = joined.get(index) ?? lookup(codepoint);
-      const under = caret?.focused && spot?.column === column && spot.row === row;
+      // A combining mark hangs over the cell before it.
+      const under = caret?.focused && spot?.column === (cells ? column : column - 1) && spot.row === row;
       const color = ink(under ? "screen" : (styles[index]?.ink ?? "ink"));
       if (glyph) {
-        raster.glyph(glyph, x(column), y(row), color, scale);
+        raster.fitted(glyph, x(column), y(row), color, scale, room);
       } else if (cells) {
         const faint = ink("faint");
         const [w, h] = [cells * cell - 2 * scale, line - 4 * scale];
@@ -115,6 +112,12 @@ export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, s
     reveal(scroller.current!, PAD + spot.column * cell, PAD + spot.row * line, cell, line, PAD);
   }, [selection?.start, selection?.end, selection?.focused, scale]);
 
+  /** The end of the selection that stays where it is. */
+  const tail = () => {
+    const input = field.current!;
+    return input.selectionDirection === "backward" ? input.selectionEnd : input.selectionStart;
+  };
+
   const extend = (to: number) => {
     const from = anchor.current;
     field.current!.setSelectionRange(
@@ -138,7 +141,7 @@ export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, s
     if (touched.current || event.button !== 0 || onScrollbar) return;
     event.preventDefault();
     const at = place(event);
-    if (!event.shiftKey) anchor.current = at;
+    anchor.current = event.shiftKey ? tail() : at;
     field.current!.focus({ preventScroll: true });
     extend(at);
     goal.current = null;
@@ -153,19 +156,16 @@ export function Screen({ content, onContent, lookup, ligatures = NO_LIGATURES, s
     }
     // The textarea underneath wraps and measures text its own way, so up and down are ours.
     event.preventDefault();
-    const input = event.currentTarget;
-    const at = head();
-    const spot = grid.spots[at]!;
+    const spot = grid.spots[head()]!;
     goal.current ??= spot.column;
     const row = spot.row + step;
     const to = row < 0 ? 0 : row >= grid.rows ? text.length : nearest(grid, goal.current, row);
-    if (!event.shiftKey) anchor.current = to;
-    else if (input.selectionStart === input.selectionEnd) anchor.current = at;
+    anchor.current = event.shiftKey ? tail() : to;
     extend(to);
   };
 
   return (
-    <div class="screen" data-focused={selection?.focused || undefined}>
+    <div class="screen">
       {onContent ? (
         <textarea
           ref={field}

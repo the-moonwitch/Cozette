@@ -15,8 +15,12 @@ const start = Promise.withResolvers<{ module: WebAssembly.Module; data: Uint8Arr
 let wasm: Wasm | undefined;
 
 async function build(recipe: Recipe, edits: Edit[]) {
-  const { module, data } = await start.promise;
-  wasm ??= (await Wasm.start(module, data))[0];
+  if (!wasm) {
+    const { module, data } = await start.promise;
+    const started = await Wasm.start(module);
+    started.call("load", data);
+    wasm = started;
+  }
   try {
     const bytes = wasm.call("build", JSON.stringify({ recipe, edits }));
     return { bytes, fileName: wasm.text("file_name", JSON.stringify(recipe)) };

@@ -1,38 +1,63 @@
 import { render } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Cozette } from "../builder.ts";
-import { blend } from "./dither.ts";
 import { type Place, sourceOf } from "./edits.ts";
 import { Font, useFont } from "./font.ts";
 import { FontPane } from "./FontPane.tsx";
 import { hex } from "./glyph.ts";
 import { GlyphPane } from "./GlyphPane.tsx";
 import { GlyphWall } from "./GlyphWall.tsx";
+import { isPart } from "./Guide.tsx";
+import { Night } from "./Hero.tsx";
 import { Pix } from "./Pix.tsx";
-import { pixelSize, Raster, startPainting, usePaint } from "./pixels.ts";
+import { startPainting } from "./pixels.ts";
 import { useMaking } from "./recipe.ts";
 import { REPO } from "./repo.ts";
+import { Section } from "./Section.tsx";
+import { Showcase } from "./Showcase.tsx";
 import { TextPane } from "./TextPane.tsx";
 import { applyTheme, useTheme } from "./theme.ts";
 
 const CAT: Place = { variant: null, codepoint: 0x1f408 };
 
 /** The picked glyph is in the address, so there can be links to it: `#1F408`, `#bold/0040`. */
-function readPlace(font: Cozette): Place {
-  const parts = decodeURIComponent(location.hash.slice(1)).split("/");
+function readPlace(font: Cozette): Place | null {
+  let parts: string[];
+  try {
+    parts = decodeURIComponent(location.hash.slice(1)).split("/");
+  } catch {
+    // Anyone can write a `%` in a link.
+    return null;
+  }
   const digits = parts.pop() ?? "";
   const place = { variant: parts[0] ?? null, codepoint: parseInt(digits, 16) };
-  return /^[\da-f]{1,6}$/i.test(digits) && sourceOf(font, place) ? place : CAT;
+  return /^[\da-f]{1,6}$/i.test(digits) && sourceOf(font, place)?.glyph.rows.length ? place : null;
 }
+
+const goTo = (id: string, behavior: ScrollBehavior = "auto") =>
+  document.getElementById(id)?.scrollIntoView({ behavior });
 
 function usePlace(): [Place, (place: Place) => void] {
   const font = useFont();
-  const [place, setPlace] = useState(() => readPlace(font));
+  const [place, setPlace] = useState(() => readPlace(font) ?? CAT);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    const listener = () => setPlace(readPlace(font));
+  useLayoutEffect(() => {
+    // The browser looked for the part before there was one.
+    const part = location.hash.slice(1);
+    if (readPlace(font)) goTo("glyphs", "instant");
+    else if (isPart(part)) goTo(part, "instant");
+    const listener = () => {
+      clearTimeout(timer.current);
+      const linked = readPlace(font);
+      if (!linked) return;
+      setPlace(linked);
+      goTo("glyphs");
+    };
     window.addEventListener("hashchange", listener);
-    return () => window.removeEventListener("hashchange", listener);
+    return () => {
+      clearTimeout(timer.current);
+      window.removeEventListener("hashchange", listener);
+    };
   }, [font]);
   const pick = (next: Place) => {
     setPlace(next);
@@ -47,13 +72,34 @@ function usePlace(): [Place, (place: Place) => void] {
 function Panes() {
   const making = useMaking();
   const [place, pick] = usePlace();
+  // None of this changes with the font that's being made, and drawing it takes a while.
+  const night = useMemo(() => <Night />, []);
+  const showcase = useMemo(() => <Showcase />, []);
   return (
-    <main>
-      <GlyphWall picked={place} onPick={pick} look={making.look} />
-      <GlyphPane key={`${place.variant}/${place.codepoint}`} place={place} making={making} />
-      <TextPane making={making} />
-      <FontPane making={making} onPick={pick} />
-    </main>
+    <>
+      {night}
+      <main>
+        {showcase}
+        <TextPane making={making} />
+        <FontPane
+          making={making}
+          onPick={(drawing) => {
+            pick(drawing);
+            goTo("glyphs");
+          }}
+        />
+        <Section
+          id="glyphs"
+          title="glyphs"
+          about="select a glyph to edit it. the download includes your edits by default."
+        >
+          <div class="drawers">
+            <GlyphWall picked={place} onPick={pick} making={making} />
+            <GlyphPane key={`${place.variant}/${place.codepoint}`} place={place} making={making} />
+          </div>
+        </Section>
+      </main>
+    </>
   );
 }
 
@@ -69,23 +115,15 @@ function App() {
 
   return (
     <Font.Provider value={font}>
-      <header>
-        <h1><Pix text="Cozette" scale={3} /></h1>
-        <p>a 6x13 bitmap font for terminals and code</p>
-        <nav aria-label="links">
-          <a href={`${REPO}/releases/latest`}><Pix text="download" /></a>
-          <a href={REPO}><Pix text="github" /></a>
-          <a href={`${REPO}/blob/main/CHANGELOG.md`}><Pix text="changelog" /></a>
-          <button type="button" class="link" onClick={toggleTheme}>
-            <Pix text={theme === "dark" ? "day" : "night"} />
-          </button>
-        </nav>
-      </header>
-      <Band />
-      <div class="sheet">
-        {font && <Panes />}
-        <Footer />
-      </div>
+      <nav class="links" aria-label="links">
+        <a href={REPO}><Pix text="github" /></a>
+        <a href={`${REPO}/blob/main/CHANGELOG.md`}><Pix text="changelog" /></a>
+        <button type="button" class="link" onClick={toggleTheme}>
+          <Pix text={theme === "dark" ? "day" : "night"} />
+        </button>
+      </nav>
+      {font && <Panes />}
+      {font && <Footer />}
       {!font && !problem && <p class="wait" role="status">fetching the glyphs…</p>}
       {problem && (
         <p class="wait error" role="alert">
@@ -95,31 +133,6 @@ function App() {
     </Font.Provider>
   );
 }
-
-/** A line of color under the header. */
-function Band() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  usePaint();
-  useLayoutEffect(() => {
-    const box = canvas.current!.parentElement!;
-    const paint = () => {
-      const raster = new Raster(Math.ceil(box.clientWidth / pixelSize()), 4);
-      blend(raster, ["select", "accent", "lamp", "accent", "sky", "select"]);
-      raster.show(canvas.current!);
-    };
-    paint();
-    const observer = new ResizeObserver(paint);
-    observer.observe(box);
-    return () => observer.disconnect();
-  });
-  return <div class="band" aria-hidden="true"><canvas ref={canvas} /></div>;
-}
-
-const PACKAGES: [system: string, command: string][] = [
-  ["arch", "yay -S cozette-otb"],
-  ["void", "sudo xbps-install font-cozette"],
-  ["freebsd", "pkg install cozette"],
-];
 
 const CONTRIBUTORS: [name: string, url: string][] = [
   ["autumn", "https://github.com/auctumnus"],
@@ -133,11 +146,6 @@ const CONTRIBUTORS: [name: string, url: string][] = [
 function Footer() {
   return (
     <footer>
-      <dl>
-        {PACKAGES.map(([system, command]) => (
-          <div key={system}><dt><Pix text={system} /></dt><dd><code>{command}</code></dd></div>
-        ))}
-      </dl>
       <p>
         by <a href="https://github.com/the-moonwitch">samhain</a>, with{" "}
         {CONTRIBUTORS.map(([name, url], index) => (

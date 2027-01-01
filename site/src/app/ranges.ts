@@ -5,18 +5,18 @@ export type Range = [first: number, last: number];
 
 const LAST = 0x10ffff;
 
-export const PRESETS: [name: string, ranges: Range[]][] = [
-  ["ascii", [[0x20, 0x7e]]],
-  ["latin", [[0x20, 0x7e], [0xa0, 0x24f], [0x1e00, 0x1eff], [0x2000, 0x206f], [0x20a0, 0x20cf]]],
-  ["greek", [[0x370, 0x3ff], [0x1f00, 0x1fff]]],
-  ["cyrillic", [[0x400, 0x52f]]],
-  ["kana", [[0x3000, 0x30ff], [0xff00, 0xffef]]],
-  ["ipa", [[0x250, 0x36f], [0x1d00, 0x1dbf]]],
-  ["math", [[0x2190, 0x22ff], [0x27c0, 0x27ff], [0x2900, 0x2aff]]],
-  ["apl", [[0x2300, 0x23ff]]],
-  ["boxes", [[0x2500, 0x25ff], [0x1fb00, 0x1fbff]]],
-  ["braille", [[0x2800, 0x28ff]]],
-  ["powerline", [[0xe0a0, 0xe0d4]]],
+export const PRESETS: [name: string, ranges: Range[], sample: string, about: string][] = [
+  ["ascii", [[0x20, 0x7e]], "Abc 123 &", "basic latin letters, digits and symbols."],
+  ["latin", [[0x20, 0x7e], [0xa0, 0x24f], [0x1e00, 0x1eff], [0x2000, 0x206f], [0x20a0, 0x20cf]], "Żółć ñ ß €", "ascii, accented letters and punctuation."],
+  ["greek", [[0x370, 0x3ff], [0x1f00, 0x1fff]], "αβγδ ΨΩ", "includes polytonic greek."],
+  ["cyrillic", [[0x400, 0x52f]], "Ёжик їґ", "ukrainian, russian, bulgarian and others."],
+  ["kana", [[0x3000, 0x30ff], [0xff00, 0xffef]], "あいアイ", "hiragana and katakana."],
+  ["ipa", [[0x250, 0x36f], [0x1d00, 0x1dbf]], "ʃəɹʊɪɲ", "phonetic symbols and combining marks."],
+  ["math", [[0x2190, 0x22ff], [0x27c0, 0x27ff], [0x2900, 0x2aff]], "∀ ∑ ∫ ≠ ∞", "operators and arrows."],
+  ["apl", [[0x2300, 0x23ff]], "⍝ ⍵ ⌽ ⍋", "apl operators and technical symbols."],
+  ["boxes", [[0x2500, 0x25ff], [0x1fb00, 0x1fbff]], "╭─┬─╮ ░▒▓", "box drawing, blocks and shading."],
+  ["braille", [[0x2800, 0x28ff]], "⣀⣠⣤⣶⣿⣷⣄⡀", "all 256 dot patterns."],
+  ["powerline", [[0xe0a0, 0xe0d4]], "\ue0a0 \ue0b0 \ue0b1 \ue0b6", "separators for shell prompts."],
 ];
 
 /** Sorted, with ranges that touch or overlap made into one. */

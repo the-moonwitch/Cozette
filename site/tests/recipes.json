@@ -14,9 +14,13 @@
 
   { "name": "bold otb", "recipe": { "format": "otb", "bold": true } },
   { "name": "doubled bold bdf", "recipe": { "format": "bdf", "bold": true, "doubled": true } },
-  { "name": "doubled ttf", "recipe": { "format": "ttf", "doubled": true } },
-  { "name": "doubled bold otf", "recipe": { "format": "otf", "bold": true, "doubled": true } },
-  { "name": "doubled woff2", "recipe": { "format": "woff2", "doubled": true } },
+  { "name": "doubled ttf", "recipe": { "format": "ttf", "doubled": true }, "error": "ttf fonts work at any size, so they can't be doubled; otb, bdf and psf can" },
+
+  { "name": "ttc", "recipe": { "format": "ttc" } },
+  {
+    "name": "ttc with ligatures and a crossed seven",
+    "recipe": { "format": "ttc", "family": "Tea Time", "alternates": ["crossed-seven"], "ligatures": true, "ranges": [[32, 591]] }
+  },
 
   { "name": "crossed seven otb", "recipe": { "format": "otb", "alternates": ["crossed-seven"] } },
   { "name": "crossed seven psf", "recipe": { "format": "psf", "alternates": ["crossed-seven"] } },
@@ -70,7 +74,6 @@
       "format": "woff2",
       "family": "Cozier",
       "bold": true,
-      "doubled": true,
       "alternates": ["crossed-seven"],
       "ligatures": true,
       "ranges": [[0, 1279], [8192, 12287], [57344, 63743], [127744, 129791]],
@@ -85,8 +88,9 @@
     "recipe": { "format": "psf", "bold": true, "doubled": true },
     "error": "console fonts (psf) can't be bold, because bold letters are wider than the console's cells"
   },
-  { "name": "bdf ligatures", "recipe": { "format": "bdf", "ligatures": true }, "error": "bdf fonts can't have ligatures; otb, ttf, otf and woff2 can" },
-  { "name": "psf ligatures", "recipe": { "format": "psf", "ligatures": true }, "error": "psf fonts can't have ligatures; otb, ttf, otf and woff2 can" },
+  { "name": "bold ttc", "recipe": { "format": "ttc", "bold": true }, "error": "ttc files always have both regular and bold, so leave out bold" },
+  { "name": "bdf ligatures", "recipe": { "format": "bdf", "ligatures": true }, "error": "bdf fonts can't have ligatures; otb, ttf, ttc, otf and woff2 can" },
+  { "name": "psf ligatures", "recipe": { "format": "psf", "ligatures": true }, "error": "psf fonts can't have ligatures; otb, ttf, ttc, otf and woff2 can" },
   {
     "name": "backwards range",
     "recipe": { "format": "otb", "ranges": [[591, 0]] },
@@ -141,7 +145,7 @@
   {
     "name": "unknown format",
     "recipe": { "format": "fnt" },
-    "error": "can't read the recipe: unknown variant `fnt`, expected one of `otb`, `bdf`, `psf`, `ttf`, `otf`, `woff2` at line 1 column 15"
+    "error": "can't read the recipe: unknown variant `fnt`, expected one of `otb`, `bdf`, `psf`, `ttf`, `ttc`, `otf`, `woff2` at line 1 column 15"
   },
   {
     "name": "misspelled option",

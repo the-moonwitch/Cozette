@@ -1,4 +1,4 @@
-import type { ComponentChildren, HTMLAttributes, RefObject } from "preact";
+import type { HTMLAttributes, RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { pixelSize, Raster, usePaint } from "./pixels.ts";
 
@@ -9,15 +9,13 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "width" | "height">
   /** Paints the part starting at `left`, `top`. The raster is as big as what's visible. */
   draw(raster: Raster, left: number, top: number): void;
   scroller: RefObject<HTMLDivElement | null>;
-  label?: string;
-  children?: ComponentChildren;
 }
 
 /**
  * A scrollable drawing that only ever paints what's on screen. The canvas stays put behind the
  * scrolling element and moves its contents by whole font pixels.
  */
-export function Stage({ width, height, draw, scroller, label, children, ...rest }: Props) {
+export function Stage({ width, height, draw, scroller, ...rest }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(draw);
   latest.current = draw;
@@ -45,11 +43,9 @@ export function Stage({ width, height, draw, scroller, label, children, ...rest 
   const unit = pixelSize();
   return (
     <div class="stage">
-      <canvas ref={canvas} aria-hidden={label ? undefined : "true"} role={label ? "img" : undefined} aria-label={label} />
+      <canvas ref={canvas} aria-hidden="true" />
       <div {...rest} ref={scroller} class="scroller" onScroll={paint}>
-        <div class="sizer" style={{ width: `${width * unit}px`, height: `${height * unit}px` }}>
-          {children}
-        </div>
+        <div class="sizer" style={{ width: `${width * unit}px`, height: `${height * unit}px` }} />
       </div>
     </div>
   );

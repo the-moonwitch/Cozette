@@ -1,37 +1,58 @@
 import { BOLD, type Cozette, type Edit, type GlyphInfo } from "../builder.ts";
+import { sourceOf } from "./edits.ts";
 import { embolden, split } from "./glyph.ts";
-import type { Ligatures, Lookup } from "./text.ts";
+import { clipped } from "./psf.ts";
+import { type Ligatures, type Lookup, markup } from "./text.ts";
 
 interface Options {
   bold?: boolean;
   alternates?: string[];
   edits?: Edit[];
+  /** Cuts off what sticks out of the cell. */
+  clip?: boolean;
   /** Which of the font's glyphs to keep. */
   keep?(info: GlyphInfo): boolean;
 }
 
 export const NO_EDITS: Edit[] = [];
 
+/** The variant a font takes a character from. Null is the base font. */
+export function variantFor(font: Cozette, codepoint: number, bold = false, alternates: string[] = []): string | null {
+  const has = (name: string) => font.variants.get(name)?.has(codepoint);
+  return alternates.findLast(has) ?? (bold && has(BOLD) ? BOLD : null);
+}
+
 /** Picks the glyph a font built with these options would draw. */
 export function lookupFor(font: Cozette, options: Options): Lookup {
-  const { bold, alternates = [], edits = NO_EDITS, keep } = options;
+  const { bold, alternates, edits = NO_EDITS, clip, keep } = options;
   const edited = new Map(edits.map((edit) => [`${edit.variant ?? ""}/${edit.codepoint}`, edit.glyph]));
   const cache = new Map<number, ReturnType<Lookup>>();
   const find: Lookup = (codepoint) => {
     const info = font.glyphs.get(codepoint);
     if (!info || (keep && !keep(info))) return null;
-    const from = (name: string) =>
-      edited.get(`${name}/${codepoint}`) ?? font.variants.get(name)?.get(codepoint)?.glyph;
-    const alternate = alternates.map(from).findLast((glyph) => glyph);
-    const drawnBold = bold && !alternate && from(BOLD);
-    if (drawnBold) return drawnBold;
-    const glyph = alternate ?? edited.get(`/${codepoint}`) ?? info.glyph;
-    return bold ? embolden(glyph) : glyph;
+    const variant = variantFor(font, codepoint, bold, alternates);
+    const drawn = edited.get(`${variant ?? ""}/${codepoint}`) ?? sourceOf(font, { variant, codepoint })!.glyph;
+    const glyph = bold && variant !== BOLD ? embolden(drawn) : drawn;
+    return clip ? clipped(glyph) : glyph;
   };
   return (codepoint) => {
     let glyph = cache.get(codepoint);
     if (glyph === undefined) cache.set(codepoint, (glyph = find(codepoint)));
     return glyph;
+  };
+}
+
+/** The release's glyphs in every way they can be changed, to show what that does. */
+export function looksOf(font: Cozette) {
+  return {
+    bold: lookupFor(font, { bold: true }),
+    ligatures: ligaturesFor(font, lookupFor(font, {}), false),
+    alternates: font.alternates.map((name) => {
+      const codepoints = [...font.variants.get(name)!.keys()].sort((a, b) => a - b);
+      // Some of them are two cells wide, so they get a space.
+      const sample = codepoints.slice(0, 4).map((codepoint) => String.fromCodePoint(codepoint)).join(" ");
+      return { name, sample: markup(sample), lookup: lookupFor(font, { alternates: [name] }) };
+    }),
   };
 }
 

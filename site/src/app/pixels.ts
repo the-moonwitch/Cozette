@@ -1,11 +1,11 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Glyph } from "../builder.ts";
-import { ASCENT } from "./glyph.ts";
+import { ASCENT, CELL, LINE } from "./glyph.ts";
 
 /** Colors are named after their css variables. */
 export type Ink =
   | "ink" | "dim" | "faint" | "line" | "lamp" | "heart" | "rose" | "leaf" | "sky" | "violet"
-  | "accent" | "screen" | "well" | "grid" | "select" | "gone" | "added";
+  | "accent" | "desk" | "screen" | "well" | "grid" | "select" | "gone" | "added";
 
 // Canvas pixels are written as whole integers, in memory order red, green, blue, alpha.
 const pack = (r: number, g: number, b: number, a = 255) =>
@@ -58,15 +58,6 @@ export class Raster {
     }
   }
 
-  /** Fills this with the part of another picture that starts at row `top`. */
-  copy(from: Raster, top: number) {
-    const width = Math.min(this.width, from.width);
-    for (let row = 0; row < Math.min(this.height, from.height - top); row++) {
-      const start = (top + row) * from.width;
-      this.data.set(from.data.subarray(start, start + width), row * this.width);
-    }
-  }
-
   /** Draws with the cell's top left corner at `x`, `y`. */
   glyph(glyph: Glyph, x: number, y: number, color: number, scale = 1) {
     const top = y + (ASCENT - 1 - glyph.top) * scale;
@@ -78,6 +69,59 @@ export class Raster {
         }
       }
     });
+  }
+
+  /** Like `glyph`, but a drawing that has to fit in some cells is moved or shrunk until it does. */
+  fitted(glyph: Glyph, x: number, y: number, color: number, scale: number, cells?: number) {
+    if (!cells) {
+      this.glyph(glyph, x, y, color, scale);
+      return;
+    }
+    const { left, top, width, rows } = glyph;
+    const room = cells * CELL;
+    const factor = Math.min(1, room / width, LINE / rows.length);
+    if (!width || (factor === 1 && left >= 0 && left + width <= room)) {
+      this.glyph(glyph, x, y, color, scale);
+      return;
+    }
+    const [wide, high] = [width * factor, rows.length * factor];
+    const within = (at: number, most: number) => Math.max(0, Math.min(at, most));
+    const columns = Math.round(wide * scale);
+    const lines = Math.round(high * scale);
+    const fromLeft = x + Math.round(within(left + (width - wide) / 2, room - wide) * scale);
+    const fromTop = y + Math.round(within(ASCENT - 1 - top + (rows.length - high) / 2, LINE - high) * scale);
+    /** Which of the drawing's pixels end up in a smaller one, and how much of them. */
+    const parts = (at: number, count: number, size: number) => {
+      const [from, to] = [(at * size) / count, ((at + 1) * size) / count];
+      const found: [index: number, share: number][] = [];
+      for (let index = Math.floor(from); index < to; index++) {
+        found.push([index, (Math.min(to, index + 1) - Math.max(from, index)) / (to - from)]);
+      }
+      return found;
+    };
+    for (let line = 0; line < lines; line++) {
+      const down = parts(line, lines, rows.length);
+      for (let column = 0; column < columns; column++) {
+        let cover = 0;
+        for (const [across, share] of parts(column, columns, width)) {
+          for (const [row, part] of down) if ((rows[row] ?? 0) & (0x80000000 >>> across)) cover += share * part;
+        }
+        this.mix(fromLeft + column, fromTop + line, color, cover);
+      }
+    }
+  }
+
+  private mix(x: number, y: number, color: number, amount: number) {
+    if (!amount || x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    const at = y * this.width + x;
+    const under = this.data[at]!;
+    const channel = (from: number, shift: number) => (from >>> shift) & 0xff;
+    if (!channel(under, 24)) {
+      this.data[at] = pack(channel(color, 0), channel(color, 8), channel(color, 16), Math.round(amount * 255));
+      return;
+    }
+    const blend = (shift: number) => Math.round(channel(under, shift) * (1 - amount) + channel(color, shift) * amount);
+    this.data[at] = pack(blend(0), blend(8), blend(16), Math.max(channel(under, 24), Math.round(amount * 255)));
   }
 
   /** `unit` is the size of one font pixel in css pixels. */
@@ -102,17 +146,6 @@ const textSize = () => parseFloat(getComputedStyle(document.documentElement).fon
 /** One font pixel at 1x, in css pixels. Always a whole number of device pixels. */
 export const pixelSize = () =>
   Math.max(1, Math.round(devicePixelRatio * textSize())) / devicePixelRatio;
-
-/** The same for labels, which sit next to bigger system text and go up a step if one fits. */
-export const labelSize = () =>
-  Math.max(1, Math.floor(devicePixelRatio * textSize() * 1.5)) / devicePixelRatio;
-
-/** The biggest font pixel, up to `most`, at which `count` of them fit in `room` css pixels. */
-export const fitting = (count: number, room: number, most: number) =>
-  Math.max(1, Math.floor(Math.min(room / count, most) * devicePixelRatio + 0.01)) / devicePixelRatio;
-
-/** `innerWidth` can't be trusted on phones: it grows while something sticks out of the page. */
-export const narrowerThan = (rem: number) => matchMedia(`(max-width: ${rem - 0.01}rem)`).matches;
 
 const listeners = new Set<() => void>();
 let version = 0;

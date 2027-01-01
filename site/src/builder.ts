@@ -3,12 +3,13 @@
 import { Wasm } from "./wasm.ts";
 import type { FromWorker, ToWorker } from "./worker.ts";
 
-export type Format = "otb" | "bdf" | "psf" | "ttf" | "otf" | "woff2";
+export type Format = "otb" | "bdf" | "psf" | "ttf" | "ttc" | "otf" | "woff2";
 
 /** One font file. What's left out is the way a release has it. */
 export interface Recipe {
   format: Format;
   family?: string;
+  /** Not for psf, and ttc always has both weights. */
   bold?: boolean;
   doubled?: boolean;
   alternates?: string[];
@@ -115,8 +116,8 @@ export class Cozette {
       download(ASSETS.wasm).then(async (r) => WebAssembly.compile(await r.arrayBuffer())),
       download(ASSETS.data).then(async (r) => new Uint8Array(await r.arrayBuffer())),
     ]);
-    const [wasm, contents] = await Wasm.start(module, data);
-    const { glyphs: infos, ligatures, operators } = JSON.parse(contents) as Contents;
+    const wasm = await Wasm.start(module);
+    const { glyphs: infos, ligatures, operators } = JSON.parse(wasm.text("contents", data)) as Contents;
     const glyphs = new Map<number, GlyphInfo>();
     const variants = new Map<string, Map<number, GlyphInfo>>();
     for (const { variant, ...info } of infos) {
@@ -131,17 +132,12 @@ export class Cozette {
   }
 
   /** Builds in a worker. Rejects with an `Error` that says what's wrong with the recipe. */
-  build(recipe: Recipe, edits: Edit[] = []): Promise<Built> {
+  async build(recipe: Recipe, edits: Edit[] = []): Promise<Built> {
     this.worker ??= this.startWorker();
     const id = this.builds++;
+    this.worker.postMessage({ id, recipe, edits } satisfies ToWorker);
     const built = Promise.withResolvers<Built>();
     this.waiting.set(id, built);
-    try {
-      this.send({ id, recipe, edits });
-    } catch (error) {
-      this.waiting.delete(id);
-      built.reject(error);
-    }
     return built.promise;
   }
 
@@ -158,10 +154,6 @@ export class Cozette {
   /** The command that builds the same font from a checkout of the repo. */
   command(recipe: Recipe): string {
     return this.wasm.text("command", JSON.stringify(recipe));
-  }
-
-  private send(message: ToWorker) {
-    this.worker?.postMessage(message);
   }
 
   private startWorker(): Worker {

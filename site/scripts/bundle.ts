@@ -1,19 +1,19 @@
 // Puts the site together in site/dist. Needs cargo with the wasm32-unknown-unknown target.
 
-import { $, Glob } from "bun";
+import { $ } from "bun";
 import { mkdir, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { root, target } from "./cargo.ts";
 
 const site = join(import.meta.dir, "..");
-const root = join(site, "..");
 export const dist = join(site, "dist");
 
 /** Turns the source into the files the page downloads: the builder and the glyphs. */
 export async function buildFont(): Promise<{ wasm: string; data: string }> {
   await $`cargo build --profile site --target wasm32-unknown-unknown -p cozette-wasm`.cwd(root);
-  const packed = join(root, "target/cozette.data");
-  await $`cargo run --release -p cozette-cli -- pack --out ${packed}`.cwd(root);
-  return { wasm: join(root, "target/wasm32-unknown-unknown/site/cozette_wasm.wasm"), data: packed };
+  const packed = join(target, "cozette.data");
+  await $`cargo run --release -- pack --out ${packed}`.cwd(root);
+  return { wasm: join(target, "wasm32-unknown-unknown/site/cozette_wasm.wasm"), data: packed };
 }
 
 export async function bundle(font: { wasm: string; data: string }): Promise<void> {
@@ -31,11 +31,10 @@ export async function bundle(font: { wasm: string; data: string }): Promise<void
   });
   const assets = { wasm, data, worker: basename(worker.outputs[0]!.path) };
 
-  const pages = [...new Glob("*.html").scanSync({ cwd: site, absolute: true })];
   await Bun.build({
     ...options,
     // The builder is an entry point too, so that the tests can use the very file the page does.
-    entrypoints: [...pages, join(site, "src/builder.ts")],
+    entrypoints: [join(site, "index.html"), join(site, "src/builder.ts")],
     naming: { entry: "[name].[ext]", chunk: "[name]-[hash].[ext]", asset: "[name]-[hash].[ext]" },
     splitting: true,
     define: { ASSETS: JSON.stringify(assets) },

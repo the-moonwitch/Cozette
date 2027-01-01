@@ -1,5 +1,7 @@
+import groups from "../../../groups.txt" with { type: "text" };
 import type { Cozette, GlyphInfo } from "../builder.ts";
 import { hex } from "./glyph.ts";
+import { inRanges, type Range } from "./ranges.ts";
 
 export interface Entry {
   info: GlyphInfo;
@@ -11,29 +13,38 @@ export interface Section {
   entries: Entry[];
 }
 
+const GROUPS = groups.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => {
+  const [title, list] = line.split(":") as [string, string];
+  const ranges = list.trim().split(/\s+/).map((range): Range => {
+    const [first, last = first] = range.split("-").map((code) => parseInt(code, 16)) as [number, number?];
+    return [first, last];
+  });
+  return [title, ranges] as const;
+});
+
+/** Everything but the blank glyphs, which have nothing to look at. */
 export function sections(font: Cozette): Section[] {
   // They come sorted by file name, which puts emoji before arrows.
-  const sorted = (glyphs: Map<number, GlyphInfo>) =>
-    [...glyphs.values()].sort((a, b) => a.codepoint - b.codepoint);
-  const blocks = new Map<string, Entry[]>();
-  for (const info of sorted(font.glyphs)) {
-    const entries = blocks.get(info.block);
-    if (entries) entries.push({ info, variant: null });
-    else blocks.set(info.block, [{ info, variant: null }]);
+  const entriesOf = (glyphs: Map<number, GlyphInfo>, variant: string | null) =>
+    [...glyphs.values()]
+      .filter(({ glyph }) => glyph.rows.length)
+      .sort((a, b) => a.codepoint - b.codepoint)
+      .map((info): Entry => ({ info, variant }));
+  const groups = new Map<string, Entry[]>(GROUPS.map(([title]) => [title, []]));
+  const other: Entry[] = [];
+  for (const entry of entriesOf(font.glyphs, null)) {
+    const title = GROUPS.find(([, ranges]) => inRanges(ranges, entry.info.codepoint))?.[0];
+    (title ? groups.get(title)! : other).push(entry);
   }
-  const base = [...blocks].map(([block, entries]) => ({ title: block, entries }));
-  // A variant is a handful of glyphs from many blocks, so it stays in one piece.
-  const variants = [...font.variants].map(([name, glyphs]) => ({
-    title: `drawn for ${name}`,
-    entries: sorted(glyphs).map((info) => ({ info, variant: name })),
-  }));
-  return [...base, ...variants];
+  const variants = [...font.variants].map(([name, glyphs]): [string, Entry[]] => [name, entriesOf(glyphs, name)]);
+  return [...groups, ["other", other] as const, ...variants]
+    .filter(([, entries]) => entries.length)
+    .map(([title, entries]) => ({ title, entries: [...entries] }));
 }
 
 /** Finds glyphs by the character itself, its codepoint, or words from its name. */
 export function search(all: Entry[], query: string): Entry[] {
   const text = query.trim();
-  if (!text) return all;
   const characters = [...text];
   const literal = new Set(
     // One character means itself. So does a string of symbols, which no name contains.
@@ -52,7 +63,7 @@ export function search(all: Entry[], query: string): Entry[] {
     else if (info.codepoint === codepoint) ranked.push([1, entry]);
     else {
       const name = ` ${info.name.toLowerCase().replace(/[-_]/g, " ")}`;
-      if (words.every((word) => name.includes(` ${word}`))) {
+      if (words.length && words.every((word) => name.includes(` ${word}`))) {
         // The very name first, then whole words before beginnings of words: "cat" before "category".
         const whole = words.every((word) => `${name} `.includes(` ${word} `));
         ranked.push([name === ` ${words.join(" ")}` ? 2 : whole ? 3 : 4, entry]);

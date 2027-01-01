@@ -1,20 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Edit, Format, Glyph, GlyphInfo, Recipe } from "../builder.ts";
-import { changed, glyphAt, useDocs } from "./edits.ts";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { Edit, Format, GlyphInfo, Recipe } from "../builder.ts";
+import { changed, useDocs } from "./edits.ts";
 import { useFont } from "./font.ts";
-import { ligaturesFor, lookupFor, NO_EDITS } from "./lookup.ts";
-import type { Ink } from "./pixels.ts";
+import { ligaturesFor, lookupFor, NO_EDITS, variantFor } from "./lookup.ts";
 import { psfCharacters } from "./psf.ts";
 import { inRanges, readRanges, tidy } from "./ranges.ts";
-import type { Entry } from "./search.ts";
-import { useStored } from "./stored.ts";
 import type { Ligatures, Lookup } from "./text.ts";
 
+/** Both is two files, one for each, unless the format has room for both in one. */
+export type Weight = "regular" | "bold" | "both";
+
+/** What was picked. Some of it may not apply to the format, but comes back with one it does. */
 export interface Settings {
   format: Format;
   /** Null until someone types one. */
   family: string | null;
-  bold: boolean;
+  weight: Weight;
   doubled: boolean;
   alternates: string[];
   ligatures: boolean;
@@ -25,23 +26,53 @@ export interface Settings {
   edits: boolean;
 }
 
-const DEFAULTS: Settings = {
-  format: "otb", family: null, bold: false, doubled: false, alternates: [], ligatures: false,
+/** The only systems whose terminals take bitmap fonts. */
+const TAKES_BITMAPS = /Linux|BSD|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+
+export const DEFAULTS: Settings = {
+  format: TAKES_BITMAPS ? "otb" : "ttf", family: null, weight: "both", doubled: false, alternates: [], ligatures: true,
   ranges: "", emoji: true, icons: true, edits: true,
 };
 
-const canBeBold = (format: Format) => format !== "psf";
-const canJoin = (format: Format) => format !== "psf" && format !== "bdf";
+/** The settings that there's a choice about. */
+interface Choices {
+  weight: boolean;
+  ligatures: boolean;
+  doubled: boolean;
+}
+
+const isVector = (format: Format) => ["ttf", "ttc", "otf", "woff2"].includes(format);
+
+const choicesFor = (format: Format): Choices => ({
+  weight: format !== "psf" && format !== "ttc",
+  ligatures: format !== "psf" && format !== "bdf",
+  // Outlines have no size of their own.
+  doubled: !isVector(format),
+});
+
+/** The settings without what doesn't apply to the format. */
+function applicable(settings: Settings): Settings {
+  const { format } = settings;
+  const choices = choicesFor(format);
+  return {
+    ...settings,
+    weight: choices.weight ? settings.weight : format === "ttc" ? "both" : "regular",
+    ligatures: settings.ligatures && choices.ligatures,
+    doubled: settings.doubled && choices.doubled,
+  };
+}
 
 /** The name a release has. */
 const releaseName = ({ format, doubled }: Settings) =>
-  ["ttf", "otf", "woff2"].includes(format) ? "CozetteVector" : doubled ? "CozetteHiDpi" : "Cozette";
+  isVector(format) ? "CozetteVector" : doubled ? "CozetteHiDpi" : "Cozette";
 
-/** A font that's different from the release needs its own name, or it clashes with one that's installed. */
+/**
+ * A font that's different from the release needs its own name, or it clashes with one that's
+ * installed. Bold fonts belong to the same family, and ligatures only add to it.
+ */
 function suggestedName(settings: Settings, edited: boolean): string {
-  const { format, doubled, alternates, ranges, emoji, icons } = settings;
-  const custom = (canBeBold(format) && settings.bold) || (canJoin(format) && settings.ligatures);
-  if (!custom && !doubled && !alternates.length && !ranges.trim() && emoji && icons && !edited) return "";
+  const { doubled, alternates, ranges, emoji, icons } = settings;
+  if (!doubled && !alternates.length && !ranges.trim() && emoji && icons && !edited) return "";
   return doubled ? "Cozette Custom HiDpi" : "Cozette Custom";
 }
 
@@ -54,19 +85,18 @@ function familyProblem(family: string, bold: boolean): string {
 
 export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-function recipeOf(settings: Settings, suggested: string): { recipe: Recipe; problem: string } {
-  const { format, doubled, alternates, emoji, icons } = settings;
+/** One recipe for each file. */
+function recipesOf(settings: Settings, suggested: string): { recipes: Recipe[]; problem: string } {
+  const { format, weight, doubled, alternates, ligatures, emoji, icons } = settings;
   const recipe: Recipe = { format };
-  const bold = settings.bold && canBeBold(format);
   const family = settings.family?.trim() || suggested;
   if (family) recipe.family = family;
-  if (bold) recipe.bold = true;
   if (doubled) recipe.doubled = true;
   if (alternates.length) recipe.alternates = alternates;
-  if (settings.ligatures && canJoin(format)) recipe.ligatures = true;
+  if (ligatures) recipe.ligatures = true;
   if (!emoji) recipe.emoji = false;
   if (!icons) recipe.icons = false;
-  let problem = familyProblem(family, bold);
+  let problem = familyProblem(family, weight === "bold");
   if (settings.ranges.trim()) {
     try {
       recipe.ranges = tidy(readRanges(settings.ranges));
@@ -74,46 +104,62 @@ function recipeOf(settings: Settings, suggested: string): { recipe: Recipe; prob
       problem = message(error);
     }
   }
-  return { recipe, problem };
+  if (format === "ttc") return { recipes: [recipe], problem };
+  const bold = { ...recipe, bold: true };
+  return { recipes: { regular: [recipe], bold: [bold], both: [recipe, bold] }[weight], problem };
+}
+
+/** What one of the fonts draws. */
+interface Face {
+  bold: boolean;
+  lookup: Lookup;
+  ligatures: Ligatures | undefined;
 }
 
 export interface Making {
+  /** Only what applies to the format. */
   settings: Settings;
+  choices: Choices;
   set(change: Partial<Settings>): void;
-  recipe: Recipe;
+  recipes: Recipe[];
   /** What's wrong with the settings, if anything. */
   problem: string;
   /** What to call the font if nobody picks a name. */
   suggested: string;
   released: string;
-  boldable: boolean;
-  joinable: boolean;
   /** All drawings that are different from the font's, and the ones that go in. */
   drawn: Edit[];
   edits: Edit[];
+  /** The drawings that a font with these settings has a place for, even if they're left out. */
+  usable: Edit[];
   /** The characters the font will have. */
   characters: Set<number>;
-  lookup: Lookup;
-  ligatures: Ligatures | undefined;
-  look(entry: Entry): { glyph: Glyph; ink: Ink };
+  /** False if those are a guess, because the console font isn't built yet or can't be. */
+  counted: boolean;
+  faces: Face[];
+  /** The one that the sample text is in. */
+  face: Face;
+  /** Shows the bold one, or the regular one. If it's not going to be downloaded, it is after this. */
+  setBold(bold: boolean): void;
 }
 
 /** The font that's being made. Everything on the page shows this one. */
 export function useMaking(): Making {
   const font = useFont();
   const { docs } = useDocs();
-  const [stored, store] = useStored<Partial<Settings>>("recipe", {});
-  const settings: Settings = { ...DEFAULTS, ...stored };
+  const [picked, pick] = useState(DEFAULTS);
+  const settings = applicable(picked);
   const key = JSON.stringify(settings);
 
   const drawn = useMemo(() => changed(font, docs), [font, docs]);
   const edits = settings.edits ? drawn : NO_EDITS;
   const suggested = suggestedName(settings, edits.length > 0);
-  const { recipe, problem } = useMemo(() => recipeOf(settings, suggested), [key, suggested]);
-  /** What's shown stays with the last recipe that made sense. */
-  const sound = useRef(recipe);
-  if (!problem) sound.current = recipe;
-  const shown = sound.current;
+  const { recipes, problem } = useMemo(() => recipesOf(settings, suggested), [key, suggested]);
+  /** What's shown stays with the last recipes that made sense. */
+  const sound = useRef(recipes);
+  if (!problem) sound.current = recipes;
+  /** They only differ in weight. */
+  const shown = sound.current[0]!;
 
   const kept = useMemo(() => {
     const { ranges, emoji, icons } = shown;
@@ -126,69 +172,72 @@ export function useMaking(): Making {
   const console = useConsole(shown, edits);
   const characters = console.characters ?? kept;
 
-  const lookup = useMemo(
+  const faces = useMemo(
     () =>
-      lookupFor(font, {
-        bold: shown.bold ?? false,
-        alternates: shown.alternates ?? [],
-        edits,
-        keep: ({ codepoint }) => characters.has(codepoint),
-      }),
-    [font, shown, edits, characters],
+      sound.current.flatMap(({ format, bold = false, alternates = [], ligatures }) =>
+        (format === "ttc" ? [false, true] : [bold]).map((bold): Face => {
+          const lookup = lookupFor(font, {
+            bold, alternates, edits, clip: format === "psf", keep: ({ codepoint }) => characters.has(codepoint),
+          });
+          return { bold, lookup, ligatures: ligatures ? ligaturesFor(font, lookup, bold) : undefined };
+        }),
+      ),
+    [font, sound.current, edits, characters],
   );
-  const ligatures = useMemo(
-    () => (shown.ligatures ? ligaturesFor(font, lookup, shown.bold ?? false) : undefined),
-    [font, lookup, shown],
+  const usable = drawn.filter(({ variant, codepoint }) =>
+    characters.has(codepoint) &&
+    faces.some(({ bold }) => variantFor(font, codepoint, bold, shown.alternates) === variant),
   );
-  const look = useCallback(
-    ({ info, variant }: Entry): { glyph: Glyph; ink: Ink } => {
-      const { codepoint } = info;
-      const edited = drawn.some((edit) => edit.codepoint === codepoint && edit.variant === variant);
-      const glyph = (variant === null && lookup(codepoint)) || glyphAt(font, { variant, codepoint })!;
-      return { glyph, ink: edited ? "leaf" : variant !== null || characters.has(codepoint) ? "ink" : "faint" };
-    },
-    [font, lookup, characters, drawn],
-  );
+  const [second, showSecond] = useState(false);
 
+  const set = (change: Partial<Settings>) => pick({ ...picked, ...change });
   return {
     settings,
-    set: (change) => store({ ...settings, ...change }),
-    recipe,
+    choices: choicesFor(settings.format),
+    set,
+    recipes,
     problem: problem || console.error,
     suggested,
     released: releaseName(settings),
-    boldable: canBeBold(settings.format),
-    joinable: canJoin(settings.format),
-    drawn, edits, characters, lookup, ligatures, look,
+    drawn, edits, usable, characters, faces,
+    counted: console.counted,
+    face: faces[second ? faces.length - 1 : 0]!,
+    setBold: (bold) => (settings.weight === "both" ? showSecond(bold) : set({ weight: bold ? "bold" : "regular" })),
   };
 }
 
-interface Console {
-  /** Null for formats that hold everything that was asked for. */
+/** What came of building a console font. */
+interface Tried {
+  recipe: Recipe;
+  edits: Edit[];
+  /** The ones from the last build that worked, if this one didn't. */
   characters: Set<number> | null;
   error: string;
 }
 
 /**
  * A console font is a selection, and only the builder knows which glyphs make it. It's quick to
- * build, so asking the real thing beats guessing.
+ * build, so asking the real thing beats guessing. Other formats hold everything that was asked for.
  */
-function useConsole(recipe: Recipe, edits: Edit[]): Console {
+function useConsole(recipe: Recipe, edits: Edit[]) {
   const font = useFont();
-  const [found, setFound] = useState<Console>({ characters: null, error: "" });
-  const latest = useRef(0);
+  const [tried, setTried] = useState<Tried | null>(null);
   const wanted = recipe.format === "psf";
   useEffect(() => {
-    const turn = ++latest.current;
-    const settle = (next: Console) => turn === latest.current && setFound(next);
-    if (!wanted) {
-      settle({ characters: null, error: "" });
-      return;
-    }
+    if (!wanted) return;
+    let late = false;
+    const settle = (characters: Set<number> | null, error: string) => {
+      if (late) return;
+      setTried((last) => ({ recipe, edits, characters: characters ?? last?.characters ?? null, error }));
+    };
     font.build(recipe, edits).then(
-      ({ bytes }) => settle({ characters: psfCharacters(bytes), error: "" }),
-      (error: unknown) => settle({ characters: null, error: message(error) }),
+      ({ bytes }) => settle(psfCharacters(bytes), ""),
+      (error: unknown) => settle(null, message(error)),
     );
+    return () => void (late = true);
   }, [font, recipe, edits, wanted]);
-  return wanted ? found : { characters: null, error: "" };
+  if (!wanted) return { characters: null, counted: true, error: "" };
+  const done = tried?.recipe === recipe && tried.edits === edits;
+  const error = done ? tried.error : "";
+  return { characters: tried?.characters ?? null, counted: done && !error, error };
 }

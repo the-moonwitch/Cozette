@@ -1,10 +1,9 @@
 import { useState } from "preact/hooks";
+import { useMedia } from "./media.ts";
 import { repaint } from "./pixels.ts";
 import { recall, remember } from "./stored.ts";
 
 export type Theme = "light" | "dark";
-
-const system = matchMedia("(prefers-color-scheme: dark)");
 
 /** Null follows the system. */
 const chosen = (): Theme | null => {
@@ -12,22 +11,22 @@ const chosen = (): Theme | null => {
   return theme === "light" || theme === "dark" ? theme : null;
 };
 
-const currentTheme = (): Theme => chosen() ?? (system.matches ? "dark" : "light");
-
-export function applyTheme() {
-  const theme = chosen();
+export function applyTheme(theme = chosen()) {
   document.documentElement.style.colorScheme = theme ?? "light dark";
 }
 
 export function useTheme(): [Theme, () => void] {
-  const [, render] = useState(0);
+  const [picked, pick] = useState(chosen);
+  const system = useMedia("(prefers-color-scheme: dark)") ? "dark" : "light";
+  const current = picked ?? system;
   const toggle = () => {
-    const next = currentTheme() === "dark" ? "light" : "dark";
+    const next = current === "dark" ? "light" : "dark";
     // Going back to what the system says means following it again.
-    remember("theme", next === (system.matches ? "dark" : "light") ? null : next);
-    applyTheme();
+    const kept = next === system ? null : next;
+    remember("theme", kept);
+    pick(kept);
+    applyTheme(kept);
     repaint();
-    render((count) => count + 1);
   };
-  return [currentTheme(), toggle];
+  return [current, toggle];
 }

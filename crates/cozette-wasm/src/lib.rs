@@ -51,9 +51,17 @@ macro_rules! exports {
 }
 
 exports! {
-    /// Takes the packed glyphs, which everything but `draw` and `read` needs first. Answers with a
-    /// JSON list of them and the ligatures.
-    load => start;
+    /// Takes the packed glyphs and answers with a JSON list of them and the ligatures.
+    contents => |packed| {
+        report_panics();
+        page::contents(packed)
+    };
+    /// Takes the packed glyphs, which `build` needs first. Answers with nothing.
+    load => |packed| {
+        report_panics();
+        PAGE.set(Page::load(packed)?).map_err(|_| "the glyphs are already loaded")?;
+        Ok(Vec::new())
+    };
     /// Takes `{"recipe": .., "edits": [..]}` and answers with a font file.
     build => |request| page()?.build(text(request)?);
     /// Takes a recipe and answers with the name of its file.
@@ -68,16 +76,12 @@ exports! {
     last_panic => |_| Ok(PANIC.try_lock().map(|text| text.clone().into_bytes()).unwrap_or_default());
 }
 
-fn start(packed: &[u8]) -> Result<Vec<u8>, String> {
+fn report_panics() {
     std::panic::set_hook(Box::new(|info| {
         if let Ok(mut text) = PANIC.try_lock() {
             *text = info.to_string();
         }
     }));
-    let (page, glyphs) = Page::load(packed)?;
-    PAGE.set(page)
-        .map_err(|_| "the glyphs are already loaded")?;
-    Ok(glyphs)
 }
 
 fn page() -> Result<&'static Page, String> {
