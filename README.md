@@ -1,277 +1,205 @@
 # Cozette
 
+A bitmap programming font optimized for coziness.
+
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/the-moonwitch/Cozette?logo=github&style=flat-square)](https://github.com/the-moonwitch/Cozette/releases/latest)
 [![AUR version](https://img.shields.io/aur/version/cozette-otb?color=%231793d1&label=AUR&logo=arch-linux&logoColor=%23fff&style=flat-square)](https://aur.archlinux.org/packages/cozette-otb/)
 ![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/the-moonwitch/Cozette/ci.yml?branch=main&logo=github&style=flat-square)
 ![GitHub All Releases](https://img.shields.io/github/downloads/the-moonwitch/Cozette/total?style=flat-square)
 [![GitHub license](https://img.shields.io/github/license/the-moonwitch/Cozette?style=flat-square)](./LICENSE)
 
-![Cozette](./img/sample.png)
-
-A bitmap programming font optimized for coziness.
-
-![Cozette in Nvim](./img/vim.png)
-
-# Contents
+<p><picture>
+  <source media="(prefers-color-scheme: light)" srcset="./img/sample-light.png">
+  <img src="./img/sample.png" width="840" alt="Rust and APL code in a terminal, a moon made of braille, a small dashboard, pangrams in several languages, icons and emoji, all in Cozette">
+</picture></p>
 
 - [About Cozette](#about-cozette)
 - [Installation](#installation)
-  - [Variants and Sizes](#variants-and-sizes)
-  - [Your own Cozette](#your-own-cozette)
-  - [Linux](#linux)
-  - [Mac](#mac)
-  - [Windows](#windows)
+  - [Which file do I need?](#which-file-do-i-need)
+  - [Linux](#linux), [Mac](#mac), [Windows](#windows), [FreeBSD](#freebsd)
   - [Notes on specific applications](#notes-on-specific-applications)
-    - [Dmenu](#dmenu)
-    - [VSCode, general GUI applications](#vscode-general-gui-applications)
-    - [Kitty](#kitty)
-- [Roadmap](#roadmap)
-- [Recommended alternatives](#recommended-alternatives)
+- [Your own Cozette](#your-own-cozette)
 - [Character map](#character-map)
 - [Building](#building)
+- [Recommended alternatives](#recommended-alternatives)
 - [Contributors](#contributors)
 - [License](#license--acknowledgements)
 
 # About Cozette
 
-Cozette is a 6x13px (bounding box; average 5px character width, 3px
-descent, 10px ascent, 8px cap height) bitmap font based on [Dina], which
-itself is based on [Proggy].
-It's also heavily inspired by [Creep]. I absolutely adore Creep, and was
-using it up until I got a higher-DPI screen for which it was slightly too
-small. That prompted me to make the bitmap font I always wished existed:
-Cozette; a small-but-not-tiny bitmap font with great coverage of all the
-glyphs _you_ might encounter in the terminal:
+Cozette is a 6x13px bitmap font (3px descent, 10px ascent, 8px cap height) based on
+[Dina], which itself is based on [Proggy]. It's also heavily inspired by [Creep].
+I absolutely adore Creep, and was using it up until I got a higher-DPI screen for
+which it was slightly too small. That prompted me to make the bitmap font I always
+wished existed: Cozette; a small-but-not-tiny bitmap font with great coverage of all
+the glyphs _you_ might encounter in the terminal:
 
-![glyphs in Cozette](./img/characters.png)
+- Latin, Cyrillic, Greek, IPA and kana
+- box drawing, blocks, braille and legacy computing symbols
+- [APL](https://abrudz.github.io/APL386/), [BQN](https://mlochbaum.github.io/BQN/fonts.html) and [Uiua](https://www.uiua.org/)
+- emoji
+- Powerline and a lot of [Nerd Fonts]: all of `nf-pom`, some of `nf-seti` and `nf-dev`,
+  and no `nf-weather` yet
+- everything [starship], [powerlevel10k], [vim-airline], [bufferline.nvim],
+  [ranger_devicons] and [maturin] use. If powerlevel10k doesn't work, try setting
+  `POWERLEVEL9K_MODE` to `nerdfont-complete`.
 
-I'm intentionally putting the emphasis on "you" - although Cozette already
-has all the glyphs I've seen in my CLI tools so far, _you_ might find it's
-missing a glyph you wish it had. If that's the case, _please [file an issue]_!
-You can also [draw it yourself](./CONTRIBUTING.md), right here on GitHub.
-It's an important goal for Cozette to be a useful bitmap alternative to
-[Nerd Fonts].
+I'm intentionally putting the emphasis on "you" - although Cozette already has all the
+glyphs I've seen in my CLI tools so far, _you_ might find it's missing a glyph you wish
+it had. If that's the case, _please [file an issue]_! You can also
+[draw it yourself](./CONTRIBUTING.md), right here on GitHub.
 
-A nicer character map that includes the codepoints can be found at
-[the bottom of this README]!
+The [CHANGELOG] has the latest news.
 
 # Installation
 
 ### [You can get Cozette over at the Releases tab]!
 
-## Variants and Sizes
+## Which file do I need?
 
-Cozette comes in two bitmap sizes, normal and hi-dpi (upscaled 2x).
-There's also CozetteVector, in regular and bold.
-
-| Format         | Where to use it                                           |
-| -------------- | --------------------------------------------------------- |
-| `.otb`         | Linux and the BSDs. Use this one if you can!              |
-| `.ttf`, `.otf` | macOS, Windows and GUI applications without bitmap support |
-| `.woff2`       | Websites                                                  |
-| `.bdf`         | Older X11 programs and font tools                         |
-| `.psf`         | The Linux console (only a subset of Cozette fits in 512 glyphs) |
+| File                    | Where to use it                                                |
+| ----------------------- | -------------------------------------------------------------- |
+| `cozette.otb`           | Linux and the BSDs. Use this one if you can!                   |
+| `cozette_hidpi.otb`     | The same, twice as big                                         |
+| `CozetteVector.ttf`     | macOS, Windows, VSCode and other programs without bitmap fonts |
+| `CozetteVectorBold.ttf` | The bold to go with it                                         |
+| `.otf`                  | If a program doesn't like the `.ttf`                           |
+| `.woff2`                | Websites                                                       |
+| `.bdf`                  | Older X11 programs and font tools                              |
+| `.psf`                  | The Linux console. It only has room for 512 glyphs             |
 
 Versions before 3.0.0 also came as `.fnt`, `.dfont` and `.woff`.
 
-Font scaling varies wildly from system to system, and sometimes even from
-program to program and font format to format. On my system (Linux), `cozette.otb`
-looks right at 13pts; `cozette_hidpi.otb` looks right at 26pts and downscales 
-quite elegantly to 10pts; `CozetteVector` doesn't look right at any size (technically,
-it will look right specifically at 9.4pts on a 100dpi screen on Linux, but pixel-perfect
-bitmap fonts are a massive headache, treated differently by every OS, that I'm not quite sure how to solve)
+### Sizes
 
-Bitmap fonts are, effectively, just that - bitmaps. They scale terribly, but
-look nice and sharp (and pixel-perfect) at one specific point
-size. Vector fonts scale well, but in this case, might look ugly at
-smaller point sizes because of antialiasing issues and the like.
+A bitmap font looks sharp at exactly one size and terrible at all the others. For
+`cozette.otb` that's 13px, and for `cozette_hidpi.otb` it's 26px. Some programs ask for
+points instead of pixels, and don't agree on how big a point is, so you may have to try
+a few sizes.
 
-<h3>NOTE:</h3>
-The vector formats (`CozetteVector`) are provided as a compatibility feature.
-Rendering of vectorized bitmap-like fonts is <em>terrible</em> on virtually all operating systems.
-  
-If Cozette looks awful on your system, you probably have a vector version.
-<em>Please</em> use the bitmap formats (`.otb`) if you can.
+`CozetteVector` is there for programs that can't use bitmap fonts. It scales, but every
+OS smooths it differently, and it's often blurry. Multiples of 13px look best.
+If Cozette looks awful on your system, you probably have the vector version: _please_
+use the `.otb` if you can. Cozette is a bitmap font first and foremost, so issues with how
+the vector version is rendered will almost certainly _not_ be fixed.
 
-Issues with vector formats will almost certainly <em>not</em> be fixed or 
-addressed; Cozette is a bitmap font first and foremost, and building a
-bitmap font that builds from a single source and looks good both in its intended,
-bitmap font as well as as the auto-vectorized format, on every OS, seems to be an unsolved problem. 
+## Linux
 
-### Your own Cozette
+Put `cozette.otb` in `~/.local/share/fonts` and run `fc-cache -f`. On Ubuntu you might
+need to [specifically enable bitmap fonts].
 
-In versions before 3.0.0, the crossed seven was a separate download. Since 3.0.0,
-you build it yourself: install [Rust], clone this repo and run the first command
-below. The other two examples give you CozetteVector with ligatures and a
-smaller web font with just the Unicode ranges you specify.
+There are packages for the `.otb`, both made by [ifreund]:
+
+- Arch: [`cozette-otb`][an aur package] in the AUR, for example `yay -S cozette-otb`
+- Void: [`font-cozette`](https://github.com/void-linux/void-packages/tree/master/srcpkgs/font-cozette), with `sudo xbps-install font-cozette`
+
+## Mac
+
+Open `CozetteVector.ttf` and `CozetteVectorBold.ttf` with Font Book. The `.otf` files
+look the same, so you don't need both.
+
+## Windows
+
+Open `CozetteVector.ttf` and `CozetteVectorBold.ttf` and choose _Install_.
+
+## FreeBSD
+
+[laxul] made a [port] for the `.otb`. Use `pkg install cozette`, or build it in
+`/usr/ports/x11-fonts/cozette`.
+
+## Other BSD / Solaris / Haiku / Other
+
+You know what you're doing.
+
+## Notes on specific applications
+
+### Dmenu, urxvt and other Xft programs
+
+In versions before 3.0.0, `cozette.otb` gave every character a width of 7 pixels, which
+put the letters too far apart. Since 3.0.0, the width is 6 pixels, or 12 for wide
+characters. If you added an offset to compensate, remove it when you update.
+
+If the spacing is still off, try `Cozette-<size>` as the font name, e.g. `Cozette-8`.
+
+### VSCode
+
+VSCode doesn't support bitmap fonts, so use CozetteVector.
+
+In versions before 3.0.0, the letters in the terminal could be too close together at font
+size 13, unless `terminal.integrated.letterSpacing` was `1`. Since 3.0.0, `0` (the
+default) should work.
+
+### Kitty
+
+> `if you like bitmap fonts, kitty is not for you.`
+
+According to its author, `kitty` [doesn't, and never will, support bitmap fonts](https://github.com/kovidgoyal/kitty/issues/97#issuecomment-373970232).
+If you _really_ want to get Cozette working:
+
+- [4e554c4c](https://github.com/4e554c4c) made [an AUR package](https://aur.archlinux.org/packages/kitty-bitmap/)
+  for a patched `kitty`. You can also apply [the patch](https://aur.archlinux.org/cgit/aur.git/tree/Allow-bitmap-fonts.patch?h=kitty-bitmap) yourself.
+- You can try [this trick](https://github.com/kovidgoyal/kitty/issues/97#issuecomment-579094656):
+  set Cozette's `spacing` to 100 and `scalable` to `true` in `fontconfig`.
+- You can use a terminal emulator for which _not rendering fonts_ isn't a design
+  principle. I cannot recommend [alacritty](https://github.com/alacritty/alacritty/) enough.
+
+Many thanks to everyone in [#18](https://github.com/the-moonwitch/Cozette/issues/18), especially
+to Luflosi, who brought up flipping the `allow_bitmapped_fonts` flag in
+[their fork](https://github.com/Luflosi/kitty/commit/e645e0b5ed084c2c57ecfb8acafc07e76f5717bb).
+
+# Your own Cozette
+
+<p><picture>
+  <source media="(prefers-color-scheme: light)" srcset="./img/styles-light.png">
+  <img src="./img/styles.png" width="504" alt="The same text in regular, in bold, with ligatures and with crossed sevens">
+</picture></p>
+
+You can build Cozette with ligatures or a crossed seven, in bold, or with only the
+characters you need. Install [Rust] 1.100 or newer, clone this repo and run one of these:
 
 ```console
 $ cargo run --release -- build --format otb --alternate crossed-seven
 $ cargo run --release -- build --format ttf --ligatures
+$ cargo run --release -- build --format ttc
 $ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
 ```
 
-You can leave out the emoji, too. See `cargo run --release -- build --help`
-for all the options.
+The `.ttc` has regular and bold in one file. The last command makes a small web font with
+only the Unicode ranges you list. `cargo run --release -- build --help` shows all the options.
 
-There's also [a website](#the-website) that builds the same fonts in your
-browser. It isn't online yet, but you can run it locally.
+In versions before 3.0.0, the crossed seven was a separate download.
 
-### Linux
+## The website
 
-Grab `cozette.otb` (or `CozetteVector.ttf` for programs that can't deal with
-bitmap fonts). To install the font, just throw it in your fonts directory
-(you probably want to follow your distro's instructions). On Ubuntu you might need to
-[specifically enable bitmap fonts].
+There's also a website that builds the same fonts in your browser. It isn't online yet,
+but you can run it locally. You'll also need [mise] (to install [bun]) and Rust's
+WebAssembly target. From the root of the repo:
 
-**If you're on Void**, [ifreund] made [a Void package](https://github.com/void-linux/void-packages/tree/master/srcpkgs/font-cozette) for the .otb! Install it
-using XBPS:
-
+```console
+$ rustup target add wasm32-unknown-unknown
+$ mise install
+$ mise exec -- bun install --cwd site
+$ mise exec -- bun run --cwd site dev
 ```
-$ sudo xbps-install font-cozette
-```
-
-**If you're on Arch**, [ifreund] made [an AUR package] for the .otb! Install it
-using your AUR helper of choice:
-
-```
-$ yay -S cozette-otb
-```
-
-Or, if you're not using an AUR helper:
-
-```
-$ git clone https://aur.archlinux.org/cozette-otb.git
-$ cd cozette-otb
-$ makepkg -si
-```
-
-### Mac
-
-Install either `CozetteVector.ttf` or `CozetteVector.otf` with `Font Book.app`.
-They look the same, so you only need one.
-
-### Windows
-
-Grab `CozetteVector.ttf`, and `CozetteVectorBold.ttf` if you want bold. If you want to
-get the bitmap versions to work,
-[follow the instructions from here].
-
-### FreeBSD
-
-[laxul] made a [port] for the `.otb`!
-
-* pkg: `pkg install cozette`
-* ports: `cd /usr/ports/x11-fonts/cozette; make install clean`
-
-### Other BSD / Solaris / Haiku / Other
-
-You know what you're doing.
-
-### Notes on specific applications
-
-#### Dmenu
-
-In versions before 3.0.0, `cozette.otb` gave every character a width of 7 pixels, so
-`dmenu`, `urxvt` and other programs that use Xft put the letters too far apart. Since
-3.0.0, the width is 6 pixels, or 12 for wide characters. If you added an offset to
-compensate, remove it when you update.
-
-If the spacing is still off, try using `Cozette-<size>` as the font name,
-e.g. `Cozette-8`.
-
-#### VSCode, general GUI applications
-
-VSCode and a lot of other GUI applications don't support bitmap fonts, so you
-will want to use CozetteVector there. In applications that do support bitmap
-fonts, you will want to use the normal, bitmap Cozette (unless it's too
-small for you, in which case, CozetteVector scales better).
-
-#### VSCode Letter Spacing
-
-In versions before 3.0.0, CozetteVector could look like this in VSCode's terminal
-at font size 13:
-
-![vscode-before-letterspacing](https://github.com/user-attachments/assets/a26eab50-a92e-4a9d-b72f-bbdfcd8b7be7)
-
-In those versions, set `terminal.integrated.letterSpacing` to `1`. Since 3.0.0,
-a cell is exactly 6 pixels wide at that size instead of 5.9985, so `0` (the default)
-should work.
-
-#### Kitty
-
-**[4e554c4c](https://github.com/4e554c4c) made [an AUR package for `kitty` patched to support bitmap fonts](https://aur.archlinux.org/packages/kitty-bitmap/).**
-
-> `if you like bitmap fonts, kitty is not for you.`
-
-**According to its author, `kitty` [doesn't, and never will, support bitmap fonts](https://github.com/kovidgoyal/kitty/issues/97#issuecomment-373970232)**.
-
-If you _really_ want to get Cozette working, you can try the [AUR package mentioned above](https://aur.archlinux.org/packages/kitty-bitmap/), or apply [the patch there](https://aur.archlinux.org/cgit/aur.git/tree/Allow-bitmap-fonts.patch?h=kitty-bitmap) yourself.
-
-If that doesn't work, you can try the trick from [here](https://github.com/kovidgoyal/kitty/issues/97#issuecomment-579094656); if you
-explicitly set Cozette(Vector)'s `spacing` to 100, and `scalable` to `true` in `fontconfig`, `kitty` _should_ accept it.
-
-You can also make Cozette work flawlessly by uninstalling `kitty` and using a terminal emulator for which _not rendering fonts_ isn't a design principle - I cannot recommend [alacritty](https://github.com/alacritty/alacritty/) enough. it's excellent, has worked flawlessly for me for quite some time, and both configuring and getting bitmap fonts to work in it is a breeze.
-
-(The support was discussed in [the-moonwitch/Cozette#18](https://github.com/the-moonwitch/Cozette/issues/18). Many thanks to all the participants there, especially to to Luflosi, who brought up flipping the `allow_bitmapped_fonts` flag in [their fork](https://github.com/Luflosi/kitty/commit/e645e0b5ed084c2c57ecfb8acafc07e76f5717bb), and to [4e554c4c](https://github.com/4e554c4c), who made the AUR package.)
-
-# Roadmap
-
-Check the [CHANGELOG] for the latest news!
-
-Here's where Cozette is so far, in the rough order the features are going to be
-implemented:
-
-- [x] ASCII
-- [x] Powerline
-- [x] Build scripts to handle exporting
-- [x] Box-drawing (mostly)
-- [x] Braille
-- [x] Cyrillic!
-- [x] IPA glyphs!
-- [x] APL glyphs (based on the list from [APL386](https://abrudz.github.io/APL386/))!
-- [x] [Uiua](https://www.uiua.org/) glyphs!
-- [x] [BQN](https://mlochbaum.github.io/BQN/fonts.html) glyphs!
-- [x] Fullwidth kana!
-- [ ] Nerdfonts:
-  - [x] nf-pom-\*
-  - [x] nf-seti-\*
-  - [ ] nf-dev-\* (partial)
-  - [ ] nf-weather-\*
-- [x] Glyph map generation (so I don't have to keep `characters.png` up to
-      date)
-- [x] "True" TTF version
-  - [x] Windows support
-- [x] Full [vim-airline] and [bufferline.nvim] support!
-- [x] Full [ranger_devicons] support!
-- [x] [starship] supported out of the box!
-- [x] Full [powerlevel10k] support! (if it doesn't work, try setting
-      `POWERLEVEL9K_MODE` to `nerdfont-complete`)
-- [x] All glyphs used by [maturin](https://github.com/PyO3/maturin) and many other CLI tools!
-- [x] Charmap including the code points (to make it easier for users to
-      report issues/request additions)
-- [x] Codepoints above U+FFFF in vector fonts
-- [x] Upscaled hi-dpi variant
-- [x] Crossed seven variant! ([build it yourself](#your-own-cozette))
-  ![Crossed seven demo](./img/crossed_seven.png)
-
-# Recommended alternatives
-
-Cozette is, intentionally, a very small font. If neither the base nor the 
-[HiDpi](#variants-and-sizes) version fit your needs, you might want to look at some
-other bitmap fonts with extra glyphs. A couple of my favorites are
-[Tamzen](https://github.com/sunaku/tamzen-font/)
-and [Envypn](https://github.com/Sorixelle/envypn-powerline). You might also
-find the [Tecate/bitmap-fonts repo](https://github.com/Tecate/bitmap-fonts)
-useful.
 
 # Character map
 
-For easy copy-pasting, the character map is provided in text form in
-[img/charmap.txt](./img/charmap.txt). If you just want to see how the glyphs
-look in Cozette, here is a picture of it:
+<p><picture>
+  <source media="(prefers-color-scheme: light)" srcset="./img/characters-light.png">
+  <img src="./img/characters.png" width="780" alt="Every glyph in Cozette, in groups like latin, arrows, emoji and icons">
+</picture></p>
 
-![Character map](./img/charmap.png)
+To copy a character, use [the text version](./img/charmap.txt).
+
+<details>
+<summary>Show the map with codepoints</summary>
+
+<p><picture>
+  <source media="(prefers-color-scheme: light)" srcset="./img/charmap-light.png">
+  <img src="./img/charmap.png" width="780" alt="Every glyph in Cozette, in tables with 16 codepoints in a row">
+</picture></p>
+
+</details>
 
 # Building
 
@@ -281,27 +209,22 @@ All you need is [Rust] 1.100 or newer. Clone this repo and run
 $ cargo run --release -- build --all
 ```
 
-You'll find all the release files in `dist`. To build just one of them
-or change what's in it, see [Your own Cozette](#your-own-cozette).
-
-If you use Nix, `nix build` works too, and `nix develop` gets you a shell
-with everything you need to work on the font.
+You'll find all the release files in `dist`. If you use Nix, `nix build` works too, and
+`nix develop` gets you a shell with everything you need to work on the font.
 
 You don't need to build Cozette to change a glyph. Each one is a text file
 in `glyphs`. See [CONTRIBUTING](./CONTRIBUTING.md) for how to edit one on
 GitHub and what the other commands do.
 
-## The website
+# Recommended alternatives
 
-To run the website locally you'll also need [mise] (to install [bun]) and
-Rust's WebAssembly target. From the root of the repo:
-
-```console
-$ rustup target add wasm32-unknown-unknown
-$ mise install
-$ mise exec -- bun install --cwd site
-$ mise exec -- bun run --cwd site dev
-```
+Cozette is, intentionally, a very small font. If neither the base nor the
+[HiDpi](#which-file-do-i-need) version fit your needs, you might want to look at some
+other bitmap fonts with extra glyphs. A couple of my favorites are
+[Tamzen](https://github.com/sunaku/tamzen-font/)
+and [Envypn](https://github.com/Sorixelle/envypn-powerline). You might also
+find the [Tecate/bitmap-fonts repo](https://github.com/Tecate/bitmap-fonts)
+useful.
 
 # Contributors
 
@@ -335,15 +258,12 @@ Cozette was drawn in [FontForge] for its first six years, and its builds used [b
 [dina]: https://www.dcmembers.com/jibsen/download/61/
 [proggy]: https://github.com/bluescan/proggyfonts
 [creep]: https://github.com/romeovs/creep
-[great coverage of all the glyphs i might encounter in the terminal]: #character-map
 [file an issue]: https://github.com/the-moonwitch/Cozette/issues/new
 [nerd fonts]: https://www.nerdfonts.com/
-[the bottom of this readme]: #character-map
 [you can get cozette over at the releases tab]: https://github.com/the-moonwitch/Cozette/releases
 [ifreund]: https://github.com/ifreund
 [an aur package]: https://aur.archlinux.org/packages/cozette-otb/
 [specifically enable bitmap fonts]: https://bugs.launchpad.net/ubuntu/+source/fontconfig/+bug/1560114
-[follow the instructions from here]: https://wiki.archlinux.org/index.php/installation_guide
 [changelog]: ./CHANGELOG.md
 [vim-airline]: https://github.com/vim-airline/vim-airline/
 [ranger_devicons]: https://github.com/alexanderjeurissen/ranger_devicons
@@ -373,4 +293,5 @@ Cozette was drawn in [FontForge] for its first six years, and its builds used [b
 [Mogwump]: https://github.com/Mogwump
 [estradiol enantate]: https://en.wikipedia.org/wiki/Estradiol_enantate
 [port]: https://cgit.freebsd.org/ports/tree/x11-fonts/cozette
+[maturin]: https://github.com/PyO3/maturin
 [bufferline.nvim]: https://github.com/akinsho/bufferline.nvim

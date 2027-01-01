@@ -1,0 +1,4 @@
+$DIM$regular        $NC$cozy moon 1977 -> != <=$NC$
+$DIM$bold           $NC$$BOLD$cozy moon 1977 -> != <=$NC$
+$DIM$ligatures      $NC$$LIGATURES$cozy moon 1977 -> != <=$NC$
+$DIM$crossed seven  $NC$$CROSSED_SEVEN$cozy moon 1977 -> != <=$NC$

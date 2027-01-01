@@ -1,45 +1,21 @@
+$SCREEN$$ON_VIOLET$  ~/desk $VIOLET$$ON_LEAF$$SCREEN$  main $NC$$LEAF$$NC$ cat moon.rs               $LAMP$        ⢀⢀⢀⢀$NC$
+$DIM$/// How full it looks, from 0.0 to 1.0.$NC$        $LAMP$     ⢄⢴⣽⢿⣿⣿⣿⣿⣷⣦⣄$NC$
+$VIOLET$pub fn$NC$ $SKY$fullness$NC$(age: $LAMP$f32$NC$) -> $LAMP$f32$NC$ {             $LAMP$   ⢀⠕⠅⠝⢝⢿⢿⢿⣿⣿⣿⣿⣿⣷⡄$NC$
+    $VIOLET$let$NC$ turn = age / $ROSE$29.530588$NC$;                $LAMP$   ⢵⠅⢅⠕⢅⠑⢕⠝⢽⢿⢿⣿⣿⣿⣿⡄$NC$
+    $VIOLET$let$NC$ angle = turn * std::f32::consts::$ROSE$TAU$NC$;  $LAMP$  ⠐⠝⠕⢅⢝⣿⣷⣵⣅⢕⠕⢽⣿⣿⣿⣿⣧$NC$
+    ($ROSE$1.0$NC$ - angle.$SKY$cos$NC$()) / $ROSE$2.0$NC$                  $LAMP$  ⠑⢅⠅⢅⢝⢿⢿⣿⣿⣷⠟⢝⢿⣿⣿⣿⡟$NC$
+}                                              $LAMP$   ⢽⢿⣽⢕⢕⢕⣽⣿⣿⣷⣵⣽⣿⣿⣿⠃$NC$
+$SCREEN$$ON_VIOLET$  ~/desk $VIOLET$$ON_LAMP$$SCREEN$  main ±2 $NC$$LAMP$$NC$ apl life.apl           $LAMP$   ⠁⢝⢽⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠃$NC$
+$DIM$⍝ conway's game of life$NC$                        $LAMP$     ⠙⠝⢽⢿⣿⢿⣿⢿⡿⠟⠋$NC$
+life ← {⊃$ROSE$1$NC$ ⍵∨.∧$ROSE$3 4$NC$=+/,$ROSE$¯1 0 1$NC$∘.⊖$ROSE$¯1 0 1$NC$∘.⌽⊂⍵}    $LAMP$        ⠉⠉⠉⠉$NC$
 
+ABCDEFGHIJKLMNOPQRSTUVWXYZ            $LINE$╭─$NC$ tonight $LINE$────────────────╮$NC$
+abcdefghijklmnopqrstuvwxyz            $LINE$│$NC$ cpu $LEAF$⣀⣀⣠⣤⣄⣀⣀$LAMP$⣠⣶⣿$HEART$⣿⣷$LAMP$⣤$LEAF$⣀⣀$NC$ 31%  $LINE$│$NC$
+$ROSE$0123456789$NC$ 0O 1lI| 5S 2Z 8B           $LINE$│$NC$ tea $LAMP$▇▇▇▇▇▇▇▇▇▇▇$FAINT$▁▁▁▁$NC$ warm $LINE$│$NC$
+$DIM$() [] {} <> /\ @#%^&*_+-=~$NC$            $LINE$│$NC$ cat $VIOLET$▂▂▁▂▂▁▂▂▁▂▂▁▂▂▁$NC$ zzz  $LINE$│$NC$
+-> => != <= >= $DIM$"' `` .,:; !?$NC$          $LINE$╰──────────────────────────╯$NC$
 
-$BLUE$┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ $MAGENTA$♡$NC$        $FG$Cozette$NC$        $MAGENTA$♡$BLUE$ ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ $WHITE$A B C D E F G H I J K L M $BLUE$│
-│ $WHITE$N O P Q R S T U V W X Y Z $BLUE$│
-╞═══════════════════════════╡
-│    1 2 3 4 5 6 7 8 9 0    │
-╞═══════════════════════════╡
-│ $WHITE$a b c d e f g h i j k l m $BLUE$│
-│ $WHITE$n o p q r s t u v w x y z $BLUE$│
-├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤
-│ $RED$() [] {} <> ? / \ : " ' ;$BLUE$ │
-│ $RED$! @ # $ % ^ & * _ = + - |$BLUE$ │
-│          , . ` ~$BLUE$          │
-╰───────────────────────────╯
- $YELLOW$  
-  
-   $BLUE$│  $FG$╔═══════════════╗
-   $BLUE$└──$FG$║ $GREEN$✓ ✔ $YELLOW$✕ ✖ $MAGENTA$✗ ✘ $FG$ ║$BLUE$▒
-      $FG$║ $BLUE$       $FG$║$BLUE$▒
-      $FG$╚═══════════════╝$BLUE$▒
-       ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
-
-
-  $MAGENTA$Pchnąć w tę łódź jeża lub
-      ósm skrzyń fig.
-
-     $YELLOW$Eĥoŝanĝo ĉiuĵaŭde.
-
-    $GREEN$Příliš žluťoučký kůň
-     úpěl ďábelské ódy.
-
-    $BLUE$Любя, съешь щипцы, — 
-  вздохнёт мэр, — Кайф жгуч!
-
-       $FG$いろはにほへと
-         ちりぬるを
-        わかよたれそ
-         つねならむ
-       うゐのおくやま
-         けふこえて
-       あさきゆめみし
-         ゑひもせす
+$ROSE$Pchnąć w tę łódź jeża lub ośm skrzyń fig.$NC$          $LAMP$     $NC$
+$SKY$Любя, съешь щипцы, вздохнёт мэр, кайф жгуч!$NC$        $ROSE$🐈$NC$ $LEAF$🌵$NC$ $LAMP$🍵 🌙$NC$ $SKY$📚$NC$
+$VIOLET$Příliš žluťoučký kůň úpěl ďábelské ódy.$NC$            $HEART$♥$NC$ $LEAF$✔$NC$ $SKY$☁$NC$
+$LEAF$いろはにほへと ちりぬるを$NC$                          $DIM$ˈkəʊzi$NC$

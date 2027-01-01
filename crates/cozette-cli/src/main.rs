@@ -19,6 +19,7 @@ use cozette_core::{GlyphSet, PsfSubset, pack};
 use sources::Sources;
 
 const PSF_SUBSET: &str = "psf-subset.txt";
+const GROUPS: &str = "groups.txt";
 
 #[derive(Parser)]
 #[command(name = "cozette", about = "Builds and checks the Cozette font")]
@@ -40,7 +41,7 @@ enum Command {
     Verify { dir: PathBuf },
     /// Check that every glyph fits the room terminals give it.
     Lint,
-    /// Redraw the pictures and character lists in `img`.
+    /// Redraw the pictures and the character map in `img`.
     Images,
     /// List the glyphs that were added, changed and removed since a tag, branch or commit.
     Changelog { since: String },
@@ -72,7 +73,9 @@ fn main() -> ExitCode {
         Command::Lint => {
             Sources::read().and_then(|sources| lint::run(&sources, &read(lint::EXCEPTIONS)?))
         }
-        Command::Images => glyphs().and_then(|glyphs| images::save(&glyphs.base, Path::new("img"))),
+        Command::Images => {
+            glyphs().and_then(|glyphs| images::save(&glyphs, &read(GROUPS)?, Path::new("img")))
+        }
         Command::Changelog { since } => {
             glyphs().and_then(|glyphs| changelog::print(&glyphs, &since))
         }
