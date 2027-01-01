@@ -93,10 +93,12 @@ There are packages for the `.otb`, both made by [ifreund]:
 - Arch: [`cozette-otb`][an aur package] in the AUR, for example `yay -S cozette-otb`
 - Void: [`font-cozette`](https://github.com/void-linux/void-packages/tree/master/srcpkgs/font-cozette), with `sudo xbps-install font-cozette`
 
+There's also one for Gentoo.[^unverified]
+
 ## Mac
 
 Open `CozetteVector.ttf` and `CozetteVectorBold.ttf` with Font Book. The `.otf` files
-look the same, so you don't need both.
+look the same, so you don't need both. There's also a Homebrew package.[^unverified]
 
 ## Windows
 
@@ -109,7 +111,12 @@ Open `CozetteVector.ttf` and `CozetteVectorBold.ttf` and choose _Install_.
 
 ## Other BSD / Solaris / Haiku / Other
 
-You know what you're doing.
+You know what you're doing. There's also a pkgsrc package.[^unverified]
+
+[^unverified]: [Homebrew](https://formulae.brew.sh/cask/font-cozette),
+    [pkgsrc](https://pkgsrc.se/fonts/cozette) and
+    [Gentoo](https://github.com/repomansez/cute-overlay/tree/master/media-fonts/cozette) have
+    third-party packages that we haven't checked or tested. They may be out of date.
 
 ## Notes on specific applications
 
