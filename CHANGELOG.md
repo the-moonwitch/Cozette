@@ -34,10 +34,10 @@ Thank you to the contributors:
 - Hand-drawn bold versions of `" # $ % & * 0 1 @ M N Q V W a j m v w ~`
 - A website to try the font, build it and edit glyphs. It isn't online yet, but [you can run it yourself](./README.md#the-website).
 - `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
-- 1,524 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for `eza` and Neovim plugins.
+- 1,525 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for `eza` and Neovim plugins.
 
 <details>
-<summary>Show all 1,524 added glyphs</summary>
+<summary>Show all 1,525 added glyphs</summary>
 
 - Ȣ (U+0222 LATIN CAPITAL LETTER OU)
 - ȣ (U+0223 LATIN SMALL LETTER OU)
@@ -72,6 +72,7 @@ Thank you to the contributors:
 - ᴤ (U+1D24 LATIN LETTER VOICED LARYNGEAL SPIRANT)
 - ᵻ (U+1D7B LATIN SMALL CAPITAL LETTER I WITH STROKE)
 - ⌨ (U+2328 KEYBOARD)
+- ⎆ (U+2386 ENTER SYMBOL)
 - ⎺ (U+23BA HORIZONTAL SCAN LINE-1)
 - ⎻ (U+23BB HORIZONTAL SCAN LINE-3)
 - ⎼ (U+23BC HORIZONTAL SCAN LINE-7)
@@ -2201,6 +2202,7 @@ Redrawn, because they showed the wrong icon or were hard to recognize:
 ### Removed
 
 - 32 icons from Nerd Fonts 2, most of them on codepoints that belong to kanji or Arabic letters.
+- The drawings for U+0001 to U+0008 and U+000E to U+001F. They're control characters, which programs don't show.
 
 <details>
 <summary>Show all 32 removed glyphs</summary>
