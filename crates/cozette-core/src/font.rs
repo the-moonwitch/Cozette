@@ -14,9 +14,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const CREATED: (i64, i64, i64) = (2020, 2, 1);
 /// When this version is released. It's written down rather than taken from the clock so that
 /// builds are reproducible.
-pub const RELEASED: (i64, i64, i64) = (2026, 12, 30);
+pub const RELEASED: (i64, i64, i64) = (2027, 1, 1);
 pub const FOUNDRY: &str = "samhain";
-pub const COPYRIGHT: &str = "(c) 2020-2026 Samhain <samhain@moonwit.ch> & contributors <https://github.com/the-moonwitch/Cozette/contributors>";
+pub const COPYRIGHT: &str = "(c) 2020-2027 Samhain <samhain@moonwit.ch> & contributors <https://github.com/the-moonwitch/Cozette/contributors>";
 pub const URL: &str = "https://github.com/the-moonwitch/Cozette";
 pub const LICENSE_URL: &str = "https://github.com/the-moonwitch/Cozette/blob/main/LICENSE";
 pub const LICENSE: &str = include_str!("../../../LICENSE");

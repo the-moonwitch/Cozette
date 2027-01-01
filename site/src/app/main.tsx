@@ -138,7 +138,7 @@ const CONTRIBUTORS: [name: string, url: string][] = [
   ["autumn", "https://github.com/auctumnus"],
   ...[
     "cpkio", "dariof4", "klinegareth", "sungodmoth", "yoshiyoshyosh", "bluetoad07", "PhMajerus",
-    "theridane", "supersurviveur", "breitnw", "kachick", "Eejit43", "WhyNotHugo", "Mogwump",
+    "theridane", "jthillard", "breitnw", "kachick", "Eejit43", "WhyNotHugo", "Mogwump",
   ].map((name): [string, string] => [name, `https://github.com/${name}`]),
   ["estradiol enantate", "https://en.wikipedia.org/wiki/Estradiol_enantate"],
 ];

@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased]
 
-## [3.0.0]
+## [3.0.0] - 2027-01-01
 
 2.0.0 was tagged but never released, so if you're updating from 1.30.0, its changes are new to you too.
 
@@ -21,19 +21,21 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 Thank you to the contributors:
 - [bluetoad07](https://www.github.com/bluetoad07)
+- [jthillard](https://www.github.com/jthillard)
 - [PhMajerus](https://www.github.com/PhMajerus)
-- [supersurviveur](https://www.github.com/supersurviveur)
 
 ### Added
 
 - Build options for the format, name, characters, emoji, icons, bold, size and alternate glyphs. See [the README](./README.md#your-own-cozette).
 - `--scale` builds `.otb`, `.bdf` and `.psf` files up to 9 times as big. `--scale 3` makes `cozette_3x.otb`, which is 39px.
+- `--format ttc` makes a vector font with regular and bold in one file.
 - `--format flf` makes a [FIGlet](http://www.figlet.org) font, for banners in the terminal. Thank you to [PhMajerus](https://www.github.com/PhMajerus) for the idea and the first converter!
 - Other shapes to build with, next to `crossed-seven`: `slashed-zero`, `empty-zero`, and `double-story` for a and g.
 - Optional ligatures for `->` `=>` `!=` `<=` and `>=`, with `--ligatures`.
 - Hand-drawn bold versions of `" # $ % & * 0 1 4 @ M N Q V W a j m q v w ~`
 - A website to try the font, build it and edit glyphs: [cozette.moonwit.ch](https://cozette.moonwit.ch)
 - `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
+- `cozette scan`, to find characters in your files that Cozette doesn't have.
 - 1,593 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for the weather, `eza` and Neovim plugins.
 
 <details>

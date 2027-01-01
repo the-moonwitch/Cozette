@@ -264,7 +264,7 @@ Cozette includes contributions from:
 - [bluetoad07]
 - [PhMajerus]
 - [theridane]
-- [supersurviveur]
+- [jthillard]
 - [breitnw]
 - [kachick]
 - [Eejit43]
@@ -310,7 +310,7 @@ Cozette was drawn in [FontForge] for its first six years, and its builds used [b
 [bluetoad07]: https://github.com/bluetoad07
 [PhMajerus]: https://github.com/PhMajerus
 [theridane]: https://github.com/theridane
-[supersurviveur]: https://github.com/supersurviveur
+[jthillard]: https://github.com/jthillard
 [breitnw]: https://github.com/breitnw
 [kachick]: https://github.com/kachick
 [Eejit43]: https://github.com/Eejit43
