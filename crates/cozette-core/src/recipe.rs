@@ -637,6 +637,11 @@ mod tests {
                 "there is a, b",
             ),
             (r#"{"format":"otb","family":"  "}"#, "needs a name"),
+            (r#"{"format":"otb","family":"Cozétte"}"#, "'é' can't be in"),
+            (
+                r#"{"format":"otb","family":"Twenty Six Characters Long"}"#,
+                "make it 3 shorter",
+            ),
         ] {
             let error = error(json);
             assert!(error.contains(expected), "{json}: {error}");

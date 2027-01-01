@@ -1,4 +1,5 @@
-// The site and the command line tool have to make the same files, byte for byte.
+// The site and the command line tool run the same code, so this only checks that it still makes the
+// same files when it's compiled for a browser. What each option does is tested in the crates.
 
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { $, Glob } from "bun";
@@ -8,7 +9,6 @@ import { join } from "node:path";
 import type { Cozette, Glyph, Recipe } from "../src/builder.ts";
 import { root, target } from "../scripts/cargo.ts";
 import { openSite } from "./browser.ts";
-import recipes from "./recipes.json";
 
 declare const cozette: Cozette;
 
@@ -57,10 +57,10 @@ async function inBrowser(recipe: Recipe): Promise<Result> {
   return "error" in result ? result : { bytes: Buffer.from(result.base64, "base64") };
 }
 
-async function onCommandLine(run: (out: string) => ReturnType<typeof $>): Promise<Result> {
+async function onCommandLine(recipe: string): Promise<Result> {
   const out = join(folder, "font");
   await rm(out, { force: true });
-  const { exitCode, stderr } = await run(out).quiet().nothrow();
+  const { exitCode, stderr } = await $`${cli} build --recipe ${recipe} --out ${out}`.cwd(root).quiet().nothrow();
   if (exitCode === 0) return { bytes: Buffer.from(await Bun.file(out).bytes()) };
   return { error: stderr.toString().trim().replace(/^error: /, "") };
 }
@@ -71,30 +71,36 @@ function expectSame(actual: Result, wanted: Result) {
   else expect(actual.bytes.equals(wanted.bytes)).toBe(true);
 }
 
-for (const { name, error, ...rest } of recipes) {
-  const recipe = rest.recipe as Recipe;
-  test(name, async () => {
+const RECIPES: Record<string, Recipe> = {
+  otb: { format: "otb" },
+  bdf: { format: "bdf" },
+  psf: { format: "psf" },
+  ttf: { format: "ttf" },
+  ttc: { format: "ttc" },
+  otf: { format: "otf" },
+  woff2: { format: "woff2" },
+  flf: { format: "flf" },
+  "a font with every option": {
+    format: "otb",
+    family: "Cozier",
+    bold: true,
+    scale: 3,
+    alternates: ["crossed-seven", "slashed-zero"],
+    ligatures: true,
+    ranges: [[0, 1279], [8192, 12287], [57344, 63743], [127744, 129791]],
+    emoji: false,
+    icons: false,
+  },
+  // Browsers have less memory.
+  "the largest font": { format: "bdf", bold: true, scale: 9 },
+  "a mistake": { format: "ttf", scale: 2 },
+};
+
+for (const [name, recipe] of Object.entries(RECIPES)) {
+  test(`${name} is the same from the browser`, async () => {
     const file = join(folder, "recipe.json");
     await Bun.write(file, JSON.stringify(recipe));
-    const fromFile = await onCommandLine((out) => $`${cli} build --recipe ${file} --out ${out}`.cwd(root));
-    expect("error" in fromFile ? fromFile.error : undefined).toBe(error);
-    expectSame(await inBrowser(recipe), fromFile);
-
-    const command = await site.page.evaluate((recipe): { text: string } | Failure => {
-      try {
-        return { text: cozette.command(recipe) };
-      } catch (error) {
-        return { error: (error as Error).message };
-      }
-    }, recipe);
-    if ("error" in command) {
-      expect(command.error).toBe(error!);
-      return;
-    }
-    // Through a real shell, because that's where people paste it.
-    const line = command.text.replace("cargo run --release --", `'${cli}'`);
-    const fromFlags = await onCommandLine((out) => $`sh -c ${`${line} --out '${out}'`}`.cwd(root));
-    expectSame(fromFlags, fromFile);
+    expectSame(await inBrowser(recipe), await onCommandLine(file));
   });
 }
 

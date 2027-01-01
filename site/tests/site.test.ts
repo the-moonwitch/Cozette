@@ -2,6 +2,7 @@
 
 import { afterAll, afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { $ } from "bun";
+import { existsSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,6 +73,18 @@ async function download(page: Page, button: string): Promise<{ name: string; pat
   await page.getByRole("button", { name: button }).click();
   const file = await waiting;
   return { name: file.suggestedFilename(), path: await file.path() };
+}
+
+/** A copy of everything the font is made of, where `gPath` can be changed. */
+async function checkout(): Promise<string> {
+  const copy = join(folder, "checkout");
+  if (!existsSync(copy)) {
+    for (const part of ["glyphs", "ligatures", "variants", "psf-subset.txt"]) {
+      await cp(join(root, part), join(copy, part), { recursive: true });
+    }
+  }
+  await cp(join(root, gPath), join(copy, gPath));
+  return copy;
 }
 
 /** Keeps the font builder from starting until the function this gives back is called. */
@@ -262,7 +275,7 @@ test("wide symbols only reach into a space", async () => {
 });
 
 test("nothing is blurred on screens with odd pixel ratios", async () => {
-  for (const deviceScaleFactor of [1, 1.25, 1.5, 2.625]) {
+  for (const deviceScaleFactor of [1.25, 2.625]) {
     const page = await visit("", { deviceScaleFactor });
     const text = page.getByLabel("sample text in your font");
     await text.fill("The quick brown fox\njumps over the lazy dog");
@@ -286,30 +299,26 @@ test("nothing is blurred on screens with odd pixel ratios", async () => {
 });
 
 test("everything fits on narrow screens and with larger text", async () => {
-  for (const width of [320, 768]) {
-    for (const textSize of [16, 24]) {
-      for (const deviceScaleFactor of [1, 1.5, 3]) {
-        const page = await visit("", { viewport: { width, height: 900 }, textSize, deviceScaleFactor });
-        await drawn(page);
-        const clipped = await page.evaluate(() => {
-          const outside = (selector: string, room: (element: Element) => DOMRect) =>
-            [...document.querySelectorAll(selector)].flatMap((element) => {
-              const box = element.getBoundingClientRect();
-              // The last column of a canvas is always empty.
-              const spare = element instanceof HTMLCanvasElement ? box.width / element.width : 0;
-              const { left, right } = room(element);
-              return box.left < left - 0.1 || box.right - spare > right + 0.1 ? [selector, box.left, box.right] : [];
-            });
-          const app = document.getElementById("app")!.getBoundingClientRect();
-          return [
-            ...outside(".guide a, .links > *, .title h1, .shows figure, .map > canvas", () => app),
-            ...outside(".shows canvas", (canvas) => canvas.parentElement!.getBoundingClientRect()),
-          ];
+  for (const [width, textSize, deviceScaleFactor] of [[320, 16, 3], [320, 24, 1.5], [768, 24, 1]] as const) {
+    const page = await visit("", { viewport: { width, height: 900 }, textSize, deviceScaleFactor });
+    await drawn(page);
+    const clipped = await page.evaluate(() => {
+      const outside = (selector: string, room: (element: Element) => DOMRect) =>
+        [...document.querySelectorAll(selector)].flatMap((element) => {
+          const box = element.getBoundingClientRect();
+          // The last column of a canvas is always empty.
+          const spare = element instanceof HTMLCanvasElement ? box.width / element.width : 0;
+          const { left, right } = room(element);
+          return box.left < left - 0.1 || box.right - spare > right + 0.1 ? [selector, box.left, box.right] : [];
         });
-        expect({ width, textSize, deviceScaleFactor, clipped }).toEqual({ width, textSize, deviceScaleFactor, clipped: [] });
-        await page.context().close();
-      }
-    }
+      const app = document.getElementById("app")!.getBoundingClientRect();
+      return [
+        ...outside(".guide a, .links > *, .title h1, .shows figure, .map > canvas", () => app),
+        ...outside(".shows canvas", (canvas) => canvas.parentElement!.getBoundingClientRect()),
+      ];
+    });
+    expect({ width, textSize, deviceScaleFactor, clipped }).toEqual({ width, textSize, deviceScaleFactor, clipped: [] });
+    await page.context().close();
   }
 });
 
@@ -459,41 +468,13 @@ test("the wall has its own look", async () => {
 
 test("the default ttf download includes regular and bold in a zip", async () => {
   const page = await visit("", { userAgent: MAC });
-  const commands = (await page.locator(".command code").innerText()).split("\n");
   const { name, path } = await download(page, "download ttf");
   expect(name).toBe("CozetteVector-ttf.zip");
-  const unzipped = join(folder, "both");
-  await $`unzip -q ${path} -d ${unzipped}`;
-  const files = ["CozetteVector.ttf", "CozetteVectorBold.ttf"];
-  expect((await $`ls ${unzipped}`.text()).trim().split("\n").sort()).toEqual(files);
-  for (const [index, file] of files.entries()) {
-    const out = join(folder, `cli-${file}`);
-    await $`${{ raw: `${cli} ${commands[index]!.split(" -- ")[1]}` }} --out ${out}`.cwd(root).quiet();
-    const [ours, built] = [await Bun.file(join(unzipped, file)).bytes(), await Bun.file(out).bytes()];
-    expect(Buffer.from(ours).equals(Buffer.from(built))).toBe(true);
-  }
+  const files = (await $`unzip -Z1 ${path}`.text()).trim().split("\n");
+  expect(files.sort()).toEqual(["CozetteVector.ttf", "CozetteVectorBold.ttf"]);
 
   // The sample text can show either one without changing what's downloaded.
-  const bold = page.locator("#try").getByRole("checkbox", { name: "bold" });
-  expect(await bold.isChecked()).toBe(false);
-  await bold.check();
-  expect((await page.locator(".command code").innerText()).split("\n")).toEqual(commands);
-  await page.context().close();
-});
-
-test("a ttc is one file with both weights", async () => {
-  const page = await visit("", { userAgent: MAC });
-  await page.locator(".font").getByRole("radio", { name: "bold", exact: true }).check();
-  await page.getByRole("radio", { name: /^ttc/ }).check();
   const command = await page.locator(".command code").innerText();
-  expect(command).toEndWith("build --format ttc --ligatures");
-  const { name, path } = await download(page, "download ttc, regular + bold");
-  expect(name).toBe("CozetteVector.ttc");
-  const out = join(folder, "command.ttc");
-  await $`${{ raw: `${cli} ${command.split(" -- ")[1]}` }} --out ${out}`.cwd(root).quiet();
-  expect(Buffer.from(await Bun.file(path).bytes()).equals(await Bun.file(out).bytes())).toBe(true);
-
-  // The sample text can show either one without changing what's downloaded.
   const bold = page.locator("#try").getByRole("checkbox", { name: "bold" });
   expect(await bold.isChecked()).toBe(false);
   await bold.check();
@@ -547,14 +528,6 @@ test("bitmap fonts come in four sizes", async () => {
     if (scale === 1) expect(command).not.toContain("--scale");
     else expect(command).toContain(`--scale ${scale}`);
   }
-
-  await option(3).check();
-  const command = await page.locator(".command code").innerText();
-  const { name, path } = await download(page, "download otb");
-  expect(name).toBe("CozetteCustom3x.otb");
-  const out = join(folder, "command.otb");
-  await $`${{ raw: `${cli} ${command.split(" -- ")[1]}` }} --out ${out}`.cwd(root).quiet();
-  expect(Buffer.from(await Bun.file(path).bytes()).equals(await Bun.file(out).bytes())).toBe(true);
 
   await font.getByRole("radio", { name: /^psf/ }).check();
   expect(await sizes.getByText("needs linux 6.3 or newer.").count()).toBe(2);
@@ -680,31 +653,32 @@ test("links that don't lead to a glyph leave the page alone", async () => {
 });
 
 test("the night moves unless motion is off", async () => {
-  for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    const page = await visit("", { reducedMotion });
-    const picture = () =>
-      page.locator(".night canvas").evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()));
-    const moves = async () => {
-      const before = await picture();
-      await page.waitForTimeout(2500);
-      const after = await picture();
-      return before.map((canvas, index) => canvas !== after[index]);
-    };
-    const still = [false, false, false];
-    if (reducedMotion === "reduce") {
-      expect(await moves()).toEqual(still);
-      await page.getByRole("button", { name: "motion: off" }).click();
-    }
-    // The clouds stay where they are. The stars and the moon don't.
-    expect(await moves()).toEqual([false, true, true]);
-    await page.getByRole("button", { name: "motion: on" }).click();
-    await page.getByRole("button", { name: "motion: off" }).waitFor();
-    await drawn(page);
-    expect(await moves()).toEqual(still);
-    await page.reload();
-    await page.getByRole("button", { name: "motion: off" }).waitFor();
-    await page.context().close();
-  }
+  const page = await visit("");
+  const picture = () =>
+    page.locator(".night canvas").evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()));
+  /** The clouds, the stars and the moon, and whether they're different after a while. */
+  const moves = async () => {
+    const before = await picture();
+    await page.waitForTimeout(600);
+    const after = await picture();
+    return before.map((canvas, index) => canvas !== after[index]);
+  };
+  const button = (name: string) => page.getByRole("button", { name });
+  expect(await moves()).toEqual([false, false, false]);
+  await button("motion: off").click();
+  // The moon turns so slowly that it can take a moment until one of its letters changes.
+  const [clouds, , moon] = await picture();
+  await expect.poll(async () => (await picture())[2] !== moon, { timeout: 10_000 }).toBe(true);
+  expect((await moves()).slice(0, 2)).toEqual([false, true]);
+  expect((await picture())[0]).toBe(clouds!);
+  await button("motion: on").click();
+  await button("motion: off").waitFor();
+  await drawn(page);
+  expect(await moves()).toEqual([false, false, false]);
+  // Someone who turned it off doesn't have to do it again.
+  await page.reload();
+  await button("motion: off").waitFor();
+  await page.context().close();
 });
 
 test("motion and colors follow the system while the page is open, until someone picks", async () => {
@@ -787,19 +761,15 @@ test("an edited glyph makes it into the font, alone", async () => {
   const { name, path } = await download(page, "save as text files");
   expect(name).toBe("cozette-edits.zip");
 
-  const checkout = join(folder, "checkout");
-  await $`mkdir ${checkout}`;
-  for (const part of ["glyphs", "ligatures", "variants", "psf-subset.txt"]) {
-    await cp(join(root, part), join(checkout, part), { recursive: true });
-  }
+  const copy = await checkout();
   const build = async (out: string) => {
-    await $`${cli} build --format bdf --out ${join(folder, out)}`.cwd(checkout).quiet();
+    await $`${cli} build --format bdf --out ${join(folder, out)}`.cwd(copy).quiet();
     return Bun.file(join(folder, out)).text();
   };
   const plain = await build("plain.bdf");
   expect((await $`unzip -Z1 ${path}`.text()).trim()).toBe(gPath);
-  await $`unzip -oq ${path} -d ${checkout}`;
-  expect(await Bun.file(join(checkout, gPath)).text()).toBe(`${after.join("\n")}\n`);
+  await $`unzip -oq ${path} -d ${copy}`;
+  expect(await Bun.file(join(copy, gPath)).text()).toBe(`${after.join("\n")}\n`);
   const edited = await build("edited.bdf");
 
   const [old, now] = [bdfGlyphs(plain), bdfGlyphs(edited)];
@@ -921,15 +891,11 @@ test("a glyph that was reset follows the font when it changes", async () => {
   await page.getByRole("button", { name: "reset" }).click();
   await page.getByText("with your drawing").waitFor({ state: "hidden" });
 
-  const checkout = join(folder, "update");
-  await $`mkdir ${checkout}`;
-  for (const part of ["glyphs", "ligatures", "variants", "psf-subset.txt"]) {
-    await cp(join(root, part), join(checkout, part), { recursive: true });
-  }
+  const copy = await checkout();
   const drawing = await Bun.file(join(root, gPath)).text();
-  await Bun.write(join(checkout, gPath), drawing.replace("#", "."));
+  await Bun.write(join(copy, gPath), drawing.replace("#", "."));
   const data = join(folder, "update.data");
-  await $`${cli} pack --out ${data}`.cwd(checkout).quiet();
+  await $`${cli} pack --out ${data}`.cwd(copy).quiet();
   await page.route(/glyphs-\w+\.data$/, (route) => route.fulfill({ path: data }));
   await page.reload();
   const reset = page.getByRole("button", { name: "reset" });

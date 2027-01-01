@@ -99,3 +99,42 @@ fn verify(
         }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use cozette_core::Glyph;
+
+    use super::*;
+
+    /// Many tables can be empty or start in an unusual place then.
+    #[test]
+    fn a_font_can_have_a_single_character() {
+        let glyph = |advance, ink: &[_]| Glyph::from_pixels(advance, ink).unwrap();
+        let glyphs = GlyphSet {
+            base: [
+                (0x20, glyph(6, &[])),
+                (0x2500, glyph(6, &[(0, 3), (5, 3)])),
+                (0x1F600, glyph(12, &[(1, 0), (10, 7)])),
+            ]
+            .into(),
+            ..GlyphSet::default()
+        };
+        for format in Format::ALL {
+            for codepoint in [0x20, 0x2500, 0x1F600] {
+                // Too wide for a console.
+                if format == Format::Psf && codepoint == 0x1F600 {
+                    continue;
+                }
+                let subset = PsfSubset::parse(&format!("{codepoint:04X}")).unwrap();
+                let json = format!(
+                    r#"{{"format":"{}","ranges":[[{codepoint},{codepoint}]]}}"#,
+                    format.extension()
+                );
+                let recipe = Recipe::parse(&json).unwrap();
+                let bytes = recipe.build(&glyphs, &subset).unwrap();
+                let problems = verify(&recipe, &bytes, &glyphs, &subset).unwrap();
+                assert!(problems.is_empty(), "{json}: {}", problems[0]);
+            }
+        }
+    }
+}
