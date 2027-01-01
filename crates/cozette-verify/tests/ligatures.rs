@@ -38,7 +38,7 @@ fn verify(format: Format, bytes: &[u8], expected: &Font) -> Vec<Problem> {
         Format::Ttf => verify_ttf(bytes, expected),
         Format::Otf => verify_otf(bytes, expected),
         Format::Woff2 => verify_woff2(bytes, expected),
-        Format::Bdf | Format::Psf | Format::Ttc => unreachable!(),
+        Format::Bdf | Format::Psf | Format::Flf | Format::Ttc => unreachable!(),
     }
 }
 
@@ -53,13 +53,13 @@ fn every_ligature_works_in_every_format_and_style() {
     let set = drawings();
     assert!(set.ligatures.contains_key(&vec![0x2D, 0x3E]));
     for format in FORMATS {
-        for (bold, doubled) in [(false, false), (true, false), (false, true), (true, true)] {
-            if doubled && format.is_vector() {
+        for (bold, scale) in [(false, 1), (true, 1), (false, 2), (true, 2), (true, 3)] {
+            if scale != 1 && format.is_vector() {
                 continue;
             }
             let recipe = Recipe {
                 bold,
-                doubled,
+                scale,
                 ..recipe(format)
             };
             let (bytes, expected) = build(&recipe, &set);

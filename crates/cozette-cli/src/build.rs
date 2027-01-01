@@ -35,7 +35,7 @@ pub struct Args {
         ArgGroup::new("details")
             .multiple(true)
             .args([
-                "family", "bold", "double", "alternates", "ligatures", "ranges", "no_emoji",
+                "family", "bold", "scale", "alternates", "ligatures", "ranges", "no_emoji",
                 "no_icons",
             ])
             .conflicts_with_all(["all", "recipe"])
@@ -51,13 +51,15 @@ struct Flags {
     /// Make every stroke a pixel thicker. Not for psf, and ttc always has both weights.
     #[arg(long)]
     bold: bool,
-    /// Draw every pixel as a 2x2 block, for high resolution screens. Only for otb, bdf and psf.
-    #[arg(long)]
-    double: bool,
+    /// Draw every pixel as a block of N by N, for high resolution screens. Goes up to 9, and only
+    /// works for otb, bdf, psf and flf. Above 2, psf needs Linux 6.3 and kbd 2.6 or newer. At even
+    /// scales, flf works in terminal fonts without octants.
+    #[arg(long, value_name = "N", default_value_t = 1)]
+    scale: u32,
     /// Take glyphs from a folder in `variants`. Can be repeated.
     #[arg(long = "alternate", value_name = "NAME")]
     alternates: Vec<String>,
-    /// Draw `->`, `=>`, `!=`, `<=` and `>=` as one shape. Not for bdf and psf.
+    /// Draw `->`, `=>`, `!=`, `<=` and `>=` as one shape. Not for bdf, psf and flf.
     #[arg(long)]
     ligatures: bool,
     /// Only keep these characters, as hex codepoints: `0000-024F,2500-257F`.
@@ -115,7 +117,7 @@ impl Flags {
             format: self.format?,
             family: self.family,
             bold: self.bold,
-            doubled: self.double,
+            scale: self.scale,
             alternates: self.alternates,
             ligatures: self.ligatures,
             ranges: self.ranges.map(|Ranges(ranges)| ranges),
@@ -184,6 +186,9 @@ mod tests {
             &["--recipe", "a.json", "--format", "otb"],
             &["--recipe", "a.json", "--no-emoji"],
             &["--all", "--ligatures"],
+            &["--all", "--scale", "2"],
+            &["--recipe", "a.json", "--scale", "2"],
+            &["--format", "otb", "--scale", "1.5"],
             &["--format", "exe"],
         ] {
             assert!(parse(mixed).is_err(), "{mixed:?}");
@@ -193,7 +198,7 @@ mod tests {
     #[test]
     fn a_recipes_own_command_means_the_same_recipe() {
         let recipe = Recipe::parse(
-            r#"{"format":"woff2","family":"-My Font","bold":true,"doubled":true,
+            r#"{"format":"woff2","family":"-My Font","bold":true,"scale":3,
                 "alternates":["a","b"],"ligatures":true,"ranges":[[0,591],[9472,9599]],"emoji":false,"icons":false}"#,
         )
         .unwrap();

@@ -2,6 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { Edit, Format, Recipe } from "../builder.ts";
 import { Copy, save, sizeOf } from "./controls.tsx";
 import { useFont } from "./font.ts";
+import { LINE } from "./glyph.ts";
 import { Pix } from "./Pix.tsx";
 import { Print } from "./Print.tsx";
 import { emptyRange, writeRanges } from "./ranges.ts";
@@ -19,6 +20,7 @@ const NEXT: Record<Format, string> = {
   psf: "load it with setfont.",
   bdf: "add its folder to your x11 font path.",
   woff2: "load it with @font-face.",
+  flf: "run figlet -C utf8 -f with the path to the font.",
 };
 
 const PACKAGES: [system: string, command: string][] = [
@@ -76,7 +78,7 @@ export function Download({ making }: { making: Making }) {
   return (
     <div class="result">
       {faces.map(({ bold, lookup, ligatures }) => (
-        <Print key={bold} content={sample} scale={settings.doubled ? 2 : 1} lookup={lookup} ligatures={ligatures} />
+        <Print key={bold} content={sample} scale={settings.scale} lookup={lookup} ligatures={ligatures} />
       ))}
       <label class="field">
         <span>name</span>
@@ -103,7 +105,7 @@ export function Download({ making }: { making: Making }) {
             .{" "}
           </>
         )}
-        {zipped ? "unzip first. " : ""}{NEXT[settings.format]}{settings.format === "otb" && `${settings.doubled ? 26 : 13} px.`}
+        {zipped ? "unzip first. " : ""}{NEXT[settings.format]}{settings.format === "otb" && `${settings.scale * LINE} px.`}
       </p>
       <p role="status">{current?.saved}</p>
       {trouble ? <p class="error" role="alert">{trouble}</p> : (

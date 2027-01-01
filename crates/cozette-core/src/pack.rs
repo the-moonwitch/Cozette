@@ -137,7 +137,7 @@ fn write_glyph(out: &mut String, glyph: &Glyph) {
         if index > 0 {
             out.push(',');
         }
-        out.push_str(&format!("{bits:08X}")[..digits]);
+        out.push_str(&format!("{bits:032X}")[..digits]);
     }
 }
 

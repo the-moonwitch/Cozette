@@ -189,7 +189,7 @@ mod tests {
             let font = font(&[('q', &[(0, 9), outside])]);
             let error = write(&font, &plain).unwrap_err();
             assert!(error.contains("U+0071"), "{error}");
-            assert!(write(&font.doubled(), &plain).is_err());
+            assert!(write(&font.scaled(2), &plain).is_err());
 
             let psf = write(&font, &marked).unwrap();
             let mut cell = [0; 13];

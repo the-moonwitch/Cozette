@@ -28,11 +28,17 @@ pub struct Glyph {
     top: i8,
     width: u8,
     /// Top to bottom; the leftmost pixel is the most significant bit.
-    rows: Vec<u32>,
+    rows: Vec<u128>,
 }
 
+/// The bit for the leftmost pixel of a row.
+pub(crate) const LEFTMOST: u128 = 1 << (u128::BITS - 1);
+
 impl Glyph {
-    pub const MAX_WIDTH: usize = u32::BITS as usize;
+    /// The widest ink a drawing can have.
+    pub const MAX_WIDTH: usize = 32;
+    /// The widest ink there's room for once a drawing is scaled.
+    pub const MAX_SCALED_WIDTH: usize = u128::BITS as usize;
 
     /// Builds a glyph from ink pixels in any order. Returns `None` if the ink is wider than
     /// [`Self::MAX_WIDTH`] or a coordinate doesn't fit the model.
@@ -58,9 +64,9 @@ impl Glyph {
         if width > Self::MAX_WIDTH {
             return None;
         }
-        let mut rows = vec![0u32; (top - bottom) as usize + 1];
+        let mut rows = vec![0; (top - bottom) as usize + 1];
         for &(x, y) in pixels {
-            rows[(top - y) as usize] |= 1 << (31 - (x - left));
+            rows[(top - y) as usize] |= LEFTMOST >> (x - left);
         }
         Some(Self {
             advance,
@@ -94,7 +100,7 @@ impl Glyph {
     }
 
     /// Ink rows, top to bottom, with the leftmost pixel in the most significant bit.
-    pub fn rows(&self) -> &[u32] {
+    pub fn rows(&self) -> &[u128] {
         &self.rows
     }
 
@@ -102,24 +108,33 @@ impl Glyph {
         self.rows.is_empty()
     }
 
-    /// Every pixel becomes a 2x2 block. Ink must be at most 16 pixels wide.
-    pub fn doubled(&self) -> Self {
-        let spread = |bits: u32| {
-            (0..16)
-                .filter(|x| bits & (1 << (31 - x)) != 0)
-                .fold(0, |out, x| out | 0b11 << (30 - 2 * x))
+    /// Every pixel becomes a block of `scale` by `scale`. The result has to fit the model: ink at
+    /// most [`Self::MAX_SCALED_WIDTH`] wide, and coordinates in an `i8`.
+    pub fn scaled(&self, scale: u8) -> Self {
+        let width = usize::from(self.width) * usize::from(scale);
+        assert!(
+            scale > 0 && width <= Self::MAX_SCALED_WIDTH,
+            "ink too wide to scale"
+        );
+        let block = u128::MAX << (u128::BITS - u32::from(scale).min(u128::BITS));
+        let spread = |bits: u128| {
+            (0..u32::from(self.width))
+                .filter(|&x| bits & (LEFTMOST >> x) != 0)
+                .fold(0, |out, x| out | block >> (x * u32::from(scale)))
         };
-        assert!(self.width <= 16, "ink too wide to double");
+        let side = scale.cast_signed();
         Self {
-            advance: self.advance * 2,
-            left: self.left * 2,
-            // The top source row covers two rows, the upper of which is the new top.
-            top: if self.is_blank() { 0 } else { self.top * 2 + 1 },
-            width: self.width * 2,
-            rows: self
-                .rows
-                .iter()
-                .flat_map(|&bits| [spread(bits); 2])
+            advance: self.advance * scale,
+            left: self.left * side,
+            // The top source row covers several rows, and the highest of those is the new top.
+            top: if self.is_blank() {
+                0
+            } else {
+                self.top * side + (side - 1)
+            },
+            width: width as u8,
+            rows: (self.rows.iter())
+                .flat_map(|&bits| std::iter::repeat_n(spread(bits), scale.into()))
                 .collect(),
         }
     }
@@ -129,7 +144,10 @@ impl Glyph {
         if self.is_blank() {
             return self.clone();
         }
-        assert!(self.width < 32, "ink too wide to embolden");
+        assert!(
+            usize::from(self.width) < Self::MAX_WIDTH,
+            "ink too wide to embolden"
+        );
         Self {
             width: self.width + 1,
             rows: self.rows.iter().map(|&bits| bits | bits >> 1).collect(),
@@ -160,7 +178,7 @@ impl Glyph {
     pub fn pixels(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
         self.rows.iter().enumerate().flat_map(move |(r, &bits)| {
             (0..i32::from(self.width))
-                .filter(move |x| bits & (1 << (31 - x)) != 0)
+                .filter(move |x| bits & (LEFTMOST >> x) != 0)
                 .map(move |x| (i32::from(self.left) + x, i32::from(self.top) - r as i32))
         })
     }
@@ -188,20 +206,34 @@ mod tests {
     fn transforms_match_their_pixel_definitions() {
         let ink = [(-1, -3), (0, 0), (5, 9)];
         let glyph = Glyph::from_pixels(6, &ink).unwrap();
-        let doubled: Vec<_> = ink
-            .iter()
-            .flat_map(|&(x, y)| {
-                [(0, 0), (0, 1), (1, 0), (1, 1)].map(|(i, j)| (2 * x + i, 2 * y + j))
-            })
-            .collect();
-        assert_eq!(glyph.doubled(), Glyph::from_pixels(12, &doubled).unwrap());
+        for scale in 1..=10 {
+            let side = i32::from(scale);
+            let mut blocks: Vec<_> = ink
+                .iter()
+                .flat_map(|&(x, y)| {
+                    (0..side * side).map(move |i| (side * x + i % side, side * y + i / side))
+                })
+                .collect();
+            let scaled = glyph.scaled(scale);
+            let mut pixels: Vec<_> = scaled.pixels().collect();
+            blocks.sort();
+            pixels.sort();
+            assert_eq!(pixels, blocks);
+            assert_eq!(scaled.advance(), 6 * scale);
+            assert_eq!(i32::from(scaled.left()), -side);
+            assert_eq!(i32::from(scaled.top()), 10 * side - 1);
+            assert_eq!(
+                (scaled.width(), scaled.height()),
+                (7 * scale, 13 * side as usize)
+            );
+        }
         let bold: Vec<_> = ink
             .iter()
             .flat_map(|&(x, y)| [(x, y), (x + 1, y)])
             .collect();
         assert_eq!(glyph.emboldened(), Glyph::from_pixels(6, &bold).unwrap());
         let blank = Glyph::from_pixels(6, &[]).unwrap();
-        assert_eq!(blank.doubled(), Glyph::from_pixels(12, &[]).unwrap());
+        assert_eq!(blank.scaled(3), Glyph::from_pixels(18, &[]).unwrap());
     }
 
     #[test]

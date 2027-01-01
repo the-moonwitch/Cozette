@@ -12,8 +12,8 @@ fn recipes() -> impl Iterator<Item = Recipe> {
     const BITMAP: [Format; 3] = [Format::Otb, Format::Bdf, Format::Psf];
     const VECTOR: [Format; 3] = [Format::Ttf, Format::Otf, Format::Woff2];
 
-    let doubled = BITMAP.map(|format| Recipe {
-        doubled: true,
+    let large = BITMAP.map(|format| Recipe {
+        scale: 2,
         ..Recipe::new(format)
     });
     let bold = VECTOR.map(|format| Recipe {
@@ -21,7 +21,7 @@ fn recipes() -> impl Iterator<Item = Recipe> {
         ..Recipe::new(format)
     });
     let plain = |formats: [Format; 3]| formats.map(Recipe::new);
-    (plain(BITMAP).into_iter().chain(doubled)).chain(plain(VECTOR).into_iter().chain(bold))
+    (plain(BITMAP).into_iter().chain(large)).chain(plain(VECTOR).into_iter().chain(bold))
 }
 
 pub fn build_all(glyphs: &GlyphSet, subset: &PsfSubset, out: &Path) -> Result<(), String> {
@@ -93,6 +93,7 @@ fn verify(
         Format::Ttc => cozette_verify::verify_ttc(bytes, &fonts),
         Format::Otf => cozette_verify::verify_otf(bytes, expected),
         Format::Woff2 => cozette_verify::verify_woff2(bytes, expected),
+        Format::Flf => cozette_verify::verify_flf(bytes, expected),
         Format::Psf => {
             cozette_verify::verify_psf(bytes, expected, subset.codepoints(), subset.clipped())
         }

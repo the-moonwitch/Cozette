@@ -82,7 +82,9 @@ impl From<&Glyph> for Drawing {
             left: glyph.left().into(),
             top: glyph.top().into(),
             width: glyph.width().into(),
-            rows: glyph.rows().to_vec(),
+            rows: (glyph.rows().iter())
+                .map(|bits| (bits >> (u128::BITS - u32::BITS)) as u32)
+                .collect(),
         }
     }
 }

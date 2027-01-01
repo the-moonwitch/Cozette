@@ -3,7 +3,7 @@
 import { Wasm } from "./wasm.ts";
 import type { FromWorker, ToWorker } from "./worker.ts";
 
-export type Format = "otb" | "bdf" | "psf" | "ttf" | "ttc" | "otf" | "woff2";
+export type Format = "otb" | "bdf" | "psf" | "ttf" | "ttc" | "otf" | "woff2" | "flf";
 
 /** One font file. What's left out is the way a release has it. */
 export interface Recipe {
@@ -11,9 +11,10 @@ export interface Recipe {
   family?: string;
   /** Not for psf, and ttc always has both weights. */
   bold?: boolean;
-  doubled?: boolean;
+  /** Every pixel becomes a block of this many by this many. Only for otb, bdf, psf and flf, up to 9. */
+  scale?: number;
   alternates?: string[];
-  /** Not for bdf and psf. */
+  /** Not for bdf, psf and flf. */
   ligatures?: boolean;
   /** Inclusive. */
   ranges?: [number, number][];

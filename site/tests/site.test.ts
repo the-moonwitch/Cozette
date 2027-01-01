@@ -506,7 +506,7 @@ test("only what a format can do is on offer, and the rest comes back later", asy
   const font = page.locator(".font");
   const pick = (format: string) => font.getByRole("radio", { name: new RegExp(`^${format}`) }).check();
   await font.getByRole("radio", { name: "bold", exact: true }).check();
-  await font.getByRole("radio", { name: "26 px" }).check();
+  await font.getByRole("radio", { name: "39 px" }).check();
   const command = await page.locator(".command code").innerText();
   const groups = { weight: true, ligatures: true, size: true };
   for (const [format, shown] of Object.entries({
@@ -517,15 +517,47 @@ test("only what a format can do is on offer, and the rest comes back later", asy
     psf: { ...groups, weight: false, ligatures: false },
     bdf: { ...groups, ligatures: false },
     woff2: { ...groups, size: false },
+    flf: { ...groups, ligatures: false },
   })) {
     await pick(format);
     for (const [name, there] of Object.entries(shown)) {
       expect({ format, name, there: (await font.getByRole("group", { name, exact: true }).count()) > 0 }).toEqual({ format, name, there });
     }
-    expect((await page.locator(".command code").innerText()).includes("--double")).toBe(shown.size);
+    expect((await page.locator(".command code").innerText()).includes("--scale 3")).toBe(shown.size);
   }
   await pick("otb");
   expect(await page.locator(".command code").innerText()).toBe(command);
+  await page.context().close();
+});
+
+test("bitmap fonts come in four sizes", async () => {
+  const page = await visit("", { userAgent: MAC });
+  const font = page.locator(".font");
+  await font.getByRole("radio", { name: /^otb/ }).check();
+  await font.getByRole("radio", { name: "regular", exact: true }).check();
+  const sizes = font.getByRole("group", { name: "size", exact: true });
+  const option = (scale: number) => sizes.getByRole("radio", { name: `${13 * scale} px` });
+  expect(await sizes.getByRole("radio").count()).toBe(4);
+  expect(await option(1).isChecked()).toBe(true);
+  for (const [scale, height] of [[4, "52"], [3, "39"], [2, "26"], [1, "13"]] as const) {
+    await option(scale).check();
+    await sizes.getByText(`${scale}x, ${6 * scale} × ${height} px cells.`, { exact: true }).waitFor();
+    await font.getByText(`font size to ${height} px.`).waitFor();
+    const command = await page.locator(".command code").innerText();
+    if (scale === 1) expect(command).not.toContain("--scale");
+    else expect(command).toContain(`--scale ${scale}`);
+  }
+
+  await option(3).check();
+  const command = await page.locator(".command code").innerText();
+  const { name, path } = await download(page, "download otb");
+  expect(name).toBe("CozetteCustom3x.otb");
+  const out = join(folder, "command.otb");
+  await $`${{ raw: `${cli} ${command.split(" -- ")[1]}` }} --out ${out}`.cwd(root).quiet();
+  expect(Buffer.from(await Bun.file(path).bytes()).equals(await Bun.file(out).bytes())).toBe(true);
+
+  await font.getByRole("radio", { name: /^psf/ }).check();
+  expect(await sizes.getByText("needs linux 6.3 or newer.").count()).toBe(2);
   await page.context().close();
 });
 

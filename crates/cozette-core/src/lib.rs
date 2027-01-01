@@ -13,6 +13,7 @@ mod bdf;
 mod common;
 #[cfg(test)]
 mod drawings;
+mod flf;
 mod opentype;
 
 pub use font::Font;

@@ -5,6 +5,7 @@
 //! to be checked.
 
 mod bdf;
+mod flf;
 mod ligature;
 mod outline;
 mod psf;
@@ -16,6 +17,7 @@ use std::{collections::BTreeMap, fmt};
 use cozette_core::Glyph;
 
 pub use bdf::verify_bdf;
+pub use flf::verify_flf;
 pub use psf::verify_psf;
 pub use sfnt::{verify_otb, verify_otf, verify_ttc, verify_ttf, verify_woff2};
 

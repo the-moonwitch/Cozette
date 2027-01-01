@@ -1,4 +1,4 @@
-use crate::Glyph;
+use crate::{Glyph, glyph::LEFTMOST};
 
 /// Corners of a closed polygon. The last one connects back to the first.
 pub type Contour = Vec<(i16, i16)>;
@@ -20,7 +20,7 @@ pub fn trace(glyph: &Glyph) -> Vec<Contour> {
     let bottom = i16::from(glyph.top()) + 1 - height as i16;
     // `y` counts up from the lowest ink row here.
     let ink = |x: usize, y: usize| {
-        x < width && y < height && glyph.rows()[height - 1 - y] & (1 << (31 - x)) != 0
+        x < width && y < height && glyph.rows()[height - 1 - y] & (LEFTMOST >> x) != 0
     };
 
     // Which directions the outline leaves each grid point in, as a bit set.
@@ -106,7 +106,7 @@ mod tests {
         Glyph::from_pixels(6, &pixels).unwrap()
     }
 
-    fn doubled_area(contour: &Contour) -> i32 {
+    fn twice_the_area(contour: &Contour) -> i32 {
         let next = contour.iter().cycle().skip(1);
         let cross = |(&(x0, y0), &(x1, y1)): (&(i16, i16), &(i16, i16))| {
             i32::from(x0) * i32::from(y1) - i32::from(x1) * i32::from(y0)
@@ -161,7 +161,7 @@ mod tests {
         check(&ring, &contours);
         assert_eq!(contours[0], [(0, 0), (3, 0), (3, 3), (0, 3)]);
         assert_eq!(contours[1], [(1, 1), (1, 2), (2, 2), (2, 1)]);
-        let areas: Vec<_> = contours.iter().map(doubled_area).collect();
+        let areas: Vec<_> = contours.iter().map(twice_the_area).collect();
         assert_eq!(areas, [18, -2]);
     }
 
@@ -186,7 +186,7 @@ mod tests {
             let ring = glyph(0, 0, &rows);
             let contours = trace(&ring);
             check(&ring, &contours);
-            let mut areas: Vec<_> = contours.iter().map(doubled_area).collect();
+            let mut areas: Vec<_> = contours.iter().map(twice_the_area).collect();
             areas.sort();
             assert_eq!(areas, [-2, 16], "{rows:?}");
         }

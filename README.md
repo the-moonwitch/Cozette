@@ -154,19 +154,38 @@ to Luflosi, who brought up flipping the `allow_bitmapped_fonts` flag in
   <img src="./img/styles.png" width="516" alt="The same text in regular, in bold, with ligatures, and with a crossed seven, slashed zero, empty zero and double-story a and g">
 </picture></p>
 
-You can build Cozette with ligatures or other shapes for 7, 0, a and g, in bold, or with only
-the characters you need. Install [Rust] 1.100 or newer, clone this repo and run one of these:
+You can build Cozette with ligatures or other shapes for 7, 0, a and g, in bold, bigger, or with
+only the characters you need. Install [Rust] 1.100 or newer, clone this repo and run one of these:
 
 ```console
 $ cargo run --release -- build --format otb --alternate crossed-seven --alternate slashed-zero
 $ cargo run --release -- build --format ttf --ligatures
 $ cargo run --release -- build --format ttc
+$ cargo run --release -- build --format otb --scale 3
+$ cargo run --release -- build --format flf
 $ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
 ```
 
 The alternates are `crossed-seven`, `slashed-zero`, `empty-zero` and `double-story`.
 The `.ttc` has regular and bold in one file. The last command makes a small web font with
 only the Unicode ranges you list. `cargo run --release -- build --help` shows all the options.
+
+`--scale 3` turns every pixel into a 3x3 block. The font is called Cozette3x, its file is
+`cozette_3x.otb`, and it looks sharp at 39px. `.otb`, `.bdf`, `.psf` and
+`.flf` go up to 9. A `.psf` with a scale above 2 needs Linux 6.3 and kbd 2.6 or newer.
+
+`--format flf` makes `cozette.flf`, a font for [FIGlet] and [TOIlet]. They print text as big
+letters made of smaller characters:
+
+```console
+$ figlet -f ./cozette.flf -C utf8 "Hello, Cozette!"
+$ toilet -d . -f cozette "Hello, Cozette!"
+```
+
+`-C utf8` is for everything that isn't plain ASCII. The letters are made of octants, which are
+new in Unicode 16. Cozette has them, and some terminals draw them without a font. If you see
+boxes or question marks instead, add `--scale 2`. `cozette_hidpi.flf` has bigger letters and only
+uses `▀`, `▄` and `█`.
 
 In versions before 3.0.0, the crossed seven was a separate download.
 
@@ -220,7 +239,8 @@ GitHub and what the other commands do.
 # Recommended alternatives
 
 Cozette is, intentionally, a very small font. If neither the base nor the
-[HiDpi](#which-file-do-i-need) version fit your needs, you might want to look at some
+[HiDpi](#which-file-do-i-need) version fit your needs, you can
+[build a bigger one](#your-own-cozette). You might also want to look at some
 other bitmap fonts with extra glyphs. A couple of my favorites are
 [Tamzen](https://github.com/sunaku/tamzen-font/)
 and [Envypn](https://github.com/Sorixelle/envypn-powerline). You might also
@@ -274,6 +294,8 @@ Cozette was drawn in [FontForge] for its first six years, and its builds used [b
 [rust]: https://rustup.rs/
 [mise]: https://mise.jdx.dev/
 [bun]: https://bun.sh/
+[figlet]: http://www.figlet.org
+[toilet]: http://caca.zoy.org/wiki/toilet
 [mit]: ./LICENSE
 [ym1234]: https://github.com/ym1234
 [autumn]: https://github.com/auctumnus

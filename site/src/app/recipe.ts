@@ -4,7 +4,7 @@ import { changed, useDocs } from "./edits.ts";
 import { useFont } from "./font.ts";
 import { ligaturesFor, lookupFor, NO_EDITS, variantFor } from "./lookup.ts";
 import { psfCharacters } from "./psf.ts";
-import { inRanges, readRanges, tidy } from "./ranges.ts";
+import { inRanges, type Range, readRanges, tidy } from "./ranges.ts";
 import type { Ligatures, Lookup } from "./text.ts";
 
 /** Both is two files, one for each, unless the format has room for both in one. */
@@ -16,7 +16,8 @@ export interface Settings {
   /** Null until someone types one. */
   family: string | null;
   weight: Weight;
-  doubled: boolean;
+  /** How many pixels wide and high each pixel of the drawings is. */
+  scale: number;
   alternates: string[];
   ligatures: boolean;
   /** Empty is everything. Kept as typed, so a typo stays there to be fixed. */
@@ -30,7 +31,7 @@ export interface Settings {
 const TAKES_BITMAPS = /Linux|BSD|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 
 export const DEFAULTS: Settings = {
-  format: TAKES_BITMAPS ? "otb" : "ttf", family: null, weight: "both", doubled: false, alternates: [], ligatures: true,
+  format: TAKES_BITMAPS ? "otb" : "ttf", family: null, weight: "both", scale: 1, alternates: [], ligatures: true,
   ranges: "", emoji: true, icons: true, edits: true,
 };
 
@@ -38,16 +39,19 @@ export const DEFAULTS: Settings = {
 interface Choices {
   weight: boolean;
   ligatures: boolean;
-  doubled: boolean;
+  scale: boolean;
 }
+
+/** U+0000 is a box for characters that are missing. */
+const CONTROLS: Range[] = [[0x01, 0x1f], [0x7f, 0x9f]];
 
 const isVector = (format: Format) => ["ttf", "ttc", "otf", "woff2"].includes(format);
 
 const choicesFor = (format: Format): Choices => ({
   weight: format !== "psf" && format !== "ttc",
-  ligatures: format !== "psf" && format !== "bdf",
+  ligatures: isVector(format) || format === "otb",
   // Outlines have no size of their own.
-  doubled: !isVector(format),
+  scale: !isVector(format),
 });
 
 /** The settings without what doesn't apply to the format. */
@@ -58,22 +62,25 @@ function applicable(settings: Settings): Settings {
     ...settings,
     weight: choices.weight ? settings.weight : format === "ttc" ? "both" : "regular",
     ligatures: settings.ligatures && choices.ligatures,
-    doubled: settings.doubled && choices.doubled,
+    scale: choices.scale ? settings.scale : 1,
   };
 }
 
-/** The name a release has. */
-const releaseName = ({ format, doubled }: Settings) =>
-  isVector(format) ? "CozetteVector" : doubled ? "CozetteHiDpi" : "Cozette";
+/** What a font's name ends with if it's not the normal size. */
+const sizeName = (scale: number) => (scale === 1 ? "" : scale === 2 ? "HiDpi" : `${scale}x`);
+
+/** The name the builder uses if the recipe doesn't have one. */
+const defaultName = ({ format, scale }: Settings) =>
+  isVector(format) ? "CozetteVector" : `Cozette${sizeName(scale)}`;
 
 /**
  * A font that's different from the release needs its own name, or it clashes with one that's
  * installed. Bold fonts belong to the same family, and ligatures only add to it.
  */
 function suggestedName(settings: Settings, edited: boolean): string {
-  const { doubled, alternates, ranges, emoji, icons } = settings;
-  if (!doubled && !alternates.length && !ranges.trim() && emoji && icons && !edited) return "";
-  return doubled ? "Cozette Custom HiDpi" : "Cozette Custom";
+  const { scale, alternates, ranges, emoji, icons } = settings;
+  if (scale === 1 && !alternates.length && !ranges.trim() && emoji && icons && !edited) return "";
+  return `Cozette Custom ${sizeName(scale)}`.trim();
 }
 
 function familyProblem(family: string, bold: boolean): string {
@@ -87,11 +94,11 @@ export const message = (error: unknown) => (error instanceof Error ? error.messa
 
 /** One recipe for each file. */
 function recipesOf(settings: Settings, suggested: string): { recipes: Recipe[]; problem: string } {
-  const { format, weight, doubled, alternates, ligatures, emoji, icons } = settings;
+  const { format, weight, scale, alternates, ligatures, emoji, icons } = settings;
   const recipe: Recipe = { format };
   const family = settings.family?.trim() || suggested;
   if (family) recipe.family = family;
-  if (doubled) recipe.doubled = true;
+  if (scale !== 1) recipe.scale = scale;
   if (alternates.length) recipe.alternates = alternates;
   if (ligatures) recipe.ligatures = true;
   if (!emoji) recipe.emoji = false;
@@ -162,9 +169,11 @@ export function useMaking(): Making {
   const shown = sound.current[0]!;
 
   const kept = useMemo(() => {
-    const { ranges, emoji, icons } = shown;
+    const { format, ranges, emoji, icons } = shown;
     const keep = ({ codepoint, group }: GlyphInfo) =>
       (!ranges || inRanges(ranges, codepoint)) &&
+      // Figlet can't print control characters, so its fonts don't have any.
+      !(format === "flf" && inRanges(CONTROLS, codepoint)) &&
       !(group === "emoji" && emoji === false) &&
       !(group === "icons" && icons === false);
     return new Set([...font.glyphs.values()].filter(keep).map(({ codepoint }) => codepoint));
@@ -198,7 +207,7 @@ export function useMaking(): Making {
     recipes,
     problem: problem || console.error,
     suggested,
-    released: releaseName(settings),
+    released: defaultName(settings),
     drawn, edits, usable, characters, faces,
     counted: console.counted,
     face: faces[second ? faces.length - 1 : 0]!,

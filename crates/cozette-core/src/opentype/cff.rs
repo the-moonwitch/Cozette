@@ -2,7 +2,7 @@
 //! curves only needs a small part of the format.
 
 use super::{
-    sfnt::{Face, PIXEL, UNDERLINE_POSITION, UNITS_PER_EM},
+    sfnt::Face,
     trace::{Contour, trace},
 };
 use crate::{Font, common::UNDERLINE_THICKNESS, font::CELL_WIDTH};
@@ -13,7 +13,7 @@ const FIRST_CUSTOM_STRING: u16 = 391;
 const MAX_STACK: usize = 48;
 
 pub fn write(font: &Font, face: &Face) -> Vec<u8> {
-    let default_width = i16::from(CELL_WIDTH) * PIXEL;
+    let default_width = i16::from(CELL_WIDTH) * face.pixel;
     let charstrings: Vec<_> = face
         .glyphs()
         .map(|glyph| {
@@ -60,12 +60,12 @@ pub fn write(font: &Font, face: &Face) -> Vec<u8> {
         entry(&[weight.cast_signed()], &[4]);
         entry(&[1], &[12, 1]); // isFixedPitch, as in post
         // Unlike post, CFF measures to the middle of the underline.
-        let thickness = i16::from(UNDERLINE_THICKNESS) * PIXEL;
-        entry(&[UNDERLINE_POSITION - thickness / 2], &[12, 3]);
+        let thickness = i16::from(UNDERLINE_THICKNESS) * face.pixel;
+        entry(&[face.underline_position() - thickness / 2], &[12, 3]);
         entry(&[thickness], &[12, 4]);
         entry(&face.ink_box(), &[5]);
         // FontMatrix. Readers assume 1000 units per em without it, whatever head says.
-        let scale = real(&format!("{:.12}", 1.0 / f64::from(UNITS_PER_EM)));
+        let scale = real(&format!("{:.12}", 1.0 / f64::from(face.units_per_em())));
         let zero = [139];
         for part in [&scale[..], &zero, &zero, &scale, &zero, &zero] {
             dict.extend_from_slice(part);

@@ -35,7 +35,7 @@ export function TextPane({ making }: { making: Making }) {
           onContent={setContent}
           lookup={face.lookup}
           ligatures={face.ligatures}
-          scale={settings.doubled ? 2 * scale : scale}
+          scale={settings.scale * scale}
           label="sample text in your font"
         />
         <fieldset class="chips">

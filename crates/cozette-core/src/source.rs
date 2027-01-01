@@ -20,6 +20,7 @@ use std::{fs, ops::RangeInclusive, path::Path};
 use crate::{
     Glyph, GlyphSet,
     font::{ASCENT, CELL_WIDTH, DESCENT},
+    glyph::LEFTMOST,
 };
 
 /// Where the drawings are, from the repo root.
@@ -85,7 +86,7 @@ pub fn draw(glyph: &Glyph) -> String {
             if x == advance {
                 out.push(bar);
             }
-            let ink = (left..right).contains(&x) && bits & (1 << (31 - (x - left))) != 0;
+            let ink = (left..right).contains(&x) && bits & (LEFTMOST >> (x - left)) != 0;
             out.push(if ink { '#' } else { '.' });
         }
         // Without overhang the closing bar comes after the last column, and a glyph with no

@@ -40,6 +40,13 @@ pub struct Font {
     pub ligatures: BTreeMap<Vec<u32>, Vec<Glyph>>,
 }
 
+/// What X programs expect instead of the control characters from U+0001 on: the special graphics
+/// of the VT100 terminal. xterm takes its box drawing from there.
+pub const VT100_GRAPHICS: [char; 31] = [
+    '◆', '▒', '␉', '␌', '␍', '␊', '°', '±', '␤', '␋', '┘', '┐', '┌', '└', '┼', '⎺', '⎻', '─', '⎼',
+    '⎽', '├', '┤', '┴', '┬', '│', '≤', '≥', 'π', '≠', '£', '·',
+];
+
 impl Font {
     pub fn new(family: impl Into<String>, glyphs: GlyphMap) -> Self {
         Self {
@@ -51,14 +58,17 @@ impl Font {
         }
     }
 
-    pub fn doubled(&self) -> Self {
+    /// Every pixel becomes a block of `scale` by `scale`. See [`Glyph::scaled`] for what fits.
+    pub fn scaled(&self, scale: u8) -> Self {
+        let part = |glyph: &Glyph| glyph.scaled(scale);
         Self {
-            scale: self.scale * 2,
-            glyphs: self.glyphs.iter().map(|(&c, g)| (c, g.doubled())).collect(),
+            family: self.family.clone(),
+            weight: self.weight,
+            scale: self.scale * scale,
+            glyphs: self.glyphs.iter().map(|(&c, g)| (c, part(g))).collect(),
             ligatures: (self.ligatures.iter())
-                .map(|(text, parts)| (text.clone(), parts.iter().map(Glyph::doubled).collect()))
+                .map(|(text, parts)| (text.clone(), parts.iter().map(part).collect()))
                 .collect(),
-            ..self.clone()
         }
     }
 

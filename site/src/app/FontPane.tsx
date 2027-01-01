@@ -5,6 +5,7 @@ import { Download } from "./Download.tsx";
 import { Drawings } from "./Drawings.tsx";
 import type { Place } from "./edits.ts";
 import { useFont } from "./font.ts";
+import { ASCENT, CELL, DESCENT, LINE } from "./glyph.ts";
 import { looksOf } from "./lookup.ts";
 import { Option, Usual } from "./Option.tsx";
 import { Pix } from "./Pix.tsx";
@@ -19,7 +20,7 @@ const FORMATS: { format: Format; where: string; about: string }[] = [
   {
     format: "otb",
     where: "linux and bsd terminals",
-    about: "the original bitmaps, at 13 or 26 px.",
+    about: "the original bitmaps, at 13, 26, 39 or 52 px.",
   },
   {
     format: "ttf",
@@ -51,6 +52,11 @@ const FORMATS: { format: Format; where: string; about: string }[] = [
     where: "websites",
     about: "a compressed web font for use in css.",
   },
+  {
+    format: "flf",
+    where: "figlet and toilet banners",
+    about: "big letters made of block characters, 4 lines high.",
+  },
 ];
 
 /** What the variants change. */
@@ -60,6 +66,21 @@ const VARIANTS: Record<string, string> = {
   "empty-zero": "takes the dot out of 0. it looks just like a capital O.",
   "slashed-zero": "puts a slash through 0 instead of a dot.",
 };
+
+const SCALES = [1, 2, 3, 4];
+/** Consoles before linux 6.3 only take characters up to this many pixels high. */
+const OLD_CONSOLE = 32;
+
+function aboutSize(format: Format, scale: number): string {
+  const [width, height] = [scale * CELL, scale * LINE];
+  if (format === "flf") {
+    // A character is 2 pixels wide and 4 high, and the baseline is between two lines.
+    const lines = Math.ceil((scale * ASCENT) / 4) + Math.ceil((scale * DESCENT) / 4);
+    const needs = scale % 2 ? "your terminal font needs octants, like cozette’s." : "works with any terminal font.";
+    return `${width / 2} characters × ${lines} lines. ${needs}`;
+  }
+  return `${scale}x, ${width} × ${height} px cells.${format === "psf" && height > OLD_CONSOLE ? " needs linux 6.3 or newer." : ""}`;
+}
 
 const [WORD, OPERATORS] = [markup("cozy"), markup("-> != =>")];
 
@@ -136,16 +157,24 @@ export function FontPane({ making, onPick }: { making: Making; onPick(place: Pla
               </fieldset>
             </Step>
           )}
-          {choices.doubled && (
-            <Step title="size" about="use this exact size in your terminal.">
+          {choices.scale && (
+            <Step title="size" about={settings.format === "flf" ? "how big the letters in a banner are." : "use this exact size in your terminal."}>
               <fieldset class="options">
                 <legend class="sr">size</legend>
-                <Option type="radio" name="height" label="13 px" usual about="6 × 13 px cells." checked={!settings.doubled} onChange={() => set({ doubled: false })}>
-                  <Print silent content={WORD} scale={1} />
-                </Option>
-                <Option type="radio" name="height" label="26 px" about="12 × 26 px cells for hi-dpi screens." checked={settings.doubled} onChange={() => set({ doubled: true })}>
-                  <Print silent content={WORD} scale={2} />
-                </Option>
+                {SCALES.map((scale) => (
+                  <Option
+                    key={scale}
+                    type="radio"
+                    name="scale"
+                    label={settings.format === "flf" ? `${scale}x` : `${scale * LINE} px`}
+                    usual={scale === DEFAULTS.scale || undefined}
+                    about={aboutSize(settings.format, scale)}
+                    checked={settings.scale === scale}
+                    onChange={() => set({ scale })}
+                  >
+                    <Print silent content={WORD} scale={scale} />
+                  </Option>
+                ))}
               </fieldset>
             </Step>
           )}

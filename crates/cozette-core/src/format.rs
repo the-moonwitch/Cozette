@@ -1,6 +1,11 @@
 use serde::Deserialize;
 
-use crate::{Font, bdf, opentype, psf, psf::PsfSubset};
+use crate::{
+    Font, bdf, flf,
+    font::{ASCENT, CELL_WIDTH, DESCENT},
+    opentype, psf,
+    psf::PsfSubset,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -13,10 +18,12 @@ pub enum Format {
     Ttc,
     Otf,
     Woff2,
+    /// Big letters made of text, for `figlet` and `toilet`.
+    Flf,
 }
 
 impl Format {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Otb,
         Self::Bdf,
         Self::Psf,
@@ -24,6 +31,7 @@ impl Format {
         Self::Ttc,
         Self::Otf,
         Self::Woff2,
+        Self::Flf,
     ];
 
     pub fn extension(self) -> &'static str {
@@ -35,17 +43,31 @@ impl Format {
             Self::Ttc => "ttc",
             Self::Otf => "otf",
             Self::Woff2 => "woff2",
+            Self::Flf => "flf",
         }
     }
 
     /// Whether the format can say that characters look different next to each other.
     pub fn has_ligatures(self) -> bool {
-        !matches!(self, Self::Bdf | Self::Psf)
+        !matches!(self, Self::Bdf | Self::Psf | Self::Flf)
     }
 
     /// Whether the glyphs are outlines rather than bitmaps.
     pub fn is_vector(self) -> bool {
         matches!(self, Self::Ttf | Self::Ttc | Self::Otf | Self::Woff2)
+    }
+
+    /// The most pixels that one pixel of a drawing can become in each direction.
+    pub fn max_scale(self) -> u8 {
+        match self {
+            // The largest cell Linux takes is 64x128: `max_font_width` and `max_font_height` in
+            // drivers/tty/vt/vt.c.
+            Self::Psf => (64 / CELL_WIDTH).min(128 / (ASCENT + DESCENT)),
+            // Bold emoji are 13 pixels wide, and a row of a glyph has room for 128. The metrics
+            // of otb strikes are single bytes, which would be enough for 12.
+            Self::Otb | Self::Bdf | Self::Flf => 9,
+            Self::Ttf | Self::Ttc | Self::Otf | Self::Woff2 => 1,
+        }
     }
 }
 
@@ -72,6 +94,7 @@ pub fn build(fonts: &[Font], format: Format, psf_subset: &PsfSubset) -> Result<V
         Format::Ttc => opentype::write_ttc(fonts),
         Format::Otf => opentype::write_otf(only()?),
         Format::Woff2 => opentype::write_woff2(only()?),
+        Format::Flf => Ok(flf::write(only()?).into_bytes()),
     }
 }
 
@@ -119,7 +142,7 @@ mod tests {
                 .collect(),
             ..font.clone()
         };
-        let hidpi = font.doubled();
+        let hidpi = font.scaled(2);
         let bold = Font {
             weight: Weight::Bold,
             ..font.clone()
@@ -133,6 +156,7 @@ mod tests {
             (&font, Format::Ttf),
             (&font, Format::Otf),
             (&small, Format::Woff2),
+            (&font, Format::Flf),
             (&hidpi, Format::Otb),
             (&hidpi, Format::Bdf),
             (&hidpi, Format::Psf),

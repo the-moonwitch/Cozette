@@ -31,9 +31,10 @@ pub struct Recipe {
     /// [`Format::Ttc`], which always has both weights.
     #[serde(default)]
     pub bold: bool,
-    /// Draw every pixel as a 2x2 block.
-    #[serde(default)]
-    pub doubled: bool,
+    /// Draw every pixel as a block of this many by this many. Only for bitmap formats, up to
+    /// [`Format::max_scale`].
+    #[serde(default = "one")]
+    pub scale: u32,
     /// Variants to take glyphs from. The last one that draws a character wins.
     #[serde(default)]
     pub alternates: Vec<String>,
@@ -57,6 +58,10 @@ fn is_bold(variant: &str) -> bool {
 
 fn yes() -> bool {
     true
+}
+
+fn one() -> u32 {
+    1
 }
 
 /// Characters a recipe can leave out in one go.
@@ -106,7 +111,7 @@ impl Recipe {
             format,
             family: None,
             bold: false,
-            doubled: false,
+            scale: 1,
             alternates: Vec::new(),
             ligatures: false,
             ranges: None,
@@ -130,12 +135,6 @@ impl Recipe {
         }
         if self.format == Format::Ttc && self.bold {
             return Err("ttc files always have both regular and bold, so leave out bold".into());
-        }
-        if self.doubled && self.format.is_vector() {
-            return Err(format!(
-                "{} fonts work at any size, so they can't be doubled; otb, bdf and psf can",
-                self.format.extension()
-            ));
         }
         if self.ligatures && !self.format.has_ligatures() {
             return Err(format!(
@@ -173,8 +172,29 @@ impl Recipe {
         Ok(vec![weight(false)?, weight(true)?])
     }
 
+    fn checked_scale(&self) -> Result<u8, String> {
+        let (format, most) = (self.format.extension(), self.format.max_scale());
+        if self.format.is_vector() && self.scale != 1 {
+            return Err(format!(
+                "{format} fonts work at any size, so they can't be scaled; otb, bdf, psf and flf can"
+            ));
+        }
+        if self.scale == 0 {
+            return Err("the scale can't be 0; 1 is the normal size".into());
+        }
+        (u8::try_from(self.scale).ok())
+            .filter(|&scale| scale <= most)
+            .ok_or_else(|| {
+                format!(
+                    "a scale of {} is too large; the largest for {format} fonts is {most}",
+                    self.scale
+                )
+            })
+    }
+
     /// The glyphs and names of one weight.
     fn font(&self, set: &GlyphSet) -> Result<Font, String> {
+        let scale = self.checked_scale()?;
         self.check_ranges()?;
         let alternates = self
             .alternates
@@ -214,7 +234,7 @@ impl Recipe {
                 .find_map(|&(glyphs, is_bold)| Some((glyphs.get(&codepoint)?, is_bold)))
                 .unwrap_or((base, false));
             let smear = self.bold && !is_bold;
-            self.check_size(codepoint, glyph, smear)?;
+            check_size(codepoint, glyph, smear, scale)?;
             let glyph = if smear {
                 glyph.emboldened()
             } else {
@@ -237,8 +257,8 @@ impl Recipe {
             ligatures: self.cut_ligatures(set, &glyphs),
             ..Font::new(self.family(), glyphs)
         };
-        // Bold comes first so that a doubled bold is the bold one at twice the size.
-        Ok(if self.doubled { font.doubled() } else { font })
+        // Bold comes first so that strokes get thicker by a whole pixel of the drawing.
+        Ok(if scale == 1 { font } else { font.scaled(scale) })
     }
 
     /// The ligatures whose characters are all in the font, in pieces of one cell.
@@ -258,27 +278,42 @@ impl Recipe {
             .collect()
     }
 
-    fn family(&self) -> &str {
+    fn family(&self) -> String {
         match &self.family {
-            Some(family) => family.trim(),
-            None if self.format.is_vector() => "CozetteVector",
-            None if self.doubled => "CozetteHiDpi",
-            None => "Cozette",
+            Some(family) => family.trim().into(),
+            None if self.format.is_vector() => "CozetteVector".into(),
+            None => format!("Cozette{}", self.size_name()),
+        }
+    }
+
+    /// What tells fonts with different scales apart.
+    fn size_name(&self) -> String {
+        match self.scale {
+            1 => String::new(),
+            2 => "HiDpi".into(),
+            scale => format!("{scale}x"),
         }
     }
 
     /// What the file is called when nobody picks a name. Only meant for recipes that build.
     pub fn file_name(&self) -> String {
-        let (stem, doubled, bold) = match &self.family {
-            Some(family) => (family.replace(' ', ""), "HiDpi", "Bold"),
-            None if self.format.is_vector() => ("CozetteVector".into(), "", "Bold"),
-            None => ("cozette".into(), "_hidpi", "_bold"),
+        let mut size = self.size_name();
+        let (stem, bold) = match &self.family {
+            Some(family) => (family.replace(' ', ""), "Bold"),
+            None if self.format.is_vector() => ("CozetteVector".into(), "Bold"),
+            None => {
+                if !size.is_empty() {
+                    size = format!("_{}", size.to_lowercase());
+                }
+                ("cozette".into(), "_bold")
+            }
         };
         // The family can have it in its name already.
-        let named = stem.ends_with(doubled);
-        let doubled = if self.doubled && !named { doubled } else { "" };
+        if stem.ends_with(&size) {
+            size.clear();
+        }
         let bold = if self.bold { bold } else { "" };
-        format!("{stem}{doubled}{bold}.{}", self.format.extension())
+        format!("{stem}{size}{bold}.{}", self.format.extension())
     }
 
     /// The command that builds the same file from a checkout of the repo.
@@ -290,10 +325,11 @@ impl Recipe {
         if let Some(family) = &self.family {
             write!(out, " --family {}", quoted(family)).unwrap();
         }
-        for (given, flag) in [(self.bold, " --bold"), (self.doubled, " --double")] {
-            if given {
-                out.push_str(flag);
-            }
+        if self.bold {
+            out.push_str(" --bold");
+        }
+        if self.scale != 1 {
+            write!(out, " --scale {}", self.scale).unwrap();
         }
         for name in &self.alternates {
             write!(out, " --alternate {}", quoted(name)).unwrap();
@@ -344,41 +380,41 @@ impl Recipe {
         }
         Ok(())
     }
+}
 
-    /// Cozette's own glyphs are far from these limits, but drawings from the website's editor can
-    /// be anything.
-    fn check_size(&self, codepoint: u32, glyph: &Glyph, smear: bool) -> Result<(), String> {
-        // Coordinates that still fit an `i8` after doubling, with a row to spare.
-        const REACH: i32 = 64;
-
-        let widest = if self.doubled { 16 } else { Glyph::MAX_WIDTH } - usize::from(smear);
-        let width = usize::from(glyph.width());
-        if width > widest {
-            let style = match (smear, self.doubled) {
-                (false, false) => "",
-                (true, false) => "in bold ",
-                (false, true) => "when doubled ",
-                (true, true) => "in doubled bold ",
-            };
-            return Err(format!(
-                "the drawing for U+{codepoint:04X} is {width} pixels wide, but {style}it can only \
-                 be {widest}"
-            ));
-        }
-        let (left, top) = (i32::from(glyph.left()), i32::from(glyph.top()));
-        let bottom = top - glyph.height() as i32;
-        if left < -REACH
-            || left + width as i32 >= REACH
-            || bottom < -REACH
-            || top >= REACH - 1
-            || i32::from(glyph.advance()) >= REACH
-        {
-            return Err(format!(
-                "the drawing for U+{codepoint:04X} reaches too far from its cell"
-            ));
-        }
-        Ok(())
+/// Cozette's own glyphs fit every scale there is, but drawings from the website's editor can be
+/// anything.
+fn check_size(codepoint: u32, glyph: &Glyph, smear: bool, scale: u8) -> Result<(), String> {
+    let widest = Glyph::MAX_WIDTH.min(Glyph::MAX_SCALED_WIDTH / usize::from(scale));
+    let widest = widest - usize::from(smear);
+    let width = usize::from(glyph.width());
+    if width > widest {
+        let style = match (smear, scale) {
+            (false, 1) => String::new(),
+            (true, 1) => "in bold ".into(),
+            (false, scale) => format!("at a scale of {scale} "),
+            (true, scale) => format!("in bold at a scale of {scale} "),
+        };
+        return Err(format!(
+            "the drawing for U+{codepoint:04X} is {width} pixels wide, but {style}it can only be \
+             {widest}"
+        ));
     }
+    // Coordinates that still fit an `i8` after scaling, with a row to spare.
+    let reach = i32::from(128 / scale.max(2));
+    let (left, top) = (i32::from(glyph.left()), i32::from(glyph.top()));
+    let bottom = top - glyph.height() as i32;
+    if left < -reach
+        || left + width as i32 >= reach
+        || bottom < -reach
+        || top >= reach - 1
+        || i32::from(glyph.advance()) >= reach
+    {
+        return Err(format!(
+            "the drawing for U+{codepoint:04X} reaches too far from its cell"
+        ));
+    }
+    Ok(())
 }
 
 /// `text` as one shell word. Family names can only be letters, digits and spaces, and double
@@ -438,13 +474,22 @@ mod tests {
     fn default_file_names_are_the_release_ones() {
         let name = |rest: &str| parse(&format!("{{\"format\":{rest}}}")).file_name();
         assert_eq!(name(r#""otb""#), "cozette.otb");
-        assert_eq!(name(r#""psf","doubled":true"#), "cozette_hidpi.psf");
+        assert_eq!(name(r#""psf","scale":2"#), "cozette_hidpi.psf");
+        assert_eq!(
+            name(r#""otb","scale":3,"bold":true"#),
+            "cozette_3x_bold.otb"
+        );
+        assert_eq!(
+            name(r#""bdf","scale":4,"family":"My Font""#),
+            "MyFont4x.bdf"
+        );
+        assert_eq!(name(r#""bdf","scale":4,"family":"My 4x""#), "My4x.bdf");
         assert_eq!(name(r#""woff2""#), "CozetteVector.woff2");
         assert_eq!(name(r#""ttf","bold":true"#), "CozetteVectorBold.ttf");
         assert_eq!(name(r#""ttc""#), "CozetteVector.ttc");
         assert_eq!(name(r#""otf","family":" My Font ""#), "MyFont.otf");
         assert_eq!(
-            name(r#""otb","doubled":true,"family":"My HiDpi""#),
+            name(r#""otb","scale":2,"family":"My HiDpi""#),
             "MyHiDpi.otb"
         );
     }
@@ -485,8 +530,8 @@ mod tests {
         // The other one needs a hyphen, which this font doesn't have.
         let plain = ligatures(r#"{"format":"otb","ligatures":true}"#);
         assert_eq!(plain, [(vec![0x31, 0x37], arrow().split(2))].into());
-        let both = ligatures(r#"{"format":"otb","ligatures":true,"bold":true,"doubled":true}"#);
-        let whole = arrow().emboldened().doubled();
+        let both = ligatures(r#"{"format":"otb","ligatures":true,"bold":true,"scale":3}"#);
+        let whole = arrow().emboldened().scaled(3);
         assert_eq!(both.into_values().next(), Some(whole.split(2)));
         let subset = r#"{"format":"otb","ligatures":true,"ranges":[[49,49]]}"#;
         assert!(ligatures(subset).is_empty());
@@ -537,8 +582,24 @@ mod tests {
             (r#"{"format":"psf","ranges":[[49,49]]}"#, "psf-subset.txt"),
             (r#"{"format":"psf","bold":true}"#, "can't be bold"),
             (r#"{"format":"ttc","bold":true}"#, "always have both"),
+            (r#"{"format":"ttf","scale":3}"#, "can't be scaled"),
+            (r#"{"format":"ttf","scale":0}"#, "can't be scaled"),
+            (r#"{"format":"otb","scale":0}"#, "can't be 0"),
+            (
+                r#"{"format":"otb","scale":10}"#,
+                "largest for otb fonts is 9",
+            ),
+            (
+                r#"{"format":"bdf","scale":10}"#,
+                "largest for bdf fonts is 9",
+            ),
+            (
+                r#"{"format":"psf","scale":258}"#,
+                "largest for psf fonts is 9",
+            ),
             (r#"{"format":"psf","ligatures":true}"#, "psf fonts can't"),
             (r#"{"format":"bdf","ligatures":true}"#, "bdf fonts can't"),
+            (r#"{"format":"flf","ligatures":true}"#, "flf fonts can't"),
             (r#"{"format":"otb","alternates":["c"]}"#, "there is a, b"),
             (r#"{"format":"otb","alternates":["bold"]}"#, "there is a, b"),
             (
@@ -556,7 +617,7 @@ mod tests {
 
     #[test]
     fn drawings_that_would_overflow_a_format_are_errors() {
-        let build = |glyph: Glyph, bold, doubled| {
+        let build = |glyph: Glyph, bold, scale| {
             let set = GlyphSet {
                 base: [(0x41, glyph)].into(),
                 ..GlyphSet::default()
@@ -565,49 +626,60 @@ mod tests {
             formats
                 // A ttc is two of the ttf files.
                 .filter(|&format| format != Format::Ttc && !(bold && format == Format::Psf))
-                .filter(|format| !(doubled && format.is_vector()))
+                .filter(|format| scale == 1 || !format.is_vector())
                 .map(|format| {
                     let recipe = Recipe {
                         bold,
-                        doubled,
+                        scale,
                         ..Recipe::new(format)
                     };
                     recipe.build(&set, &PsfSubset::parse("41\nclip 41").unwrap())
                 })
                 .collect::<Vec<_>>()
         };
-        for (bold, doubled, widest) in [
-            (false, false, 32),
-            (true, false, 31),
-            (false, true, 16),
-            (true, true, 15),
+        for (bold, scale, widest) in [
+            (false, 1, 32),
+            (true, 1, 31),
+            (false, 2, 32),
+            (true, 2, 31),
+            (false, 5, 25),
+            (true, 5, 24),
+            (true, 8, 15),
         ] {
-            assert!(build(dot(widest), bold, doubled).iter().all(Result::is_ok));
+            // Centered, because the reach is smaller than this at large scales.
+            let bar = |width: i32| {
+                let ink: Vec<_> = (0..width).map(|x| (x - width / 2, 0)).collect();
+                Glyph::from_pixels(6, &ink).unwrap()
+            };
+            assert!(build(bar(widest), bold, scale).iter().all(Result::is_ok));
             if widest < 32 {
-                let wider = build(dot(widest + 1), bold, doubled);
+                let wider = build(bar(widest + 1), bold, scale);
                 assert!(wider.iter().all(Result::is_err));
             }
         }
         // The corners of what's allowed have to survive every format, and one step further has to
         // be refused.
-        for ink in [[(-64, -63), (-40, 62)], [(63 - 24, -63), (62, 62)]] {
-            let glyph = Glyph::from_pixels(63, &ink).unwrap();
-            for result in build(glyph, false, false) {
-                result.unwrap();
+        for scale in 1..=9 {
+            let reach = 128 / scale.max(2) as i32;
+            let (first, last) = (-reach, reach - 2);
+            for ink in [
+                [(first, first + 1), (first + 3, last)],
+                [(last - 3, first + 1), (last, last)],
+            ] {
+                let glyph = Glyph::from_pixels(reach as u8 - 1, &ink).unwrap();
+                for bold in [false, true] {
+                    for result in build(glyph.clone(), bold, scale) {
+                        result.unwrap();
+                    }
+                }
             }
-        }
-        for ink in [[(-64, -63), (-60, 62)], [(63 - 8, -63), (62, 62)]] {
-            let glyph = Glyph::from_pixels(63, &ink).unwrap();
-            for result in build(glyph, true, true) {
-                result.unwrap();
+            for ink in [(first - 1, 0), (last + 2, 0), (0, last + 1), (0, first)] {
+                let glyph = Glyph::from_pixels(6, &[ink]).unwrap();
+                assert!(
+                    build(glyph, false, scale).iter().all(Result::is_err),
+                    "{ink:?} at {scale}"
+                );
             }
-        }
-        for ink in [(-65, 0), (64, 0), (0, 63), (0, -65)] {
-            let glyph = Glyph::from_pixels(6, &[ink]).unwrap();
-            assert!(
-                build(glyph, false, false).iter().all(Result::is_err),
-                "{ink:?}"
-            );
         }
     }
 
@@ -619,11 +691,11 @@ mod tests {
         };
         assert_eq!(
             command(
-                r#"{"format":"otb","family":"My Font","bold":true,"doubled":true,
+                r#"{"format":"otb","family":"My Font","bold":true,"scale":3,
                 "alternates":["a"],"ligatures":true,"ranges":[[0,591],[128512,128512]],
                 "emoji":false,"icons":false}"#
             ),
-            "otb --family \"My Font\" --bold --double --alternate a --ligatures \
+            "otb --family \"My Font\" --bold --scale 3 --alternate a --ligatures \
              --ranges 0000-024F,1F600-1F600 --no-emoji --no-icons"
         );
         assert_eq!(

@@ -28,11 +28,9 @@ use crate::{
     },
 };
 
-/// Font units per 1x pixel. Pixel edges are whole units at 1x and at 2x.
-pub const PIXEL: i16 = 128;
-pub const UNITS_PER_EM: u16 = (ASCENT + DESCENT) as u16 * PIXEL as u16;
-/// Top edge of the underline.
-pub const UNDERLINE_POSITION: i16 = -(UNDERLINE_GAP as i16) * PIXEL;
+/// Font units per 1x pixel, if the scale divides it. Otherwise it's the next smaller number that
+/// does, so that pixel edges are always whole units.
+const PIXEL: i16 = 128;
 
 /// Extremes over all inked glyphs, in the font's own pixels. `right` and `top` are the far edges.
 #[derive(Default)]
@@ -48,17 +46,22 @@ struct Bounds {
 /// the parts of each ligature.
 pub struct Face<'a> {
     font: &'a Font,
-    /// Font units per pixel of `font`, which may be a doubled one.
+    /// Font units per pixel of `font`.
     pub unit: i16,
+    /// Font units per pixel of the drawings, which are smaller than `font` if it's scaled.
+    pub pixel: i16,
     bounds: Bounds,
     notdef: Glyph,
 }
 
 impl<'a> Face<'a> {
     pub fn new(font: &'a Font) -> Result<Self, String> {
+        let scale = i16::from(font.scale);
+        let unit = PIXEL / scale;
         let mut face = Self {
             font,
-            unit: PIXEL / i16::from(font.scale),
+            unit,
+            pixel: unit * scale,
             bounds: Bounds::default(),
             notdef: notdef(font),
         };
@@ -124,6 +127,15 @@ impl<'a> Face<'a> {
     /// Index of the first glyph that belongs to a ligature.
     fn first_ligature_part(&self) -> usize {
         1 + self.font.glyphs.len()
+    }
+
+    pub fn units_per_em(&self) -> u16 {
+        u16::from(ASCENT + DESCENT) * self.pixel.cast_unsigned()
+    }
+
+    /// Top edge of the underline.
+    pub fn underline_position(&self) -> i16 {
+        -i16::from(UNDERLINE_GAP) * self.pixel
     }
 
     pub fn advance(&self, glyph: &Glyph) -> u16 {
@@ -220,7 +232,7 @@ impl<'a> Face<'a> {
                 | Flags::LSB_AT_X_0
                 | Flags::FORCE_INTEGER_PPEM
                 | extra_flags,
-            units_per_em: UNITS_PER_EM,
+            units_per_em: self.units_per_em(),
             created: midnight(CREATED),
             modified: midnight(RELEASED),
             x_min,
@@ -239,8 +251,8 @@ impl<'a> Face<'a> {
 
     fn hhea(&self) -> Hhea {
         Hhea {
-            ascender: (i16::from(ASCENT) * PIXEL).into(),
-            descender: (-i16::from(DESCENT) * PIXEL).into(),
+            ascender: (i16::from(ASCENT) * self.pixel).into(),
+            descender: (-i16::from(DESCENT) * self.pixel).into(),
             line_gap: 0.into(),
             advance_width_max: self.max_advance().into(),
             min_left_side_bearing: (self.bounds.left * self.unit).into(),
@@ -280,20 +292,20 @@ impl<'a> Face<'a> {
         Os2 {
             // The spec asks for the mean advance, but its main reader is GDI, where terminals take
             // it for the width of a cell. The mean here mostly counts emoji.
-            x_avg_char_width: i16::from(CELL_WIDTH) * PIXEL,
+            x_avg_char_width: i16::from(CELL_WIDTH) * self.pixel,
             us_weight_class: weight_class,
             us_width_class: 5,
             fs_type: 0, // may be embedded freely
-            y_subscript_x_size: 8 * PIXEL,
-            y_subscript_y_size: 8 * PIXEL,
+            y_subscript_x_size: 8 * self.pixel,
+            y_subscript_y_size: 8 * self.pixel,
             y_subscript_x_offset: 0,
-            y_subscript_y_offset: PIXEL,
-            y_superscript_x_size: 8 * PIXEL,
-            y_superscript_y_size: 8 * PIXEL,
+            y_subscript_y_offset: self.pixel,
+            y_superscript_x_size: 8 * self.pixel,
+            y_superscript_y_size: 8 * self.pixel,
             y_superscript_x_offset: 0,
-            y_superscript_y_offset: 5 * PIXEL,
-            y_strikeout_size: PIXEL,
-            y_strikeout_position: 4 * PIXEL, // the row the hyphen is in
+            y_superscript_y_offset: 5 * self.pixel,
+            y_strikeout_size: self.pixel,
+            y_strikeout_position: 4 * self.pixel, // the row the hyphen is in
             s_family_class: 0,
             panose_10: [
                 latin_text,
@@ -315,12 +327,12 @@ impl<'a> Face<'a> {
             fs_selection: style | SelectionFlags::USE_TYPO_METRICS | SelectionFlags::WWS,
             us_first_char_index: bmp(self.font.glyphs.keys().next()),
             us_last_char_index: bmp(self.font.glyphs.keys().next_back()),
-            s_typo_ascender: i16::from(ASCENT) * PIXEL,
-            s_typo_descender: -i16::from(DESCENT) * PIXEL,
+            s_typo_ascender: i16::from(ASCENT) * self.pixel,
+            s_typo_descender: -i16::from(DESCENT) * self.pixel,
             s_typo_line_gap: 0,
             // Not the full ink extent: GDI makes lines this tall, and box drawing has to join up.
-            us_win_ascent: (i16::from(ASCENT) * PIXEL).cast_unsigned(),
-            us_win_descent: (i16::from(DESCENT) * PIXEL).cast_unsigned(),
+            us_win_ascent: (i16::from(ASCENT) * self.pixel).cast_unsigned(),
+            us_win_descent: (i16::from(DESCENT) * self.pixel).cast_unsigned(),
             ul_code_page_range_1: Some(pages as u32),
             ul_code_page_range_2: Some((pages >> 32) as u32),
             sx_height: Some(height('x')),
@@ -360,8 +372,8 @@ impl<'a> Face<'a> {
     fn post(&self) -> Post {
         Post {
             version: Version16Dot16::VERSION_3_0,
-            underline_position: UNDERLINE_POSITION.into(),
-            underline_thickness: (i16::from(UNDERLINE_THICKNESS) * PIXEL).into(),
+            underline_position: self.underline_position().into(),
+            underline_thickness: (i16::from(UNDERLINE_THICKNESS) * self.pixel).into(),
             // Wide glyphs take exactly two cells, so in the sense that matters to the programs
             // reading this (may a terminal offer this font?) the pitch is fixed. MS Gothic and
             // other half and full width fonts say the same.
@@ -377,17 +389,17 @@ fn notdef(font: &Font) -> Glyph {
     if let Some(glyph) = font.glyphs.get(&0) {
         return glyph.clone();
     }
-    let line = i32::from(font.scale);
-    let (left, right, top) = (line, i32::from(font.cell_width()) - line, 8 * line);
+    let (left, right, top) = (1, i32::from(CELL_WIDTH) - 1, 8);
     let mut pixels = Vec::new();
     for y in 0..top {
         for x in left..right {
-            if x < left + line || x >= right - line || y < line || y >= top - line {
+            if x == left || x == right - 1 || y == 0 || y == top - 1 {
                 pixels.push((x, y));
             }
         }
     }
-    Glyph::from_pixels(font.cell_width(), &pixels).expect("the box is smaller than a cell")
+    let glyph = Glyph::from_pixels(CELL_WIDTH, &pixels).expect("the box is smaller than a cell");
+    glyph.scaled(font.scale)
 }
 
 /// The start of a day in seconds since 1904, which is how `head` counts.
