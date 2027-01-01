@@ -26,8 +26,6 @@
 222D        three integral signs with a gap between them fill the cell without their ends
 2230        three integral signs with a gap between them fill the cell without their ends and the ring
 
-1CCFA       the tail reaches out two pixels. this one could use a redraw
-
 # Marks that go over two characters
 035C-035D   ties two letters together, so it reaches over the second one too
 0361        ties two letters together, so it reaches over the second one too
