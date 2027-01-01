@@ -34,10 +34,10 @@ Thank you to the contributors:
 - Hand-drawn bold versions of `" # $ % & * 0 1 @ M N Q V W a j m v w ~`
 - A website to try the font, build it and edit glyphs. It isn't online yet, but [you can run it yourself](./README.md#the-website).
 - `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
-- 1,486 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for `eza` and Neovim plugins.
+- 1,492 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for `eza` and Neovim plugins.
 
 <details>
-<summary>Show all 1,486 added glyphs</summary>
+<summary>Show all 1,492 added glyphs</summary>
 
 - Ȣ (U+0222 LATIN CAPITAL LETTER OU)
 - ȣ (U+0223 LATIN SMALL LETTER OU)
@@ -229,15 +229,20 @@ Thank you to the contributors:
 -  (U+F0FE fa-square-plus)
 -  (U+F105 fa-angle-right)
 -  (U+F146 fa-square-minus)
+-  (U+F14B fa-square-pen)
 -  (U+F17F fa-code-merge)
 -  (U+F192 fa-dot-circle-o)
 -  (U+F1BC fa-spotify)
+-  (U+F204 fa-toggle-off)
+-  (U+F205 fa-toggle-on)
+-  (U+F426 oct-sign-out)
 -  (U+F43A oct-clock)
 -  (U+F44D oct-plus)
 -  (U+F467 oct-x)
 -  (U+F46F oct-bug)
 -  (U+F487 oct-package)
 -  (U+F4B7 oct-container)
+-  (U+F4B8 oct-copilot)
 - (U+FE00 VARIATION SELECTOR-1)
 - (U+FE01 VARIATION SELECTOR-2)
 - (U+FE02 VARIATION SELECTOR-3)
@@ -1509,6 +1514,7 @@ Thank you to the contributors:
 - 󰦨 (U+F09A8 md-text)
 - 󰦮 (U+F09AE md-tournament)
 - 󰨖 (U+F0A16 md-subtitles)
+- 󰨙 (U+F0A19 md-toggle-switch-off-outline)
 - 󰪚 (U+F0A9A md-calculator-variant)
 - 󰬛 (U+F0B1B md-alpha-t-box)
 - 󰬲 (U+F0B32 md-file-replace)
