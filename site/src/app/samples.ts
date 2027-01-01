@@ -71,7 +71,7 @@ export const SHOWN = {
   shell: markup(plot),
   languages: markup(LANGUAGES),
   pictures: markup(`${EMOJI} $HEART$♥$NC$ $SKY$☁ $NC$\n${ICONS}`),
-  style: markup("cozy 1977 -> !="),
+  style: markup("a hug 70 -> !="),
   everything: markup("Aя あ ∞ ♥"),
   emoji: markup(EMOJI),
   icons: markup(ICONS),

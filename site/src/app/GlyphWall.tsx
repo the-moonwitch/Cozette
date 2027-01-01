@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { BOLD, type Cozette, type Glyph } from "../builder.ts";
+import { type Cozette, type Glyph, isBold } from "../builder.ts";
 import { Alternates, Toggle } from "./controls.tsx";
 import { glyphAt, sameplace, type Place } from "./edits.ts";
 import { useFont } from "./font.ts";
 import { CELL, embolden, hex } from "./glyph.ts";
+import { variantsFor } from "./lookup.ts";
 import { type Ink, ink, pixelSize, Raster, usePaint } from "./pixels.ts";
 import { Pix } from "./Pix.tsx";
 import type { Making } from "./recipe.ts";
@@ -29,12 +30,9 @@ const placeOf = ({ info, variant }: Entry): Place => ({ variant, codepoint: info
 const describe = ({ info, variant }: Entry) =>
   `${info.name.toLowerCase() || "no name"}, U+${hex(info.codepoint)}${variant ? `, ${variant}` : ""}`;
 
-/** The variants to take glyphs from, best one first. */
-const variantsOf = ({ bold, alternates }: Look) => [...alternates.toReversed(), ...(bold ? [BOLD] : [])];
-
 /** The drawing a font with this look has for a character. */
 function drawingFor(font: Cozette, look: Look, entry: Entry): Entry {
-  for (const variant of variantsOf(look)) {
+  for (const variant of variantsFor(look.bold, look.alternates)) {
     const info = font.variants.get(variant)?.get(entry.info.codepoint);
     if (info) return { info, variant };
   }
@@ -47,7 +45,7 @@ export function GlyphWall({ picked, onPick, making: { drawn, characters } }: Pro
   const paint = usePaint();
   const [look, setLook] = useState<Look>({ bold: false, alternates: [] });
   const all = useMemo(() => {
-    const variants = variantsOf(look);
+    const variants = variantsFor(look.bold, look.alternates);
     return sections(font)
       // The variants that are on are already up in the other groups.
       .filter(({ entries }) => !variants.includes(entries[0]!.variant ?? ""))
@@ -101,7 +99,7 @@ export function GlyphWall({ picked, onPick, making: { drawn, characters } }: Pro
 
   const glyphOf = (entry: Entry): Glyph => {
     const glyph = glyphAt(font, placeOf(entry))!;
-    return look.bold && entry.variant !== BOLD ? embolden(glyph) : glyph;
+    return look.bold && !isBold(entry.variant) ? embolden(glyph) : glyph;
   };
 
   // Thousands of glyphs take a moment to draw, so picking and hovering leave this alone.

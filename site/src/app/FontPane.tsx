@@ -56,6 +56,9 @@ const FORMATS: { format: Format; where: string; about: string }[] = [
 /** What the variants change. */
 const VARIANTS: Record<string, string> = {
   "crossed-seven": "adds a crossbar to 7.",
+  "double-story": "gives a and g a second loop.",
+  "empty-zero": "takes the dot out of 0. it looks just like a capital O.",
+  "slashed-zero": "puts a slash through 0 instead of a dot.",
 };
 
 const [WORD, OPERATORS] = [markup("cozy"), markup("-> != =>")];
@@ -150,7 +153,7 @@ export function FontPane({ making, onPick }: { making: Making; onPick(place: Pla
             <fieldset class="options">
               <legend class="sr">variants</legend>
               <Option type="checkbox" label="none" usual about="standard glyphs." checked={!alternates.length} onChange={() => set({ alternates: [] })}>
-                <Print silent content={looks.alternates[0]!.sample} scale={1} />
+                <Print silent content={looks.usual} scale={1} />
               </Option>
               {looks.alternates.map(({ name, sample, lookup }) => (
                 <Option

@@ -113,7 +113,8 @@ have a 7 in them. You can't add a new character to a variant alone.
 
 For bold, the build normally makes each stroke a pixel wider. If that makes a
 mess of your glyph, put a hand-drawn version in `variants/bold`. The bold font
-will use it as is.
+will use it as is. For a glyph in another variant, add `-bold` to the name of its
+folder, like `variants/slashed-zero-bold`.
 
 ## Ligatures
 

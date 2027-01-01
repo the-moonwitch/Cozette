@@ -20,20 +20,22 @@ The format is based on [Keep a Changelog], and this project adheres to
 - If you changed the letter spacing for Cozette in `dmenu`, `urxvt`, VSCode or elsewhere, change it back.
 
 Thank you to the contributors:
+- [bluetoad07](https://www.github.com/bluetoad07)
 - [PhMajerus](https://www.github.com/PhMajerus)
 - [supersurviveur](https://www.github.com/supersurviveur)
 
 ### Added
 
 - Build options for the format, name, characters, emoji, icons, bold, size and alternate glyphs. See [the README](./README.md#your-own-cozette).
+- Other shapes to build with, next to `crossed-seven`: `slashed-zero`, `empty-zero`, and `double-story` for a and g.
 - Optional ligatures for `->` `=>` `!=` `<=` and `>=`, with `--ligatures`.
 - Hand-drawn bold versions of `" # $ % & * 0 1 @ M N Q V W a j m v w ~`
 - A website to try the font, build it and edit glyphs. It isn't online yet, but [you can run it yourself](./README.md#the-website).
 - `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
-- 1,399 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals and icons for `eza`.
+- 1,424 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji and icons for `eza`.
 
 <details>
-<summary>Show all 1,399 added glyphs</summary>
+<summary>Show all 1,424 added glyphs</summary>
 
 - Ȣ (U+0222 LATIN CAPITAL LETTER OU)
 - ȣ (U+0223 LATIN SMALL LETTER OU)
@@ -156,6 +158,31 @@ Thank you to the contributors:
 - ➰ (U+27B0 CURLY LOOP)
 - ➿ (U+27BF DOUBLE CURLY LOOP)
 - ⱻ (U+2C7B LATIN LETTER SMALL CAPITAL TURNED E)
+- ⸬ (U+2E2C SQUARED FOUR DOT PUNCTUATION)
+- 力 (U+529B CJK UNIFIED IDEOGRAPH-529B)
+- 口 (U+53E3 CJK UNIFIED IDEOGRAPH-53E3)
+- 夕 (U+5915 CJK UNIFIED IDEOGRAPH-5915)
+- 手 (U+624B CJK UNIFIED IDEOGRAPH-624B)
+- 早 (U+65E9 CJK UNIFIED IDEOGRAPH-65E9)
+- 林 (U+6797 CJK UNIFIED IDEOGRAPH-6797)
+- 森 (U+68EE CJK UNIFIED IDEOGRAPH-68EE)
+- 犬 (U+72AC CJK UNIFIED IDEOGRAPH-72AC)
+- 玉 (U+7389 CJK UNIFIED IDEOGRAPH-7389)
+- 田 (U+7530 CJK UNIFIED IDEOGRAPH-7530)
+- 目 (U+76EE CJK UNIFIED IDEOGRAPH-76EE)
+- 石 (U+77F3 CJK UNIFIED IDEOGRAPH-77F3)
+- 空 (U+7A7A CJK UNIFIED IDEOGRAPH-7A7A)
+- 立 (U+7ACB CJK UNIFIED IDEOGRAPH-7ACB)
+- 竹 (U+7AF9 CJK UNIFIED IDEOGRAPH-7AF9)
+- 糸 (U+7CF8 CJK UNIFIED IDEOGRAPH-7CF8)
+- 耳 (U+8033 CJK UNIFIED IDEOGRAPH-8033)
+- 花 (U+82B1 CJK UNIFIED IDEOGRAPH-82B1)
+- 虫 (U+866B CJK UNIFIED IDEOGRAPH-866B)
+- 貝 (U+8C9D CJK UNIFIED IDEOGRAPH-8C9D)
+- 赤 (U+8D64 CJK UNIFIED IDEOGRAPH-8D64)
+- 足 (U+8DB3 CJK UNIFIED IDEOGRAPH-8DB3)
+- 青 (U+9752 CJK UNIFIED IDEOGRAPH-9752)
+- 音 (U+97F3 CJK UNIFIED IDEOGRAPH-97F3)
 - ꜰ (U+A730 LATIN LETTER SMALL CAPITAL F)
 - ꜱ (U+A731 LATIN LETTER SMALL CAPITAL S)
 - ꞯ (U+A7AF LATIN LETTER SMALL CAPITAL Q)
@@ -1444,10 +1471,10 @@ Thank you to the contributors:
 - Bold is now 6 pixels wide, like regular, instead of 7.
 - `cozette.psf` now has 512 glyphs, the most the Linux console can load.
 - Builds are now reproducible.
-- 541 glyphs, after a review of the whole font.
+- 542 glyphs, after a review of the whole font.
 
 <details>
-<summary>Show all 541 changed glyphs</summary>
+<summary>Show all 542 changed glyphs</summary>
 
 Swapped, because each pair had the other one's shape:
 
@@ -2043,6 +2070,7 @@ Redrawn, because they showed the wrong icon or were hard to recognize:
 -  (U+F15E fa-arrow-up-a-z)
 -  (U+F1FE fa-area-chart)
 -  (U+F298 fa-wpforms)
+-  (U+F313 linux-nixos)
 -  (U+F318 linux-slackware)
 -  (U+F47C oct-chevron-down)
 -  (U+F58D mdi-battery-outline)

@@ -1,4 +1,4 @@
-import { BOLD, type Cozette, type Edit, type GlyphInfo } from "../builder.ts";
+import { BOLD, type Cozette, type Edit, type GlyphInfo, isBold } from "../builder.ts";
 import { sourceOf } from "./edits.ts";
 import { embolden, split } from "./glyph.ts";
 import { clipped } from "./psf.ts";
@@ -16,10 +16,15 @@ interface Options {
 
 export const NO_EDITS: Edit[] = [];
 
+/** The variants a font takes its glyphs from, best one first. */
+export const variantsFor = (bold = false, alternates: string[] = []): string[] => [
+  ...alternates.toReversed().flatMap((name) => (bold ? [`${name}-bold`, name] : [name])),
+  ...(bold ? [BOLD] : []),
+];
+
 /** The variant a font takes a character from. Null is the base font. */
 export function variantFor(font: Cozette, codepoint: number, bold = false, alternates: string[] = []): string | null {
-  const has = (name: string) => font.variants.get(name)?.has(codepoint);
-  return alternates.findLast(has) ?? (bold && has(BOLD) ? BOLD : null);
+  return variantsFor(bold, alternates).find((name) => font.variants.get(name)?.has(codepoint)) ?? null;
 }
 
 /** Picks the glyph a font built with these options would draw. */
@@ -32,7 +37,7 @@ export function lookupFor(font: Cozette, options: Options): Lookup {
     if (!info || (keep && !keep(info))) return null;
     const variant = variantFor(font, codepoint, bold, alternates);
     const drawn = edited.get(`${variant ?? ""}/${codepoint}`) ?? sourceOf(font, { variant, codepoint })!.glyph;
-    const glyph = bold && variant !== BOLD ? embolden(drawn) : drawn;
+    const glyph = bold && !isBold(variant) ? embolden(drawn) : drawn;
     return clip ? clipped(glyph) : glyph;
   };
   return (codepoint) => {
@@ -44,7 +49,10 @@ export function lookupFor(font: Cozette, options: Options): Lookup {
 
 /** The release's glyphs in every way they can be changed, to show what that does. */
 export function looksOf(font: Cozette) {
+  const firsts = font.alternates.map((name) => Math.min(...font.variants.get(name)!.keys()));
   return {
+    /** A character from each alternate. */
+    usual: markup([...new Set(firsts)].map((codepoint) => String.fromCodePoint(codepoint)).join(" ")),
     bold: lookupFor(font, { bold: true }),
     ligatures: ligaturesFor(font, lookupFor(font, {}), false),
     alternates: font.alternates.map((name) => {

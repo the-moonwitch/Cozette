@@ -7,7 +7,9 @@ ligatures and releases. Read it before you touch a glyph.
 ## Where things are
 
 - `glyphs/<block>/<codepoint>-<name>.txt`: the font. Only the codepoint counts, the rest is for people.
-- `variants/bold`, `variants/crossed-seven`: replacements for glyphs in `glyphs`.
+- `variants/bold`: bold glyphs that are drawn by hand. The others are made from the regular ones.
+- `variants/*`: other shapes people can build with, like `crossed-seven`. Folders that end in `-bold`
+  have their hand-drawn bold glyphs.
 - `ligatures`: one drawing per ligature, named after all of its codepoints.
 - `width-exceptions.txt`: glyphs `lint` lets through, and why.
 - `psf-subset.txt`: what goes into the Linux console font, 512 glyphs at most.

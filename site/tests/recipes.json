@@ -24,6 +24,8 @@
 
   { "name": "crossed seven otb", "recipe": { "format": "otb", "alternates": ["crossed-seven"] } },
   { "name": "crossed seven psf", "recipe": { "format": "psf", "alternates": ["crossed-seven"] } },
+  { "name": "bold slashed zero otb", "recipe": { "format": "otb", "bold": true, "alternates": ["slashed-zero"] } },
+  { "name": "two zeros, so the last one wins", "recipe": { "format": "ttf", "bold": true, "alternates": ["slashed-zero", "double-story", "empty-zero"] } },
   { "name": "crossed seven twice", "recipe": { "format": "bdf", "alternates": ["crossed-seven", "crossed-seven"] } },
   {
     "name": "only some crossed sevens in range",
@@ -119,12 +121,12 @@
   {
     "name": "unknown alternate",
     "recipe": { "format": "otb", "alternates": ["crossed-zero"] },
-    "error": "there's no alternate called \"crossed-zero\"; there is crossed-seven"
+    "error": "there's no alternate called \"crossed-zero\"; there is crossed-seven, double-story, empty-zero, slashed-zero"
   },
   {
     "name": "bold as an alternate",
     "recipe": { "format": "otb", "alternates": ["bold"] },
-    "error": "there's no alternate called \"bold\"; there is crossed-seven"
+    "error": "there's no alternate called \"bold\"; there is crossed-seven, double-story, empty-zero, slashed-zero"
   },
   { "name": "empty family", "recipe": { "format": "otb", "family": "" }, "error": "the font needs a name" },
   {

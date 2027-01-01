@@ -357,7 +357,9 @@ test("the picked glyph is in sight when the wall gets the focus", async () => {
   for (const textSize of [16, 24]) {
     const page = await visit("", { viewport: { width: 320, height: 640 }, textSize });
     await page.getByRole("searchbox", { name: "search" }).focus();
-    for (const _ of ["bold", "crossed-seven", "wall"]) await page.keyboard.press("Tab");
+    for (const _ of ["bold", "crossed-seven", "double-story", "empty-zero", "slashed-zero", "wall"]) {
+      await page.keyboard.press("Tab");
+    }
     expect(await page.locator(".map").evaluate((map) => map === document.activeElement)).toBe(true);
     const onTop = await page.locator(".picked").evaluate((picked) => {
       const { left, right, top, bottom } = picked.getBoundingClientRect();

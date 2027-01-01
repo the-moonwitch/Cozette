@@ -60,7 +60,16 @@ const TITLE: Style = Style {
     ..PLAIN
 };
 /// What `$NAME$` switches to in the samples until the next `$NC$`. The first one is the plain font.
-const FACES: [&str; 4] = ["", "BOLD", "LIGATURES", "CROSSED_SEVEN"];
+/// Everything after the ligatures is a variant.
+const FACES: [&str; 7] = [
+    "",
+    "BOLD",
+    "LIGATURES",
+    "CROSSED_SEVEN",
+    "SLASHED_ZERO",
+    "EMPTY_ZERO",
+    "DOUBLE_STORY",
+];
 
 /// `groups` is what's in `groups.txt`.
 pub fn save(set: &GlyphSet, groups: &str, dir: &Path) -> Result<(), String> {
@@ -119,7 +128,8 @@ pub fn save(set: &GlyphSet, groups: &str, dir: &Path) -> Result<(), String> {
 /// The fonts for [`FACES`].
 fn faces(set: &GlyphSet) -> Result<Vec<Font>, String> {
     let plain = Recipe::new(Format::Otb);
-    let recipes = [
+    let [_, _, _, variants @ ..] = FACES;
+    let mut recipes = vec![
         plain.clone(),
         Recipe {
             bold: true,
@@ -129,11 +139,11 @@ fn faces(set: &GlyphSet) -> Result<Vec<Font>, String> {
             ligatures: true,
             ..plain.clone()
         },
-        Recipe {
-            alternates: vec!["crossed-seven".into()],
-            ..plain
-        },
     ];
+    recipes.extend(variants.map(|name| Recipe {
+        alternates: vec![name.to_lowercase().replace('_', "-")],
+        ..plain.clone()
+    }));
     let fonts: Result<Vec<_>, _> = recipes.iter().map(|recipe| recipe.fonts(set)).collect();
     Ok(fonts?.concat())
 }

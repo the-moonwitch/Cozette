@@ -57,8 +57,13 @@ export interface Ligature {
   glyph: Glyph;
 }
 
-/** The variant that bold fonts use by themselves. All the others are alternates to pick from. */
 export const BOLD = "bold";
+
+/**
+ * Whether a variant has bold drawings: bold itself, or ones for another variant, like
+ * slashed-zero-bold. Bold fonts use them by themselves. All the others are alternates to pick from.
+ */
+export const isBold = (variant: string | null) => variant === BOLD || !!variant?.endsWith("-bold");
 
 interface Contents {
   glyphs: (GlyphInfo & { variant: string | null })[];
@@ -107,7 +112,7 @@ export class Cozette {
 
   /** Names of the variants that a recipe can ask for. */
   get alternates(): string[] {
-    return [...this.variants.keys()].filter((name) => name !== BOLD);
+    return [...this.variants.keys()].filter((name) => !isBold(name));
   }
 
   static async load(): Promise<Cozette> {

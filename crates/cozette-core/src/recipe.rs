@@ -49,6 +49,12 @@ pub struct Recipe {
     pub icons: bool,
 }
 
+/// Whether a variant has bold drawings: [`BOLD`] itself, or ones for another variant, like
+/// `slashed-zero-bold`. Bold fonts use them by themselves, so they aren't alternates.
+fn is_bold(variant: &str) -> bool {
+    variant == BOLD || variant.ends_with("-bold")
+}
+
 fn yes() -> bool {
     true
 }
@@ -174,10 +180,10 @@ impl Recipe {
             .alternates
             .iter()
             .map(|name| {
-                let found = set.variants.get(name).filter(|_| name != BOLD);
+                let found = set.variants.get(name).filter(|_| !is_bold(name));
                 found.ok_or_else(|| {
                     let names = set.variants.keys().map(String::as_str);
-                    let known: Vec<_> = names.filter(|&name| name != BOLD).collect();
+                    let known: Vec<_> = names.filter(|name| !is_bold(name)).collect();
                     format!(
                         "there's no alternate called {name:?}; there is {}",
                         known.join(", ")
@@ -185,19 +191,29 @@ impl Recipe {
                 })
             })
             .collect::<Result<Vec<&GlyphMap>, String>>()?;
-        let bold_drawings = set.variants.get(BOLD).filter(|_| self.bold);
+        let drawn_bold = |name: &str| set.variants.get(name).filter(|_| self.bold);
+        let bold_alternates =
+            (self.alternates.iter()).map(|name| drawn_bold(&format!("{name}-bold")));
+        // Each with whether it's already bold, best one first.
+        let mut drawings: Vec<(&GlyphMap, bool)> = (alternates.into_iter().zip(bold_alternates))
+            .rev()
+            .flat_map(|(plain, bold)| {
+                bold.map(|bold| (bold, true))
+                    .into_iter()
+                    .chain([(plain, false)])
+            })
+            .collect();
+        drawings.extend(drawn_bold(BOLD).map(|bold| (bold, true)));
 
         let mut glyphs = GlyphMap::new();
         for (&codepoint, base) in &set.base {
             if !self.keeps(codepoint) {
                 continue;
             }
-            let alternate = (alternates.iter().rev()).find_map(|glyphs| glyphs.get(&codepoint));
-            let drawn_bold = bold_drawings
-                .and_then(|glyphs| glyphs.get(&codepoint))
-                .filter(|_| alternate.is_none());
-            let glyph = alternate.or(drawn_bold).unwrap_or(base);
-            let smear = self.bold && drawn_bold.is_none();
+            let (glyph, is_bold) = (drawings.iter())
+                .find_map(|&(glyphs, is_bold)| Some((glyphs.get(&codepoint)?, is_bold)))
+                .unwrap_or((base, false));
+            let smear = self.bold && !is_bold;
             self.check_size(codepoint, glyph, smear)?;
             let glyph = if smear {
                 glyph.emboldened()
@@ -402,6 +418,7 @@ mod tests {
                 ("a".into(), [(0x37, dot(2)), (0x1E0A7, dot(2))].into()),
                 ("b".into(), [(0x37, dot(3))].into()),
                 (BOLD.into(), [(0x37, dot(5)), (0x41, dot(5))].into()),
+                ("b-bold".into(), [(0x37, dot(6))].into()),
             ]
             .into(),
             ligatures: [(vec![0x31, 0x37], arrow()), (vec![0x31, 0x2D], arrow())].into(),
@@ -451,6 +468,13 @@ mod tests {
         assert_eq!(widths(&bold), [2, 5, 5]);
         let mixed = font(r#"{"format":"otb","bold":true,"alternates":["a"]}"#);
         assert_eq!(widths(&mixed), [2, 3, 5]);
+        // An alternate can have its own bold drawings, but the last alternate still wins.
+        let own = font(r#"{"format":"otb","bold":true,"alternates":["a","b"]}"#);
+        assert_eq!(widths(&own), [2, 6, 5]);
+        let last = font(r#"{"format":"otb","bold":true,"alternates":["b","a"]}"#);
+        assert_eq!(widths(&last), [2, 3, 5]);
+        let regular = font(r#"{"format":"otb","alternates":["b"]}"#);
+        assert_eq!(widths(&regular), [1, 3, 1]);
         assert_eq!(widths(&font(r#"{"format":"otb"}"#)), [1, 1, 1]);
     }
 
@@ -517,6 +541,10 @@ mod tests {
             (r#"{"format":"bdf","ligatures":true}"#, "bdf fonts can't"),
             (r#"{"format":"otb","alternates":["c"]}"#, "there is a, b"),
             (r#"{"format":"otb","alternates":["bold"]}"#, "there is a, b"),
+            (
+                r#"{"format":"otb","alternates":["b-bold"]}"#,
+                "there is a, b",
+            ),
             (r#"{"format":"otb","family":"  "}"#, "needs a name"),
         ] {
             let error = error(json);

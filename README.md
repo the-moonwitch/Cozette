@@ -151,19 +151,20 @@ to Luflosi, who brought up flipping the `allow_bitmapped_fonts` flag in
 
 <p><picture>
   <source media="(prefers-color-scheme: light)" srcset="./img/styles-light.png">
-  <img src="./img/styles.png" width="504" alt="The same text in regular, in bold, with ligatures and with crossed sevens">
+  <img src="./img/styles.png" width="516" alt="The same text in regular, in bold, with ligatures, and with a crossed seven, slashed zero, empty zero and double-story a and g">
 </picture></p>
 
-You can build Cozette with ligatures or a crossed seven, in bold, or with only the
-characters you need. Install [Rust] 1.100 or newer, clone this repo and run one of these:
+You can build Cozette with ligatures or other shapes for 7, 0, a and g, in bold, or with only
+the characters you need. Install [Rust] 1.100 or newer, clone this repo and run one of these:
 
 ```console
-$ cargo run --release -- build --format otb --alternate crossed-seven
+$ cargo run --release -- build --format otb --alternate crossed-seven --alternate slashed-zero
 $ cargo run --release -- build --format ttf --ligatures
 $ cargo run --release -- build --format ttc
 $ cargo run --release -- build --format woff2 --ranges 0020-024F,2500-257F --no-icons
 ```
 
+The alternates are `crossed-seven`, `slashed-zero`, `empty-zero` and `double-story`.
 The `.ttc` has regular and bold in one file. The last command makes a small web font with
 only the Unicode ranges you list. `cargo run --release -- build --help` shows all the options.
 
