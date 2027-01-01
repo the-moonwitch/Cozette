@@ -99,7 +99,7 @@ export function GlyphWall({ picked, onPick, making: { drawn, characters } }: Pro
 
   const glyphOf = (entry: Entry): Glyph => {
     const glyph = glyphAt(font, placeOf(entry))!;
-    return look.bold && !isBold(entry.variant) ? embolden(glyph) : glyph;
+    return look.bold && !isBold(entry.variant) && entry.info.thickens ? embolden(glyph) : glyph;
   };
 
   // Thousands of glyphs take a moment to draw, so picking and hovering leave this alone.

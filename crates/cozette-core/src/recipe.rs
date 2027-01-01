@@ -56,6 +56,21 @@ fn is_bold(variant: &str) -> bool {
     variant == BOLD || variant.ends_with("-bold")
 }
 
+/// Whether bold makes a character's strokes thicker. Shapes that fill their cell or line up with the
+/// next one stay the same: box drawing, blocks, braille and powerline separators. Otherwise double
+/// lines and shades would fill up. Unicode has its own heavy lines.
+pub fn thickens(codepoint: u32) -> bool {
+    !matches!(
+        codepoint,
+        0x23BA..=0x23BD
+            | 0x2500..=0x259F
+            | 0x2800..=0x28FF
+            | 0xE0B0..=0xE0D4
+            | 0x1CC00..=0x1CEBF
+            | 0x1FB00..=0x1FBEF
+    )
+}
+
 fn yes() -> bool {
     true
 }
@@ -233,7 +248,7 @@ impl Recipe {
             let (glyph, is_bold) = (drawings.iter())
                 .find_map(|&(glyphs, is_bold)| Some((glyphs.get(&codepoint)?, is_bold)))
                 .unwrap_or((base, false));
-            let smear = self.bold && !is_bold;
+            let smear = self.bold && !is_bold && thickens(codepoint);
             check_size(codepoint, glyph, smear, scale)?;
             let glyph = if smear {
                 glyph.emboldened()
@@ -521,6 +536,18 @@ mod tests {
         let regular = font(r#"{"format":"otb","alternates":["b"]}"#);
         assert_eq!(widths(&regular), [1, 3, 1]);
         assert_eq!(widths(&font(r#"{"format":"otb"}"#)), [1, 1, 1]);
+    }
+
+    #[test]
+    fn shapes_that_join_up_are_the_same_in_bold() {
+        let glyphs = [0x41, 0x2551, 0x2592, 0x28FF, 0xE0B0].map(|codepoint| (codepoint, dot(2)));
+        let set = GlyphSet {
+            base: glyphs.into(),
+            ..GlyphSet::default()
+        };
+        let bold = parse(r#"{"format":"otb","bold":true}"#).font(&set).unwrap();
+        let widths: Vec<_> = bold.glyphs.values().map(Glyph::width).collect();
+        assert_eq!(widths, [3, 2, 2, 2, 2]);
     }
 
     #[test]

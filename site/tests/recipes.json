@@ -40,6 +40,7 @@
 
   { "name": "crossed seven otb", "recipe": { "format": "otb", "alternates": ["crossed-seven"] } },
   { "name": "crossed seven psf", "recipe": { "format": "psf", "alternates": ["crossed-seven"] } },
+  { "name": "bold boxes, braille and separators", "recipe": { "format": "otb", "bold": true, "ranges": [[9472, 9631], [10240, 10495], [57520, 57556], [129792, 130041]] } },
   { "name": "bold slashed zero otb", "recipe": { "format": "otb", "bold": true, "alternates": ["slashed-zero"] } },
   { "name": "two zeros, so the last one wins", "recipe": { "format": "ttf", "bold": true, "alternates": ["slashed-zero", "double-story", "empty-zero"] } },
   { "name": "crossed seven twice", "recipe": { "format": "bdf", "alternates": ["crossed-seven", "crossed-seven"] } },

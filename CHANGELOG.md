@@ -1571,6 +1571,7 @@ Thank you to the contributors:
 - Removed FontForge files as the source of truth in favor of text files and a custom Rust build toolchain. Building Cozette now only needs Rust 1.100 or newer.
 - Character widths now follow [Ghostty](https://ghostty.org)'s.
 - Bold is now 6 pixels wide, like regular, instead of 7.
+- Box drawing, blocks, braille and powerline separators are the same in bold as in regular.
 - `cozette.psf` now has 512 glyphs, the most the Linux console can load.
 - Builds are now reproducible.
 - 542 glyphs, after a review of the whole font.

@@ -4,7 +4,7 @@ use cozette_core::{
     Glyph, GlyphSet, PsfSubset, Recipe,
     ligature::OPERATORS,
     pack,
-    recipe::Group,
+    recipe::{self, Group},
     source,
     width::{cells, drawn_cells},
 };
@@ -40,6 +40,7 @@ struct Info<'a> {
     path: &'a str,
     glyph: Drawing,
     group: Option<&'static str>,
+    thickens: bool,
 }
 
 /// `Ligature` in `builder.ts`.
@@ -152,6 +153,7 @@ pub fn contents(packed: &[u8]) -> Result<Vec<u8>, String> {
             path: &entry.path,
             glyph: (&entry.glyph).into(),
             group: Group::of(entry.codepoint).map(Group::name),
+            thickens: recipe::thickens(entry.codepoint),
         })
         .collect();
     let ligatures = (pack.ligatures.iter())

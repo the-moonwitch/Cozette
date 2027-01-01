@@ -37,7 +37,7 @@ export function lookupFor(font: Cozette, options: Options): Lookup {
     if (!info || (keep && !keep(info))) return null;
     const variant = variantFor(font, codepoint, bold, alternates);
     const drawn = edited.get(`${variant ?? ""}/${codepoint}`) ?? sourceOf(font, { variant, codepoint })!.glyph;
-    const glyph = bold && !isBold(variant) ? embolden(drawn) : drawn;
+    const glyph = bold && !isBold(variant) && info.thickens ? embolden(drawn) : drawn;
     return clip ? clipped(glyph) : glyph;
   };
   return (codepoint) => {

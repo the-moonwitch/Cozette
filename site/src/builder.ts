@@ -47,6 +47,8 @@ export interface GlyphInfo {
   path: string;
   glyph: Glyph;
   group: "emoji" | "icons" | null;
+  /** Whether bold makes its strokes thicker. Box drawing and the like stay the same. */
+  thickens: boolean;
 }
 
 /** One drawing for several characters in a row. */
