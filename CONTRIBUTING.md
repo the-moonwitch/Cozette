@@ -111,8 +111,8 @@ Each folder in [`variants`](./variants) contains replacements for glyphs in the
 regular font. For example, `crossed-seven` only needs files for the glyphs that
 have a 7 in them. You can't add a new character to a variant alone.
 
-For bold, the build normally makes each stroke a pixel wider, except in shapes that
-join up, like box drawing. If that makes a mess of your glyph, put a hand-drawn version
+For bold, the build normally makes each stroke a pixel wider, except in weather icons and shapes
+that join up, like box drawing. If that makes a mess of your glyph, put a hand-drawn version
 in `variants/bold`. The bold font will use it as is. For a glyph in another variant,
 add `-bold` to the name of its folder, like `variants/slashed-zero-bold`.
 

@@ -38,8 +38,8 @@ the glyphs _you_ might encounter in the terminal:
 - box drawing, blocks, braille and legacy computing symbols
 - [APL](https://abrudz.github.io/APL386/), [BQN](https://mlochbaum.github.io/BQN/fonts.html) and [Uiua](https://www.uiua.org/)
 - emoji
-- Powerline and a lot of [Nerd Fonts]: all of `nf-pom`, some of `nf-seti` and `nf-dev`,
-  but not `nf-weather`
+- Powerline and a lot of [Nerd Fonts]: all of `nf-pom`, some of `nf-seti`, `nf-dev` and
+  `nf-weather`
 - everything [starship], [powerlevel10k], [vim-airline], [bufferline.nvim],
   [ranger_devicons] and [maturin] use. If powerlevel10k doesn't work, try setting
   `POWERLEVEL9K_MODE` to `nerdfont-complete`.

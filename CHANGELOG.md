@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog], and this project adheres to
 ### Important:
 
 - Renamed the Medium style to Regular. If your config uses a style, full name or PostScript name, update it.
-- Icons now follow Nerd Fonts 3. Nine codepoints show a different icon, and 32 old ones were [removed](#removed).
+- Icons now follow Nerd Fonts 3. Ten codepoints show a different icon, and 31 old ones were [removed](#removed).
 - Removed the `.dfont`, `.fnt`, `.woff` and crossed seven files. To get a crossed seven, build Cozette with `--alternate crossed-seven`.
 - X11 font names have `-p-60-` instead of `-m-60-`, because the `.bdf` has double-width characters.
 - If you changed the letter spacing for Cozette in `dmenu`, `urxvt`, VSCode or elsewhere, change it back.
@@ -34,10 +34,10 @@ Thank you to the contributors:
 - Hand-drawn bold versions of `" # $ % & * 0 1 4 @ M N Q V W a j m q v w ~`
 - A website to try the font, build it and edit glyphs: [cozette.moonwit.ch](https://cozette.moonwit.ch)
 - `cozette lint`, `verify` and `preview`, to check glyphs, check built fonts and compare glyphs with an older commit.
-- 1,525 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for `eza` and Neovim plugins.
+- 1,593 glyphs, mostly emoji, enclosed letters, chess pieces, small capitals, kanji, and icons for the weather, `eza` and Neovim plugins.
 
 <details>
-<summary>Show all 1,525 added glyphs</summary>
+<summary>Show all 1,593 added glyphs</summary>
 
 - Ȣ (U+0222 LATIN CAPITAL LETTER OU)
 - ȣ (U+0223 LATIN SMALL LETTER OU)
@@ -196,7 +196,75 @@ Thank you to the contributors:
 - ꞯ (U+A7AF LATIN LETTER SMALL CAPITAL Q)
 -  (U+E27D fae-file-import)
 -  (U+E299 fae-cc-zero)
+-  (U+E302 weather-day-cloudy)
+-  (U+E303 weather-day-fog)
+-  (U+E308 weather-day-rain)
+-  (U+E309 weather-day-showers)
+-  (U+E30A weather-day-snow)
+-  (U+E30D weather-day-sunny)
+-  (U+E30F weather-day-thunderstorm)
+-  (U+E312 weather-cloudy)
+-  (U+E313 weather-fog)
+-  (U+E314 weather-hail)
+-  (U+E315 weather-lightning)
+-  (U+E318 weather-rain)
+-  (U+E319 weather-showers)
+-  (U+E31A weather-snow)
+-  (U+E31B weather-sprinkle)
+-  (U+E31C weather-storm-showers)
+-  (U+E31D weather-thunderstorm)
+-  (U+E31E weather-windy)
+-  (U+E325 weather-night-alt-rain)
+-  (U+E326 weather-night-alt-showers)
+-  (U+E327 weather-night-alt-snow)
+-  (U+E32A weather-night-alt-thunderstorm)
+-  (U+E32B weather-night-clear)
+-  (U+E339 weather-celsius)
+-  (U+E33D weather-cloud)
+-  (U+E33E weather-degrees)
+-  (U+E341 weather-fahrenheit)
+-  (U+E346 weather-night-fog)
 -  (U+E348 weather-refresh)
+-  (U+E34A weather-raindrops)
+-  (U+E34B weather-strong-wind)
+-  (U+E34C weather-sunrise)
+-  (U+E34D weather-sunset)
+-  (U+E350 weather-thermometer)
+-  (U+E351 weather-tornado)
+-  (U+E36F weather-snowflake-cold)
+-  (U+E371 weather-raindrop)
+-  (U+E373 weather-humidity)
+-  (U+E37C weather-umbrella)
+-  (U+E37E weather-night-alt-cloudy)
+-  (U+E38D weather-moon-new)
+-  (U+E38E weather-moon-waxing-crescent-1)
+-  (U+E38F weather-moon-waxing-crescent-2)
+-  (U+E390 weather-moon-waxing-crescent-3)
+-  (U+E391 weather-moon-waxing-crescent-4)
+-  (U+E392 weather-moon-waxing-crescent-5)
+-  (U+E393 weather-moon-waxing-crescent-6)
+-  (U+E394 weather-moon-first-quarter)
+-  (U+E395 weather-moon-waxing-gibbous-1)
+-  (U+E396 weather-moon-waxing-gibbous-2)
+-  (U+E397 weather-moon-waxing-gibbous-3)
+-  (U+E398 weather-moon-waxing-gibbous-4)
+-  (U+E399 weather-moon-waxing-gibbous-5)
+-  (U+E39A weather-moon-waxing-gibbous-6)
+-  (U+E39B weather-moon-full)
+-  (U+E39C weather-moon-waning-gibbous-1)
+-  (U+E39D weather-moon-waning-gibbous-2)
+-  (U+E39E weather-moon-waning-gibbous-3)
+-  (U+E39F weather-moon-waning-gibbous-4)
+-  (U+E3A0 weather-moon-waning-gibbous-5)
+-  (U+E3A1 weather-moon-waning-gibbous-6)
+-  (U+E3A2 weather-moon-third-quarter)
+-  (U+E3A3 weather-moon-waning-crescent-1)
+-  (U+E3A4 weather-moon-waning-crescent-2)
+-  (U+E3A5 weather-moon-waning-crescent-3)
+-  (U+E3A6 weather-moon-waning-crescent-4)
+-  (U+E3A7 weather-moon-waning-crescent-5)
+-  (U+E3A8 weather-moon-waning-crescent-6)
+-  (U+E3AD weather-sleet)
 -  (U+E650 seti-docker)
 -  (U+E65E seti-go2)
 -  (U+E668 seti-ignored)
@@ -1572,13 +1640,13 @@ Thank you to the contributors:
 - Removed FontForge files as the source of truth in favor of text files and a custom Rust build toolchain. Building Cozette now only needs Rust 1.100 or newer.
 - Character widths now follow [Ghostty](https://ghostty.org)'s.
 - Bold is now 6 pixels wide, like regular, instead of 7.
-- Box drawing, blocks, braille and powerline separators are the same in bold as in regular.
+- Box drawing, blocks, braille, powerline separators and weather icons are the same in bold as in regular.
 - `cozette.psf` now has 512 glyphs, the most the Linux console can load.
 - Builds are now reproducible.
-- 542 glyphs, after a review of the whole font.
+- 543 glyphs, after a review of the whole font.
 
 <details>
-<summary>Show all 542 changed glyphs</summary>
+<summary>Show all 543 changed glyphs</summary>
 
 Swapped, because each pair had the other one's shape:
 
@@ -2147,6 +2215,7 @@ Moved one pixel to the left, to line up with their mirrored counterparts:
 Replaced with the icon Nerd Fonts 3 has at the same codepoint:
 
 -  (U+E756 dev-azuredevops)
+-  (U+E796 dev-codeac)
 -  (U+E79B dev-contao)
 -  (U+E7A2 dev-couchdb)
 -  (U+E7A3 dev-cplusplus)
@@ -2201,13 +2270,12 @@ Redrawn, because they showed the wrong icon or were hard to recognize:
 
 ### Removed
 
-- 32 icons from Nerd Fonts 2, most of them on codepoints that belong to kanji or Arabic letters.
+- 31 icons from Nerd Fonts 2, on codepoints that belong to kanji or Arabic letters.
 - The drawings for U+0001 to U+0008 and U+000E to U+001F. They're control characters, which programs don't show.
 
 <details>
-<summary>Show all 32 removed glyphs</summary>
+<summary>Show all 31 removed glyphs</summary>
 
-- U+E796 (Codeac in Nerd Fonts 3, which Cozette has no drawing for)
 - U+FA7D (now at U+F057E md-volume-high)
 - U+FA7E (now at U+F057F md-volume-low)
 - U+FA7F (now at U+F0580 md-volume-medium)

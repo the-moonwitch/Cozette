@@ -58,7 +58,8 @@ fn is_bold(variant: &str) -> bool {
 
 /// Whether bold makes a character's strokes thicker. Shapes that fill their cell or line up with the
 /// next one stay the same: box drawing, blocks, braille and powerline separators. Otherwise double
-/// lines and shades would fill up. Unicode has its own heavy lines.
+/// lines and shades would fill up. Unicode has its own heavy lines. Weather icons stay the same too,
+/// because sunrise and sunset would look alike, and the gaps between raindrops would close.
 pub fn thickens(codepoint: u32) -> bool {
     !matches!(
         codepoint,
@@ -66,6 +67,7 @@ pub fn thickens(codepoint: u32) -> bool {
             | 0x2500..=0x259F
             | 0x2800..=0x28FF
             | 0xE0B0..=0xE0D4
+            | 0xE300..=0xE3E3
             | 0x1CC00..=0x1CEBF
             | 0x1FB00..=0x1FBEF
     )
@@ -539,15 +541,16 @@ mod tests {
     }
 
     #[test]
-    fn shapes_that_join_up_are_the_same_in_bold() {
-        let glyphs = [0x41, 0x2551, 0x2592, 0x28FF, 0xE0B0].map(|codepoint| (codepoint, dot(2)));
+    fn shapes_that_would_fill_up_are_the_same_in_bold() {
+        let glyphs =
+            [0x41, 0x2551, 0x2592, 0x28FF, 0xE0B0, 0xE34C].map(|codepoint| (codepoint, dot(2)));
         let set = GlyphSet {
             base: glyphs.into(),
             ..GlyphSet::default()
         };
         let bold = parse(r#"{"format":"otb","bold":true}"#).font(&set).unwrap();
         let widths: Vec<_> = bold.glyphs.values().map(Glyph::width).collect();
-        assert_eq!(widths, [3, 2, 2, 2, 2]);
+        assert_eq!(widths, [3, 2, 2, 2, 2, 2]);
     }
 
     #[test]
