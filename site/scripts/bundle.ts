@@ -1,7 +1,7 @@
 // Puts the site together in site/dist. Needs cargo with the wasm32-unknown-unknown target.
 
 import { $ } from "bun";
-import { mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { root, target } from "./cargo.ts";
 
@@ -30,6 +30,8 @@ export async function bundle(font: { wasm: string; data: string }): Promise<void
     naming: "[name]-[hash].[ext]",
   });
   const assets = { wasm, data, worker: basename(worker.outputs[0]!.path) };
+  // Other sites link to this one, so its name has to stay the same.
+  await cp(join(site, "social-preview.png"), join(dist, "social-preview.png"));
 
   await Bun.build({
     ...options,

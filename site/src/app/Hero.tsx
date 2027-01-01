@@ -98,7 +98,10 @@ function Hero({ still, onStill }: { still: boolean; onStill(still: boolean): voi
       new Raster(width, height).show(sky.current!);
 
       const radius = Math.round(Math.min(height * 0.34, width * 0.3));
-      const [x, y] = [Math.round(width * (width > 900 ? 0.75 : 0.64)), Math.round(height * 0.4)];
+      // Over the title and not the whole sky, so they stay together on very wide screens.
+      const { offsetLeft, clientWidth: room } = title.current!;
+      const x = Math.round((offsetLeft + room * (width > 900 ? 0.74 : 0.66)) / unit);
+      const y = Math.round(height * 0.4);
       paintHaze(raster, { x, y, radius });
       raster.show(haze.current!);
 

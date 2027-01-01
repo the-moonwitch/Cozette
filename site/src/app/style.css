@@ -85,9 +85,10 @@ a:hover, .link:hover { color: var(--accent); }
   outline-offset: var(--p);
 }
 
-/* the page: a night with things in it. --side is where the guide goes. */
+/* the page: a night with things in it. --side is where the guide goes. On very wide screens the
+   edges get wider instead of everything between them. */
 
-#app { --side: 7.5rem; --edge: clamp(min(1.25rem, 6.25vw), 2.5vw, 4rem); overflow-x: clip; }
+#app { --side: 7.5rem; --edge: max(clamp(min(1.25rem, 6.25vw), 2.5vw, 4rem), 50vw - 46rem); overflow-x: clip; }
 .wait { max-width: 40rem; margin: 40svh auto 0; padding: 0 var(--edge); text-align: center; }
 
 .links { position: absolute; z-index: 3; top: .75rem; right: var(--edge); display: flex; flex-wrap: wrap; justify-content: end; gap: 0 .5rem; margin-right: -.5rem; }
