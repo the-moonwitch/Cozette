@@ -1,0 +1,439 @@
+/* The colors are madoromi's winter: fuyu-hiru by day, fuyu-yoru by night. */
+:root {
+  color-scheme: light dark;
+  /* One font pixel. The script keeps it a whole number of device pixels. */
+  --p: 1px;
+  /* How tall the guide is on narrow screens. The script changes it if there's more than one row. */
+  --guide: 2.5rem;
+  --desk: light-dark(#f0f1f8, #0f111b);
+  --screen: var(--desk);
+  --well: light-dark(#e5e7f3, #151722);
+  --grid: light-dark(#ccd0e4, #2f3241);
+  --rule: light-dark(#bcc0d3, #2f3241);
+  --faint: light-dark(#acb0c3, #565a6b);
+  --select: var(--grid);
+  --ink: light-dark(#4a4e63, #d2d6eb);
+  --dim: light-dark(#5e6277, #a8adc4);
+  --accent: light-dark(#5e21b0, #bbb8ff);
+  --line: light-dark(#3d53b4, #aaa4ff);
+  --lamp: light-dark(#aa6e89, #ffbee1);
+  --heart: light-dark(#bb355a, #ff8799);
+  --rose: light-dark(#ff5635, #ff9b8f);
+  --leaf: light-dark(#618c32, #aece34);
+  --sky: light-dark(#2678af, #78d5fc);
+  --violet: light-dark(#5e21b0, #bbb8ff);
+  --glow: light-dark(#5e21b012, #bbb8ff12);
+  /* What a font has if nobody changes anything. */
+  --usual: light-dark(#4b6e25, #aece34);
+  /* What's picked. Defaults have their own color for that. */
+  --mark: var(--accent);
+  --added: light-dark(#618c32, #aece34);
+  --gone: light-dark(#bb355a, #ff8799);
+}
+
+* { box-sizing: border-box; }
+[data-usual] { --mark: var(--usual); }
+
+html { background: var(--desk); scroll-behavior: smooth; scrollbar-color: var(--faint) var(--desk); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: .875rem/1.45 system-ui, sans-serif;
+}
+code, kbd, input { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: .75rem; }
+
+canvas {
+  display: block;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre;
+}
+
+.pix {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  flex: none;
+}
+
+h1, h2, h3, p, dl, dd, ul, ol, figure, fieldset, legend {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  min-width: 0;
+}
+ul, ol { list-style: none; }
+small { font-size: inherit; color: var(--dim); }
+
+a, .link { color: inherit; text-decoration-color: var(--faint); text-underline-offset: .25em; }
+a:hover, .link:hover { color: var(--accent); }
+
+:focus-visible {
+  outline: calc(2 * var(--p)) solid var(--lamp);
+  outline-offset: var(--p);
+}
+
+/* the page: a night with things in it. --side is where the guide goes. */
+
+#app { --side: 7.5rem; --edge: clamp(min(1.25rem, 6.25vw), 2.5vw, 4rem); overflow-x: clip; }
+.wait { max-width: 40rem; margin: 40svh auto 0; padding: 0 var(--edge); text-align: center; }
+
+.links { position: absolute; z-index: 3; top: .75rem; right: var(--edge); display: flex; flex-wrap: wrap; justify-content: end; gap: 0 .5rem; margin-right: -.5rem; }
+.links a, .link {
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 .5rem;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  text-decoration: none;
+}
+.links :hover { background: var(--glow); }
+
+.hero { position: relative; display: flex; align-items: end; height: clamp(17rem, 46svh, 28rem); padding: 0 var(--edge) 1.5rem calc(var(--side) + var(--edge)); }
+.night { position: absolute; inset: 0; overflow: hidden; background: var(--desk); }
+.night canvas { position: absolute; top: 0; left: 0; }
+.motion { margin: 0 -.5rem 0 auto; }
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.title { position: relative; flex: 1; min-width: 0; }
+.title h1 { display: flex; width: max-content; filter: drop-shadow(calc(-1 * var(--p)) 0 #ff787838) drop-shadow(var(--p) 0 #84dfff3d); }
+.title p { margin: .25rem 0 .75rem; font-size: 1rem; color: var(--ink); }
+.echo { display: inline-block; overflow: hidden; }
+.cursor { color: var(--accent); animation: blink 1.2s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+[data-still] .cursor { animation: none; }
+
+/* The line fills up on the way down, from moon to moon. */
+.guide { position: fixed; z-index: 4; top: 50%; left: var(--edge); translate: 0 -50%; --step: 2.25rem; }
+.guide::before, .guide::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--step) / 2);
+  bottom: calc(var(--step) / 2);
+  left: calc(6 * var(--p));
+  width: var(--p);
+  background: repeating-linear-gradient(var(--faint) 0 calc(4 * var(--p)), transparent 0 calc(8 * var(--p)));
+}
+.guide::after { background: var(--accent); transform: scaleY(var(--at, 0)); transform-origin: top; }
+.guide a { position: relative; z-index: 1; display: flex; align-items: center; gap: .5rem; height: var(--step); color: var(--dim); text-decoration: none; }
+.guide a > .pix:first-child { background: radial-gradient(circle at calc(7 * var(--p)) 50%, var(--desk) calc(7 * var(--p)), transparent 0); }
+.guide a[aria-current] { color: var(--accent); }
+
+main { display: grid; gap: 3.5rem; padding: 2rem var(--edge) 0 calc(var(--side) + var(--edge)); }
+.part { min-width: 0; scroll-margin-top: 1.5rem; }
+.opening { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-bottom: 1rem; }
+.opening h2 { color: var(--ink); filter: drop-shadow(calc(-1 * var(--p)) 0 #ff787838) drop-shadow(var(--p) 0 #84dfff3d); }
+.opening p { max-width: 60rem; color: var(--dim); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 .75rem; min-height: 2rem; border-bottom: var(--p) solid var(--rule); }
+.bar p { align-self: center; color: var(--dim); }
+.bar h3 { display: flex; align-items: center; color: var(--accent); }
+.bar .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+
+/* the showcase */
+
+/* One strip if everything fits, or two rows of two, or all in one column. */
+.shows, .duo { display: flex; flex-wrap: wrap; gap: 1.25rem 2.5rem; }
+.duo { flex: 1 1 auto; min-width: 0; }
+.duo > * { flex: 1 1 auto; }
+/* As wide as the letters, so the second row lines up with the first. */
+.duo > :first-child { width: calc(340 * var(--p) + 1px); max-width: calc(352 * var(--p)); }
+.shows figure { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.stack { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.styles { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190 * var(--p)), 1fr)); gap: 1rem 2.5rem; }
+figcaption { font-size: .75rem; color: var(--dim); }
+.print { max-width: 100%; overflow: hidden; }
+
+/* inputs and buttons are flat: a line under what can be typed in, a tint behind what can be pressed */
+
+input:not([type="radio"], [type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  height: 1.5rem;
+  padding: 0 .375rem;
+  border: 0;
+  border-bottom: var(--p) solid var(--faint);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+input:not([type="radio"], [type="checkbox"]):focus { outline: 0; border-bottom-color: var(--accent); box-shadow: 0 var(--p) var(--accent); }
+::placeholder { color: var(--dim); opacity: 1; }
+[aria-invalid="true"] { border-bottom-color: var(--heart) !important; }
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0 .5rem;
+  border: var(--p) solid var(--rule);
+  border-radius: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.button:hover:not(:disabled) { border-color: var(--accent); background: var(--glow); color: var(--ink); }
+.button:disabled { color: var(--faint); cursor: default; }
+/* It comes apart at the end. */
+.button.strong { margin-right: calc(12 * var(--p)); padding: 0 1rem; border-color: var(--accent); background: var(--accent); color: var(--screen); }
+.button.strong::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--p)) auto calc(-1 * var(--p)) 100%;
+  width: calc(12 * var(--p));
+  background:
+    conic-gradient(var(--accent) 25%, transparent 0 50%, var(--accent) 0 75%, transparent 0) 0 0 / calc(4 * var(--p)) calc(4 * var(--p)) no-repeat repeat,
+    conic-gradient(var(--accent) 25%, transparent 0) calc(4 * var(--p)) 0 / calc(4 * var(--p)) calc(4 * var(--p));
+}
+.button.strong:hover:not(:disabled) { background: var(--accent); color: var(--screen); }
+.button.strong:disabled { border-color: var(--rule); background: var(--select); color: var(--dim); }
+.button.strong:disabled::after { content: none; }
+
+.choices { display: flex; flex-wrap: wrap; }
+.choice, .toggle { position: relative; display: flex; align-items: center; color: var(--dim); cursor: pointer; }
+.choice { min-height: 2rem; padding: 0 .625rem; }
+.choice input, .toggle input, .format input, .option input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.choice:hover, .toggle:hover, .format:hover, .option:hover { color: var(--mark); }
+.choice:has(:checked), .format:has(:checked), .option:has(:checked) { background: color-mix(in srgb, var(--mark) 8%, transparent); }
+.choice:has(:checked) { box-shadow: inset 0 calc(-1 * var(--p)) var(--mark); color: var(--mark); }
+.toggle { gap: .375rem; min-height: 1.75rem; }
+.toggle:has(:checked) { color: var(--ink); }
+.toggle:has(:checked) > .pix:first-of-type { color: var(--mark); }
+.choice:has(:focus-visible), .toggle:has(:focus-visible), .format:has(:focus-visible), .option:has(:focus-visible) {
+  outline: calc(2 * var(--p)) solid var(--lamp);
+  outline-offset: var(--p);
+}
+
+.error { color: var(--heart); }
+.hint { color: var(--dim); }
+kbd { color: var(--ink); }
+
+/* drawings that scroll */
+
+.stage { position: relative; overflow: hidden; }
+.stage > canvas { position: absolute; top: 0; left: 0; }
+.scroller {
+  position: relative;
+  overflow: auto;
+  height: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--faint) transparent;
+}
+.sizer { position: relative; }
+
+.screen { position: relative; min-width: 0; }
+.screen .scroller { cursor: text; }
+/* Takes the typing. What it says is drawn on top of it. */
+.screen .ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+/* the wall */
+
+.drawers { --top: 0rem; display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 2rem; align-items: start; min-height: 100svh; }
+.drawers .glyph { position: sticky; top: 1rem; min-width: 0; }
+.wall { min-width: 0; scroll-margin-top: var(--top); }
+.wall .bar { position: sticky; top: var(--top); z-index: 3; background: var(--desk); }
+.wall .bar p:empty { margin-right: -.75rem; }
+.search { flex: 1; display: flex; align-items: center; }
+.search input { height: 100% !important; border: 0 !important; }
+.map { position: relative; margin-top: .75rem; cursor: pointer; }
+.map > canvas { position: absolute; top: 0; left: 0; }
+.map:focus-visible { outline: none; }
+.map:focus-visible .picked { outline: calc(2 * var(--p)) solid var(--accent); }
+.picked { position: absolute; scroll-margin: calc(var(--top) + 5rem) 0 4rem; }
+.picked canvas { position: absolute; top: calc(-1 * var(--p)); left: calc(-1 * var(--p)); }
+/* Says what's picked where the editor doesn't fit next to the wall. */
+.peek { display: none; }
+.loupe {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-width: 18rem;
+  padding: .375rem .625rem;
+  background: var(--accent);
+  color: var(--screen);
+  pointer-events: none;
+}
+.loupe > canvas { flex: none; }
+.loupe span:not(.pix, .sr) { display: grid; justify-items: start; }
+
+/* the glyph */
+
+.bench { display: grid; gap: .75rem; padding-top: .25rem; }
+.pad-room { min-width: 0; max-width: 16rem; }
+.handles { position: relative; height: 1.25rem; }
+.handle {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.handle.left { transform: translateX(-100%); justify-content: end; }
+.surface { width: max-content; cursor: crosshair; touch-action: none; }
+.about { display: grid; gap: .5rem; align-content: start; min-width: 0; font-size: .75rem; }
+.about p { color: var(--dim); }
+.about .screen { margin-left: -.5rem; }
+.tools { display: flex; flex-wrap: wrap; gap: .25rem; }
+
+/* the text */
+
+.text .bar { justify-content: space-between; background: var(--well); }
+.text .screen { background: var(--well); }
+/* It grows with the text, so the wheel always scrolls the page. */
+.text .scroller { min-height: calc(14 * 13 * var(--p)); }
+.text .chips { padding-top: .375rem; }
+
+/* the font */
+
+.font { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem 2.5rem; align-items: start; }
+/* Short ones go next to each other. */
+.steps { display: flex; flex-wrap: wrap; gap: 1.25rem 1.5rem; }
+.step { flex: 1 1 20rem; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .5rem; min-width: 0; }
+.step.wide { flex-basis: 100%; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; padding-bottom: .25rem; border-bottom: var(--p) solid var(--rule); }
+.heading h3 { color: var(--accent); }
+.heading p, .option > small, .format span > small { font-size: .75rem; line-height: 1.35; color: var(--dim); }
+.usual { padding: 0 .25rem; border: var(--p) solid; font-size: .625rem; line-height: 1.4; color: var(--usual); }
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr)); gap: .25rem; }
+.option { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .25rem; padding: .25rem .375rem .375rem; color: var(--dim); cursor: pointer; }
+.option:has(:checked), .format:has(:checked) { box-shadow: inset calc(2 * var(--p)) 0 var(--mark); color: var(--ink); }
+.option:has(:checked) .title > .pix:first-child, .format:has(:checked) > .pix { color: var(--mark); }
+.option .title { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .25rem; min-height: 1.125rem; }
+.option .usual { margin-left: auto; }
+.pair { display: flex; gap: .75rem; }
+.pair .print { flex: 1; }
+.formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .25rem 1.5rem; }
+.format { position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: start; padding: .25rem .5rem; color: var(--ink); cursor: pointer; }
+/* As tall as the first line of text next to it. */
+.format > .pix, .format > .usual { display: flex; align-items: center; }
+.format > .pix { height: 1lh; }
+.format span > small { display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.field { display: flex; align-items: center; gap: .5rem; font-size: .75rem; color: var(--dim); }
+.extra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.extra > * { flex: 1 1 17rem; }
+.drawn, .drawn ul { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; font-size: .75rem; }
+.drawn ul { gap: .25rem; }
+.result { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; padding: .875rem 1rem; border: var(--p) solid var(--rule); background: var(--well); font-size: .75rem; color: var(--dim); }
+.result .strong { flex-wrap: wrap; min-height: 2.25rem; }
+.result [role="status"]:empty { display: none; }
+.command { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem .75rem; padding-top: .625rem; border-top: var(--p) solid var(--rule); }
+.command p { grid-column: 1 / -1; }
+.command code { display: grid; gap: .25rem; color: var(--ink); overflow-wrap: anywhere; }
+.command code span { padding-left: 2ch; text-indent: -2ch; }
+.command b { display: inline-block; max-width: 100%; font-weight: inherit; text-indent: 0; }
+.packages { display: grid; gap: .25rem; padding-top: .625rem; border-top: var(--p) solid var(--rule); }
+.packages div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: baseline; }
+.packages code { color: var(--ink); }
+
+footer { margin: 3rem var(--edge) 1.5rem calc(var(--side) + var(--edge)); font-size: .75rem; color: var(--dim); }
+footer p { max-width: 60rem; }
+
+@media (max-width: 71.99rem) {
+  #app { --side: 0rem; }
+  .guide { position: sticky; top: 0; left: 0; translate: none; padding: .25rem calc(var(--edge) - .5rem); background: var(--desk); border-bottom: var(--p) solid var(--rule); }
+  .guide::before { content: none; }
+  .guide::after { inset: auto 0 calc(-1 * var(--p)); width: auto; height: var(--p); transform: scaleX(var(--at, 0)); transform-origin: left; }
+  .guide ol { display: flex; flex-wrap: wrap; justify-content: space-between; max-width: 36rem; }
+  .guide a { height: 2rem; padding: 0 .5rem; gap: .5rem; }
+  .guide a > .pix:first-child { background: none; outline: 0; }
+  .links { top: calc(var(--guide) + .5rem); }
+  .part { scroll-margin-top: calc(var(--guide) + 1rem); }
+  .drawers { --top: var(--guide); grid-template-columns: minmax(0, 1fr); }
+  .drawers .glyph { position: static; order: -1; }
+  #glyph { scroll-margin-top: calc(var(--guide) + 1rem); }
+  .bench { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .peek {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    min-height: 2.5rem;
+    margin-top: .75rem;
+    padding: 0 .75rem;
+    border: var(--p) solid var(--accent);
+    border-radius: 0;
+    background: var(--well);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .peek .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+}
+
+@media (max-width: 52rem) {
+  .font { grid-template-columns: minmax(0, 1fr); }
+  /* The download comes right after the one question that everyone has to answer. */
+  .steps { display: contents; }
+  .step { order: 2; }
+  .step:first-child { order: 0; }
+  .result { position: static; order: 1; }
+  /* Smaller text makes phones zoom in when a field gets focus. */
+  input:not([type="radio"], [type="checkbox"]) { font-size: 1rem; }
+}
+
+@media (max-width: 34rem) {
+  .guide a > .pix:first-child { display: none; }
+  .options { grid-template-columns: 1fr 1fr; }
+  .wall .search { flex-basis: 100%; height: 2.25rem; }
+}
+
+/* Fingers need more room. */
+@media (pointer: coarse) {
+  .button { min-width: 2.25rem; min-height: 2.25rem; }
+  .toggle, .links a, .link { min-height: 2.25rem; }
+}
+
+@media (forced-colors: active) {
+  .choice:has(:checked), .format:has(:checked), .option:has(:checked) { outline: 2px solid Highlight; }
+}

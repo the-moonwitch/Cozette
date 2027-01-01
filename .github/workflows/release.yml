@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags: ["v.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and release the fonts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Check that the tag is the version the fonts will say they are
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "cozette-cli").version')
+          if [ "${GITHUB_REF_NAME#v.}" != "$version" ]; then
+            echo "::error::the tag is $GITHUB_REF_NAME, but Cargo.toml says $version"
+            exit 1
+          fi
+      - name: Test
+        run: cargo test --release --locked --workspace
+      - name: Check that the pictures show the current glyphs
+        run: |
+          cargo run --release --locked -- images
+          git diff --exit-code --stat -- img
+      - name: Build the fonts
+        run: cargo run --release --locked -- build --all --out CozetteFonts
+      - name: Compare the fonts with the drawings
+        run: cargo run --release --locked -- verify CozetteFonts
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp LICENSE CozetteFonts/
+          zip="CozetteFonts-${GITHUB_REF_NAME//./-}.zip"
+          zip -r "$zip" CozetteFonts
+          gh release create "$GITHUB_REF_NAME" "$zip" CozetteFonts/* \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)"

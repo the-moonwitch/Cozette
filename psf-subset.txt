@@ -1,0 +1,166 @@
+# What goes into cozette.psf and cozette_hidpi.psf, the fonts for the Linux console.
+#
+# The kernel takes at most 512 glyphs. Characters that look the same share one, so this list may be
+# a little longer than that. Going over 256 costs the console its eight bright foreground colors,
+# because the ninth bit of the glyph number is taken from the color.
+#
+# Each line is a hex codepoint or an inclusive range. The font has to have all of them.
+#
+# Console glyphs can't reach outside their cell. If a listed glyph has pixels there, building fails
+# until a "clip" line says that losing them is fine.
+
+# ASCII
+0020-007E
+
+# Latin-1
+00A0-00FF
+
+# Other European letters written in Latin script. Left out to save room: breves on E, I and O,
+# digraphs, and letters that have fallen out of use.
+0100-0113
+0116-012B
+012E-0131
+0134-0137
+0139-013E
+0141-0148
+014A-014D
+0150-017E
+0192        # florin
+0218-021B   # Romanian S and T with comma
+1E9E        # capital sharp S
+
+# Punctuation and signs
+2010-2015   # hyphens and dashes
+2018-201E   # quotation marks
+2020-2022   # daggers, bullet
+2026        # ellipsis
+2030        # per mille
+2032-2033   # primes
+2039-203A   # single guillemets
+20AC        # euro
+2116        # numero
+2122        # trademark
+
+# Arrows
+2190-2195
+21B2-21B5
+21D0-21D5
+
+# Math
+2202
+2206
+220F
+2211-2212
+2219-221A
+221E
+2229
+222B
+2248
+2260-2261
+2264-2265
+
+# Box drawing: light, heavy, double, rounded, diagonal and half lines, and dashes. Left out to save
+# room: corners and joints that mix light and heavy lines, and most heavy dashes.
+2500-2504
+2506
+2508
+250A
+250C
+250F-2510
+2513-2514
+2517-2518
+251B-251C
+2523-2524
+252B-252C
+2533-2534
+253B-253C
+254B-254C
+254E
+2550-257B
+
+# Blocks and shades
+2580-259F
+
+# Geometric shapes
+25A0-25A1
+25AA-25AC
+25B2-25B3
+25B6-25B7
+25BA
+25BC-25BD
+25C0-25C1
+25C4
+25C6-25C7
+25CA-25CB
+25CF
+
+# Symbols that terminal programs like to use
+23CE        # return key
+2610-2612   # checkboxes
+2665-2666   # heart, diamond
+2713-2714   # check marks
+2717-2718   # crosses
+276E-276F   # prompt chevrons
+
+# The ten braille frames of the usual spinner
+2807
+280B
+280F
+2819
+2826-2827
+2834
+2838-2839
+283C
+
+# Powerline: branch, line number, lock, column number, separators
+E0A0-E0A3
+E0B0-E0B3
+
+# Shown for everything that isn't here
+FFFD
+
+# Letters and signs that are one pixel wider than the cell
+clip 0034
+clip 0071   # one pixel at x=6, the end of the tail
+clip 00A9
+clip 00AE-00AF
+clip 010F
+clip 0126
+clip 2014-2015
+clip 2030
+clip 2122
+clip 21D4
+clip 221E
+clip 2610-2612
+clip 2665
+clip FFFD
+
+# Lines and shapes that overlap the next cell to join up with it. The next cell draws that column
+# itself, so nothing is missing.
+clip 2500-2501
+clip 2508
+clip 250C
+clip 250F
+clip 2514
+clip 2517
+clip 251C
+clip 2523
+clip 252C
+clip 2533-2534
+clip 253B-253C
+clip 254B
+clip 2550
+clip 2552-2554
+clip 2558-255A
+clip 255E-2560
+clip 2564-256D
+clip 2570-2573
+clip 2576
+clip 257A
+clip 25A0-25A1
+clip 25B2-25B3
+clip 25BC-25BD
+clip 25C6-25C7
+clip 25CB
+clip 25CF
+clip E0B0-E0B3

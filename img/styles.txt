@@ -1,0 +1,7 @@
+$DIM$regular        $NC$a cozy hug 1970 -> != <=$NC$
+$DIM$bold           $NC$$BOLD$a cozy hug 1970 -> != <=$NC$
+$DIM$ligatures      $NC$$LIGATURES$a cozy hug 1970 -> != <=$NC$
+$DIM$crossed seven  $NC$$CROSSED_SEVEN$a cozy hug 1970 -> != <=$NC$
+$DIM$slashed zero   $NC$$SLASHED_ZERO$a cozy hug 1970 -> != <=$NC$
+$DIM$empty zero     $NC$$EMPTY_ZERO$a cozy hug 1970 -> != <=$NC$
+$DIM$double story   $NC$$DOUBLE_STORY$a cozy hug 1970 -> != <=$NC$

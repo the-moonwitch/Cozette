@@ -1,0 +1,113 @@
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  font:
+    name: Font
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # For a pull request this checks out what merging it would give, and
+          # the commit before that is the branch it goes into.
+          fetch-depth: 2
+      - name: Install rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Look for mistakes
+        run: cargo clippy --release --locked --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --release --locked --workspace
+      - name: Check that every glyph fits its cell
+        run: cargo run --release --locked -- lint
+      - name: Build the fonts
+        run: cargo run --release --locked -- build --all --out dist
+      - name: Compare the fonts with the drawings
+        run: cargo run --release --locked -- verify dist
+
+      # Only for people to look at, so it runs even if a check above fails, and
+      # never fails anything itself. HEAD^1 is the branch it goes into and
+      # the checkout is that with the pull request merged, so this is exactly
+      # what it changes.
+      - name: Show the changed glyphs
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: cargo run --release --locked -- preview 'HEAD^1' --png glyphs.png >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the picture of them
+        id: picture
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: glyphs.png
+          # A picture on its own opens in the browser, a zip doesn't.
+          archive: false
+          if-no-files-found: ignore
+      - name: Link the picture
+        if: ${{ !cancelled() && steps.picture.outputs.artifact-url }}
+        env:
+          URL: ${{ steps.picture.outputs.artifact-url }}
+        run: echo "[Everything in one picture]($URL)" >> "$GITHUB_STEP_SUMMARY"
+
+  site:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install rust
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      # Installs the bun version from mise.toml.
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+      - name: Install dependencies
+        working-directory: site
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install-deps chromium
+      - name: Check types
+        run: bun run --cwd site check
+      - name: Test
+        run: bun run --cwd site test
+      # The tests leave the built site in site/dist.
+      - name: Upload the site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+
+  deploy:
+    name: Put the website online
+    needs: [font, site]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'the-moonwitch/Cozette'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to cozette.moonwit.ch
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,22 @@
+# How the glyphs are grouped in img/characters.png and on the website. Unicode has 78 blocks for
+# them, and these are the groups people would look for.
+#
+# Each line is a name, a colon, and hex codepoints or inclusive ranges. A glyph goes into the first
+# group that has it, or into "other" at the end.
+
+latin: 0020-007E 00A0-024F 1E00-1EFF 2C60-2C7F A720-A7FF AB30-AB6F FB00-FB4F
+ipa, accents: 0250-036F 1D00-1DBF
+greek: 0370-03FF 1F00-1FFF 10140-1018F
+cyrillic: 0400-052F
+punctuation: 2000-218F 2E00-2E7F FFF0-FFFF
+arrows, math: 2190-22FF 27C0-27FF 2900-2AFF 1D400-1D7FF 1F800-1F8FF
+apl, technical: 2300-243F
+boxes, shapes: 2500-25FF 2B00-2BFF 1F780-1F7FF
+braille: 2800-28FF
+kana, kanji: 3000-31FF 4E00-9FFF FE50-FFEF
+in circles: 2460-24FF 3200-33FF 1F100-1F2FF
+symbols: 2600-27BF
+emoji: 1F300-1F6FF 1F900-1F9FF 1FA70-1FAFF
+icons: E000-F8FF F0000-FFFFF
+games: 1D300-1D37F 1F000-1F0FF 1FA00-1FA6F
+old computers: 1CC00-1CEBF 1FB00-1FBFF
