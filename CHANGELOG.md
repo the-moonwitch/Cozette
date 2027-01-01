@@ -27,6 +27,8 @@ Thank you to the contributors:
 ### Added
 
 - Build options for the format, name, characters, emoji, icons, bold, size and alternate glyphs. See [the README](./README.md#your-own-cozette).
+- `--scale` builds `.otb`, `.bdf` and `.psf` files up to 9 times as big. `--scale 3` makes `cozette_3x.otb`, which is 39px.
+- `--format flf` makes a [FIGlet](http://www.figlet.org) font, for banners in the terminal. Thank you to [PhMajerus](https://www.github.com/PhMajerus) for the idea and the first converter!
 - Other shapes to build with, next to `crossed-seven`: `slashed-zero`, `empty-zero`, and `double-story` for a and g.
 - Optional ligatures for `->` `=>` `!=` `<=` and `>=`, with `--ligatures`.
 - Hand-drawn bold versions of `" # $ % & * 0 1 @ M N Q V W a j m v w ~`
@@ -2088,7 +2090,8 @@ Redrawn, because they showed the wrong icon or were hard to recognize:
 - Letters being too far apart in `dmenu` and other programs that use Xft. The `.otb` now has the right width for every character, instead of 7 pixels for all of them.
 - `CozetteVector` being slightly narrower than 6 pixels at size 13, which should fix the letter spacing in VSCode's terminal.
 - fontconfig and macOS not recognizing Cozette as monospace.
-- Combining accents taking up a cell of their own.
+- Combining accents taking up a cell of their own. They still have one in the `.bdf`, because X programs draw them over the letter themselves.
+- Letters being twice as far apart in xterm, and the wrong box drawing characters there, with the `.bdf`.
 - Bold fonts being marked as regular.
 - Malformed bitmaps in `cozette_hidpi.bdf`.
 - Wrong line spacing and strikeout thickness in the `.otb`.

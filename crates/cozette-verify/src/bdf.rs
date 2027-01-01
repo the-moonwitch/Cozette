@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use cozette_core::{
     Font,
-    font::{ASCENT, DESCENT},
+    font::{ASCENT, DESCENT, VT100_GRAPHICS},
 };
 
 use crate::{Problem, Report};
@@ -37,10 +37,24 @@ pub fn verify_bdf(bytes: &[u8], expected: &Font) -> Vec<Problem> {
             report.glyph(codepoint, "encoded more than once");
         }
     }
-    let wanted = expected.glyphs.iter().map(|(&c, g)| (c, g));
+    // X programs use the places of control characters for box drawing.
+    let graphics = (1..).zip(VT100_GRAPHICS);
+    let graphics =
+        graphics.filter_map(|(slot, c)| Some((slot, expected.glyphs.get(&u32::from(c))?)));
+    let others = expected.glyphs.iter().map(|(&c, g)| (c, g));
+    let wanted = graphics.chain(others.filter(|(c, _)| !(1..0x20).contains(c)));
     for (codepoint, wanted, glyph) in report.pair(wanted, glyphs) {
         let [advance, vertical] = glyph.advance;
-        report.advance(codepoint, advance.into(), wanted.advance().into());
+        // Accents take up the cell they're drawn in, instead of hanging over the one before.
+        let shift = match wanted.advance() {
+            0 => i32::from(expected.cell_width()),
+            _ => 0,
+        };
+        report.advance(
+            codepoint,
+            advance.into(),
+            i64::from(wanted.advance()) + i64::from(shift),
+        );
         if vertical != 0 {
             report.glyph(codepoint, "has a vertical advance");
         }
@@ -52,7 +66,8 @@ pub fn verify_bdf(bytes: &[u8], expected: &Font) -> Vec<Problem> {
                 if !clean {
                     report.glyph(codepoint, "BITMAP has padding bits set");
                 }
-                report.ink(codepoint, pixels, wanted.pixels());
+                let wanted = wanted.pixels().map(|(x, y)| (x + shift, y));
+                report.ink(codepoint, pixels, wanted);
             }
             None => report.glyph(codepoint, "BITMAP rows don't match BBX"),
         }
@@ -91,7 +106,11 @@ fn check_header(font: &Bdf, expected: &Font, report: &mut Report) {
     report.check("XLFD boldness", is_bold(fields[3]), expected.is_bold());
     report.check("XLFD pixel size", fields[7], &pixel_size.to_string());
     // Claiming one width when there are two makes Xft space everything like the widest glyph.
-    let mut advances = expected.glyphs.values().map(|glyph| glyph.advance());
+    let cell = expected.cell_width();
+    let mut advances = (expected.glyphs.values()).map(|glyph| match glyph.advance() {
+        0 => cell,
+        advance => advance,
+    });
     let first = advances.next();
     let spacing = if advances.all(|advance| Some(advance) == first) {
         "M"
