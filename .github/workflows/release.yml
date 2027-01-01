@@ -31,6 +31,10 @@ jobs:
           fi
       - name: Test
         run: cargo test --release --locked --workspace
+      - name: Check that the pictures show the current glyphs
+        run: |
+          cargo run --release --locked -- images
+          git diff --exit-code --stat -- img
       - name: Build the fonts
         run: cargo run --release --locked -- build --all --out CozetteFonts
       - name: Compare the fonts with the drawings
