@@ -3,16 +3,18 @@ target/
 dist/
 result
 node_modules/
-site/test-results/
-site/playwright-report/
 
 # Fonts are built, never checked in
 *.otb
 *.bdf
 *.psf
 *.ttf
+*.ttc
 *.otf
 *.woff2
+
+# What `cozette preview --png` draws
+/*.png
 
 # Editors and systems
 .DS_Store

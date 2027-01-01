@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["*"]
+    tags: ["v.*"]
 
 permissions:
   contents: read
@@ -11,6 +11,7 @@ jobs:
   release:
     name: Build and release the fonts
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -31,9 +32,9 @@ jobs:
       - name: Test
         run: cargo test --release --locked --workspace
       - name: Build the fonts
-        run: cargo run --release --locked -p cozette-cli -- build --all --out CozetteFonts
+        run: cargo run --release --locked -- build --all --out CozetteFonts
       - name: Compare the fonts with the drawings
-        run: cargo run --release --locked -p cozette-cli -- verify CozetteFonts
+        run: cargo run --release --locked -- verify CozetteFonts
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

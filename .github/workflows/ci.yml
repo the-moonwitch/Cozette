@@ -16,6 +16,7 @@ jobs:
   font:
     name: Font
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,19 +35,20 @@ jobs:
       - name: Test
         run: cargo test --release --locked --workspace
       - name: Check that every glyph fits its cell
-        run: cargo run --release --locked -p cozette-cli -- lint
+        run: cargo run --release --locked -- lint
       - name: Build the fonts
-        run: cargo run --release --locked -p cozette-cli -- build --all --out dist
+        run: cargo run --release --locked -- build --all --out dist
       - name: Compare the fonts with the drawings
-        run: cargo run --release --locked -p cozette-cli -- verify dist
+        run: cargo run --release --locked -- verify dist
 
       # Only for people to look at, so it runs even if a check above fails, and
-      # never fails anything itself. HEAD^1 is the merge base of the branch and
-      # the checkout, so this is exactly what the pull request changes.
+      # never fails anything itself. HEAD^1 is the branch it goes into and
+      # the checkout is that with the pull request merged, so this is exactly
+      # what it changes.
       - name: Show the changed glyphs
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        run: cargo run --release --locked -p cozette-cli -- preview 'HEAD^1' --png glyphs.png >> "$GITHUB_STEP_SUMMARY"
+        run: cargo run --release --locked -- preview 'HEAD^1' --png glyphs.png >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the picture of them
         id: picture
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -66,6 +68,7 @@ jobs:
   site:
     name: Website
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,15 +78,13 @@ jobs:
           rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
           rustup default stable
       # Installs the bun version from mise.toml.
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
       - name: Install dependencies
         working-directory: site
         run: |
           bun install --frozen-lockfile
-          bunx playwright install --with-deps chromium
+          bunx playwright install-deps chromium
       - name: Check types
         run: bun run --cwd site check
-      - name: Build
-        run: bun run --cwd site build
       - name: Test
         run: bun run --cwd site test

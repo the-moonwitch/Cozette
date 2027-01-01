@@ -129,16 +129,16 @@ side stops the ligature from forming, so `->>` and `<=>` stay as they are.
 
 Install [Rust] 1.100 or newer and clone the repo. From the top of the repo:
 
-| Command                                                           | What it does                                                             |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `cargo run --release -- build --format otb`                       | Builds `cozette.otb`. `--format ttf` gets you a vector font              |
-| `cargo run --release -- build --all`                              | Builds everything that goes into a release, in `dist`                    |
-| `cargo run --release -- verify dist`                              | Opens the built fonts again and compares every pixel to the text files   |
-| `cargo run --release -- lint`                                     | Checks glyph widths and overhangs                                        |
-| `cargo run --release -- scan ~/.config`                           | Lists characters in your files that Cozette doesn't have. Add `-s` to see where |
-| `cargo run --release -- images`                                   | Redraws the pictures and character lists in `img`                        |
-| `cargo run --release -- changelog main`                           | Lists what you added, changed and removed since `main`, for the changelog |
-| `cargo run --release -- preview main --png new.png`               | Draws every glyph that's different from `main`, before and after         |
+| Command                                             | What it does                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `cargo run --release -- build --format otb`         | Builds `cozette.otb`. `--format ttf` gets you a vector font                     |
+| `cargo run --release -- build --all`                | Builds everything that goes into a release, in `dist`                           |
+| `cargo run --release -- verify dist`                | Opens the built fonts again and compares every pixel to the text files          |
+| `cargo run --release -- lint`                       | Checks that every glyph fits the room it has                                    |
+| `cargo run --release -- scan ~/.config`             | Lists characters in your files that Cozette doesn't have. Add `-s` to see where |
+| `cargo run --release -- images`                     | Redraws the pictures and the character map in `img`                             |
+| `cargo run --release -- changelog main`             | Lists what you added, changed and removed since `main`, for the changelog       |
+| `cargo run --release -- preview main --png new.png` | Draws every glyph that's different from `main`, before and after                |
 
 If you change the code too, please run `cargo fmt --all`,
 `cargo clippy --workspace --all-targets -- -D warnings` and
